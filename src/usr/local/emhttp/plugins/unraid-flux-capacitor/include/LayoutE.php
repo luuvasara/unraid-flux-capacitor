@@ -274,7 +274,7 @@ final class FluxLayoutE
             $tbl = '';
             if (!empty($e['per_disk']['rows'])) {
                 $rows = array_map(fn($r) => [$r['disk'], $r['verdict'] === 'quiet' ? 'quiet, no I/O' : preg_replace('/ in the .*$/', '', (string)$r['why']),
-                    isset($r['eur_year']) ? round($r['eur_year'][0]) . '-' . round($r['eur_year'][1]) . ' EUR/year' : '-'], $e['per_disk']['rows']);
+                    isset($r['eur_year']) ? round($r['eur_year'][0]) . '-' . round($r['eur_year'][1]) . ' ' . FluxEcon::cur() . '/year' : '-'], $e['per_disk']['rows']);
                 $tbl = FluxPage::table(['Disk', 'In the sample', 'If it could spin down'], $rows);
             }
             $o[] = '<details class="fe-more fc-econ"><summary>Is spin-down worth it, disk by disk</summary>' . ($li !== '' ? '<ul>' . $li . '</ul>' : '') . $tbl

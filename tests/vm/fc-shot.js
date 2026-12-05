@@ -86,6 +86,24 @@ if(run==='history'){
     await p.addScriptTag({path:'/nm/node_modules/axe-core/axe.min.js'});
     const r=await p.evaluate(async()=>{const x=await axe.run(document.querySelector('.fc-hist'),{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']});return {violations:x.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,help:v.help})),passes:x.passes.length};});
     save('hist-axe.json',JSON.stringify(r,null,1)+'\n'); }
+  // the prices form (Optional: your prices): opened, screenshot, text, axe
+  const pf=p.locator('details.fc-refine:has(#fc-price-kwh)');
+  if(await pf.count()){ await pf.evaluate(d=>d.open=true); await hideFixed0(); await pf.screenshot({path:`${out}/${prefix}-prices.png`}); save('prices.txt',await pf.innerText()+'\n');
+    if(!(await p.evaluate(()=>typeof axe!=='undefined'))) await p.addScriptTag({path:'/nm/node_modules/axe-core/axe.min.js'});
+    const r2=await p.evaluate(async()=>{const x=await axe.run(document.querySelector('#fc-price-kwh').closest('details'),{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']});return {violations:x.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,help:v.help})),passes:x.passes.length};});
+    save('prices-axe.json',JSON.stringify(r2,null,1)+'\n'); } else save('prices.txt','no prices form\n');
+  // end to end, black theme only: save 0.5792 / 20 / CHF through the form, the reloaded page must use them; then clear
+  if(prefix.includes('black') && await pf.count()){
+    const setp=async(k,t,c)=>{ await p.fill('#fc-price-kwh',k); await p.fill('#fc-price-tb',t); await p.fill('#fc-price-cur',c);
+      await Promise.all([p.waitForEvent('load',{timeout:20000}).catch(()=>null), p.click('#fc-price-save')]); await p.waitForTimeout(1500); await p.evaluate(()=>document.querySelectorAll('.fc-hist details').forEach(d=>d.open=true)); };
+    await setp('0.5792','20','CHF');
+    const t1=await p.locator('.fc-hist').innerText();
+    await p.evaluate(()=>{const d=document.querySelector('details.fc-refine:has(#fc-price-kwh)'); if(d) d.open=true;});
+    await setp('','','');
+    const t2=await p.locator('.fc-hist').innerText();
+    save('prices-e2e.txt','after save: CHF shown='+t1.includes(' CHF')+' EUR shown='+t1.includes(' EUR')+' kwh 0.5792='+t1.includes('0.5792 CHF/kWh (your setting)')+' per TB 20='+t1.includes('x 20 CHF/TB (your setting)')
+      +'\nafter clearing: EUR shown='+t2.includes(' EUR')+' default note='+t2.includes('EU average, Eurostat 2025-S2')+'\n');
+  }
   fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
 }
 if(run==='links'){

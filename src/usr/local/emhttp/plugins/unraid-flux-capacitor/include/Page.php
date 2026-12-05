@@ -121,7 +121,23 @@ final class FluxPage
             . '<label for="fc-psu-model">Model</label> <input id="fc-psu-model" list="fc-psu-models" maxlength="80" size="40" value="' . self::h($get('PSU_MODEL')) . '" title="Ex. the model name on the label (a model in the list uses its measured curve)">'
             . '<datalist id="fc-psu-models">' . $opts . '</datalist> '
             . '<label for="fc-psu-curve">or your own table</label> <input id="fc-psu-curve" maxlength="200" size="30" value="' . self::h($get('PSU_CURVE')) . '" placeholder="20:0.62, 40:0.80, 80:0.88" title="DC watts:efficiency pairs from the unit\'s Cybenetics report, at least two. Ex. 20:0.62, 40:0.80, 80:0.88. Used instead of the model when given.">'
-            . ' <button type="button" id="fc-psu-save">Save</button> <span id="fc-psu-msg" class="fc-muted" role="status"></span></details>';
+            . ' <button type="button" id="fc-psu-save">Save</button> <span id="fc-psu-msg" class="fc-muted" role="status"></span></details>'
+            . self::pricesHtml();
+    }
+
+    /** the money settings: electricity price, drive price per TB, currency label (FluxHistory::money; empty = the default) */
+    private static function pricesHtml(): string
+    {
+        $v = fn(string $k): string => self::h((string)FluxHistory::cfg($k, ''));
+        return '<details class="fc-refine"><summary>Optional: your prices</summary>'
+            . '<p class="fc-muted">Every yearly amount on this page is energy times your electricity price, and the spin-down figures also weigh wear against the drive\'s price. The defaults are examples, not your market: set your own and the page uses them at once. Leave a field empty for its default.</p>'
+            . '<p><label for="fc-price-kwh">Electricity price per kWh</label> <input id="fc-price-kwh" inputmode="decimal" maxlength="10" size="8" value="' . $v('PRICE_KWH') . '" placeholder="0.2896" aria-describedby="fc-price-kwh-h"> '
+            . '<span id="fc-price-kwh-h" class="fc-muted">Ex. 0.2896, the EU average for households (Eurostat, second half of 2025). Use the all-in price per kWh on your bill, taxes and network fees included, because a saved kWh saves all of them.</span></p>'
+            . '<p><label for="fc-price-tb">Drive price per TB</label> <input id="fc-price-tb" inputmode="decimal" maxlength="10" size="8" value="' . $v('PRICE_PER_TB') . '" placeholder="45.5" aria-describedby="fc-price-tb-h"> '
+            . '<span id="fc-price-tb-h" class="fc-muted">Ex. 45.5, an example price: the median of 8 NAS drives in a German price check (ComputerBase, 2026-11-15). Set what a replacement drive costs you per TB, because the wear readings charge part of that price per spin-up.</span></p>'
+            . '<p><label for="fc-price-cur">Currency label</label> <input id="fc-price-cur" maxlength="8" size="6" value="' . $v('CURRENCY') . '" placeholder="EUR" aria-describedby="fc-price-cur-h"> '
+            . '<span id="fc-price-cur-h" class="fc-muted">Ex. EUR, CHF or £. Only the label shown next to amounts: nothing is converted, so give both prices in this currency.</span></p>'
+            . '<button type="button" id="fc-price-save">Save</button> <span id="fc-price-msg" class="fc-muted" role="status"></span></details>';
     }
 
     public static function stackHtml(string $root, string $dir = '/var/run/unraid-flux-capacitor'): string
@@ -158,6 +174,8 @@ final class FluxPage
             $o[] = '<p class="fc-error" role="alert">The last check ended without a result. '
                 . ($err !== '' ? 'Its error output: ' . self::h($err) : 'It printed no error.') . ' Earlier results, if any, are shown below.</p>';
         }
+        // the money settings first: every amount below uses them
+        FluxHistory::applyMoney();
         // the background history (scripts/flux-sampler): its own block, and its measured gaps feed the disk economics
         $hist = FluxHistory::summary(time());
         $o[] = FluxHistoryView::html($hist, FluxHistory::enabled(), is_file(FluxHistory::runDir() . '/sampler.pid'));

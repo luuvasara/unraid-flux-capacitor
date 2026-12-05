@@ -292,7 +292,7 @@ final class FluxGlossary
         'loadunload' => ['load/unload rating', '\bload/unload(?: rating)?',
             'Datasheet figure: how many times the heads may be parked on their ramp, often 600,000 for NAS drives.',
             'Every spin-down parks the heads once; the rating is a qualification budget, not a wear meter.',
-            'Ex. 1,231 EUR / 600,000 = 0.2 cents per spin-down when charged per wake.',
+            'Ex. a 24 TB drive at 1,092 EUR / 600,000 = about 0.2 cents per spin-down when charged per wake.',
             'One of the three readings of wear: the drive price divided by this rating, charged per wake.',
             ''],
         'breakeven' => ['break-even', '\bbreak-even\b',

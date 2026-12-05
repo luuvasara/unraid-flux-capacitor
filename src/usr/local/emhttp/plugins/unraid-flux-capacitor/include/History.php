@@ -21,7 +21,6 @@ final class FluxHistory
     public const SNAPSHOT_EVERY_S = 86400;
     public const GAP_S = 300;          // no sample for longer than this = a hole in the coverage
     public const DELAYS_MIN = [15, 30, 60, 120, 240];   // Unraid's spin-down delay choices shown on the page
-    public const PRICE_KWH = 0.2896;   // FluxEcon C price_eur_kwh_eu_2025s2 (Eurostat)
     private const MSR = ['tsc' => 0x10, 'PC2' => 0x60D, 'PC3' => 0x3F8, 'PC6' => 0x3F9, 'PC7' => 0x3FA, 'PC8' => 0x630, 'PC9' => 0x631, 'PC10' => 0x632];
 
     public static function root(): string { return rtrim((string)(getenv('FLUX_TEST_ROOT') ?: ''), '/'); }
@@ -383,9 +382,41 @@ final class FluxHistory
         return $out;
     }
 
+    /** the money settings (PRICE_KWH, PRICE_PER_TB, CURRENCY in the cfg) as [kwh, per_tb, currency], each null when unset or
+     *  invalid; moneyError() says what is wrong with an input */
+    public static function money(): array
+    {
+        $k = self::cfg('PRICE_KWH', '');
+        $t = self::cfg('PRICE_PER_TB', '');
+        $c = self::cfg('CURRENCY', '');
+        return [self::moneyError('kwh', (string)$k) === null && $k !== '' ? (float)$k : null,
+            self::moneyError('per_tb', (string)$t) === null && $t !== '' ? (float)$t : null,
+            self::moneyError('currency', (string)$c) === null && $c !== '' ? (string)$c : null];
+    }
+
+    public static function moneyError(string $field, string $v): ?string
+    {
+        if ($v === '') return null;   // empty = the default
+        if ($field === 'currency') return preg_match('/^[\p{L}\p{Sc} .]{1,8}$/u', $v) ? null : 'Currency: up to 8 letters or a currency sign. Ex. EUR';
+        if (!preg_match('/^\d{1,5}(\.\d{1,4})?$/', $v)) return ($field === 'kwh' ? 'Electricity price' : 'Drive price per TB') . ': a number with a dot. Ex. ' . ($field === 'kwh' ? '0.2896' : '45.5');
+        $x = (float)$v;
+        if ($field === 'kwh' && ($x <= 0 || $x > 5)) return 'Electricity price: between 0 and 5 per kWh. Ex. 0.2896';
+        if ($field === 'per_tb' && ($x <= 0 || $x > 2000)) return 'Drive price per TB: between 0 and 2000. Ex. 45.5';
+        return null;
+    }
+
+    /** put the money settings into FluxEcon (electricity, currency) and FluxWear (drive price per TB) */
+    public static function applyMoney(): void
+    {
+        [$k, $t, $c] = self::money();
+        FluxEcon::setMoney($k, $c);
+        FluxWear::setPerTb($t);
+    }
+
     /** everything the page shows */
     public static function summary(int $now): ?array
     {
+        self::applyMoney();
         $s = self::readState();
         $w = self::window($now, $s);
         if ($w === null) return null;
@@ -410,13 +441,13 @@ final class FluxHistory
             foreach (self::DELAYS_MIN as $t) {
                 $r = ['delay_min' => $t];
                 foreach (FluxWear::SCENARIOS as $sc) {
-                    $v = FluxWear::verdict($g, $prof, (float)$t, self::PRICE_KWH, $sc);
+                    $v = FluxWear::verdict($g, $prof, (float)$t, FluxEcon::kwhPrice(), $sc);
                     $r['wakes_per_day'] = $v['wakes_per_day'];
                     $r['kwh_year'] = $v['kwh_saved_per_year'];
                     $r['energy_eur'] = $v['energy_eur_per_year'];
                     $r['net'][$sc] = $v['net_eur_per_year'];
                 }
-                $r['be'] = array_combine(FluxWear::SCENARIOS, array_map(fn($sc) => FluxWear::breakEvenWakesPerDay($prof, (float)$t, self::PRICE_KWH, $sc), FluxWear::SCENARIOS));
+                $r['be'] = array_combine(FluxWear::SCENARIOS, array_map(fn($sc) => FluxWear::breakEvenWakesPerDay($prof, (float)$t, FluxEcon::kwhPrice(), $sc), FluxWear::SCENARIOS));
                 $rows[] = $r;
             }
             $disks[] = ['name' => (string)$name, 'dev' => $d['dev'], 'model' => $d['model'] ?? '', 'profile' => $prof,

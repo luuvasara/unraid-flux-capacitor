@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """make-vectors.py - the reference for include/Wear.php: model.py's spin-down vs wear functions on a grid, as JSON.
-model.py and drives.tsv here are copies of research/power-lens/spin-vs-wear/ (commit a729976, 2026-12-05), whose
-`python3 -I model.py test` passes there ("OK: 0 failure(s)"). Only the functions the plugin ports are called."""
+model.py here is a copy of research/power-lens/spin-vs-wear/ (commit a729976, 2026-12-05), whose `python3 -I model.py test`
+passes there ("OK: 0 failure(s)"). drives.tsv holds the datasheet power of six drives with prices set to capacity x 45.5 per
+TB, the plugin's example default. Only the functions the plugin ports are called."""
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model  # noqa: E402

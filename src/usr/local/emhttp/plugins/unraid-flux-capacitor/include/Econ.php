@@ -37,6 +37,19 @@ final class FluxEcon
         'nvme_default_ps_max_latency_us' => 100000,
     ];
 
+    /** the money settings of the page (the plugin's cfg: PRICE_KWH, CURRENCY; FluxHistory::applyMoney sets them). Unset:
+     *  the EU average electricity price (Eurostat, 2025-S2) and EUR. The vector tests use the defaults. */
+    private static ?float $kwh = null;
+    private static string $cur = 'EUR';
+    public static function setMoney(?float $kwh, ?string $cur): void
+    {
+        self::$kwh = $kwh !== null && $kwh > 0 ? $kwh : null;
+        self::$cur = $cur !== null && trim($cur) !== '' ? trim($cur) : 'EUR';
+    }
+    public static function kwhPrice(): float { return self::$kwh ?? self::C['price_eur_kwh_eu_2025s2']; }
+    public static function kwhIsDefault(): bool { return self::$kwh === null; }
+    public static function cur(): string { return self::$cur; }
+
     /** drive datasheets for the spin-down price (vendor data sheets and manuals, read 2026-12-05). Model prefix (sysfs model is cut at 16 characters) => idle W, low idle W (EPC Idle_C, null = none
      *  published), standby W (null = not published), start/stop or load/unload rating (null = not published), source. */
     public const DRIVES = [

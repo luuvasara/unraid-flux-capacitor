@@ -1,15 +1,15 @@
 # Written: 2026-12-05. Drive profiles for model.py. Power/ratings RATED (evidence/ratings.tsv, vendor docs);
-# price_eur MEASURED (evidence/prices.tsv, Finnish retail incl. 25.5 % VAT, read 2026-12-05) unless noted.
+# price_eur = capacity_tb x 45.5 (the plugin's example price per TB, include/Wear.php PER_TB_DEFAULT): test inputs only.
 # p_idle_epc_w = the low-power idle the drive can sit in while still spinning (Seagate/WD Idle_C, heads
 # unloaded + reduced rpm); blank = vendor states none. ss_rating blank = vendor does NOT state a
 # start/stop rating (all NAS drives below); model.py then borrows 50,000 (WD/Toshiba white papers) and flags it.
 # spinup_extra_j = 300 J INFERENCE for all (constants.tsv hdd_spinup_extra_j_default; 37-640 J range).
 key	name	price_eur	price_src	capacity_tb	p_idle_w	p_idle_epc_w	p_standby_w	spinup_extra_j	ss_rating	lu_rating	power_src
-wdredplus4	WD Red Plus 4TB WD40EFPX	261.93	Proshop via hintaopas p=7280495	4	3.1		0.3	300		600000	WD Red Plus product brief 2025-03
-wdredplus8	WD Red Plus 8TB WD80EFPX	448.99	Verkkokauppa.com via hintaopas p=13291183	8	3.4		0.4	300		600000	WD Red Plus product brief 2025-03
-ironwolf12	Seagate IronWolf 12TB ST12000VN0008	604.0	Proshop via hintaopas p=4967936	12	4.88	2.52	1.17	300		600000	IronWolf 12-18TB manual (ratings.tsv)
-n300_12	Toshiba N300 12TB HDWG51C	628.0	CDON via hintaopas p=15032687 (no direct link)	12	3.30		0.41	300		300000	Toshiba N300 JP sheet (ratings.tsv)
-ironwolfpro24	Seagate IronWolf Pro 24TB ST24000NT002	1230.73	Proshop via hintaopas p=14465583 (spot-checked 2026-12-05)	24	6.64	3.10	1.20	300		600000	IronWolf Pro manual 207967700 Rev B
-exosx24_24	Seagate Exos X24 24TB	1402.0	CDON via hintaopas p=12519320 (no direct link)	24	6.25	2.91	1.09	300		600000	Exos X24 manual (ratings.tsv)
-wdredpro24	WD Red Pro 24TB WD240KFGX	1618.9	Jimms (backorder to 2027-02-03)	24	3.9		1.2	300		600000	WD Red Pro brief (ratings.tsv)
-hc580_24	WD Ultrastar DC HC580 24TB	1272.0	MODEL: 24 TB x FI median 53.0 EUR/TB (no FI listing read)	24	5.5	3.2	1.2	300	50000	600000	HC580 manual 6.5.4/6.5.5 (spot-checked 2026-12-05)
+wdredplus4	WD Red Plus 4TB WD40EFPX	182	capacity x 45.5 per TB (example)	4	3.1		0.3	300		600000	WD Red Plus product brief 2025-03
+wdredplus8	WD Red Plus 8TB WD80EFPX	364	capacity x 45.5 per TB (example)	8	3.4		0.4	300		600000	WD Red Plus product brief 2025-03
+ironwolf12	Seagate IronWolf 12TB ST12000VN0008	546	capacity x 45.5 per TB (example)	12	4.88	2.52	1.17	300		600000	IronWolf 12-18TB manual (ratings.tsv)
+n300_12	Toshiba N300 12TB HDWG51C	546	capacity x 45.5 per TB (example)	12	3.30		0.41	300		300000	Toshiba N300 JP sheet (ratings.tsv)
+ironwolfpro24	Seagate IronWolf Pro 24TB ST24000NT002	1092	capacity x 45.5 per TB (example)	24	6.64	3.10	1.20	300		600000	IronWolf Pro manual 207967700 Rev B
+exosx24_24	Seagate Exos X24 24TB	1092	capacity x 45.5 per TB (example)	24	6.25	2.91	1.09	300		600000	Exos X24 manual (ratings.tsv)
+wdredpro24	WD Red Pro 24TB WD240KFGX	1092	capacity x 45.5 per TB (example)	24	3.9		1.2	300		600000	WD Red Pro brief (ratings.tsv)
+hc580_24	WD Ultrastar DC HC580 24TB	1092	capacity x 45.5 per TB (example)	24	5.5	3.2	1.2	300	50000	600000	HC580 manual 6.5.4/6.5.5 (spot-checked 2026-12-05)

@@ -1,7 +1,7 @@
 <?php
 /* wear-test.php - include/Wear.php against model.py's own output (tests/wear/vectors.json from make-vectors.py): gaps
  * from access times, energy and wakes, wear per scenario, break-even wakes/day, per-wake break-even standby; the drive
- * table against drives.tsv. Control: a port with the IDEMA figure doubled must miss the b_idema vectors. */
+ * table against drives.tsv (prices there = capacity x the default per TB). Control: a port with the IDEMA figure doubled must miss the b_idema vectors. */
 declare(strict_types=1);
 $root = __DIR__ . '/../src/usr/local/emhttp/plugins/unraid-flux-capacitor';
 require_once "$root/include/Wear.php";
@@ -52,9 +52,15 @@ foreach ($v['per_wake'] as $c) {
     $o = FluxWear::perWakeBreakEvenStandbyMin($drv($c['drive']), (float)$c['price'], $c['scenario']);
     check("per-wake {$c['drive']} {$c['price']} {$c['scenario']}", same($o, $c['out']), (string)$o);
 }
-// generic profile: capacity x 53 EUR/TB, NAS load/unload rating, marked generic
+// generic profile: capacity x the example 45.5 per TB, NAS load/unload rating, marked generic
 $g = FluxWear::profile('SOME UNKNOWN HDD', 10.0);
-check('an unknown model is generic, priced by capacity', $g['generic'] && same($g['price_eur'], 530.0) && same($g['lu_rating'], 600000));
+check('an unknown model is generic, priced by capacity x 45.5 per TB', $g['generic'] && same($g['price_eur'], 455.0) && same($g['lu_rating'], 600000));
+check('the default price is labelled an example to replace', str_contains($g['price_src'], 'example price') && str_contains($g['price_src'], 'set your own'));
+FluxWear::setPerTb(30.0);
+$g2 = FluxWear::profile('SOME UNKNOWN HDD', 10.0); $k2 = FluxWear::profile('ST24000NT002-3N1101', 24.0);
+check('the user setting prices every drive by capacity (unknown and known model)', same($g2['price_eur'], 300.0) && same($k2['price_eur'], 720.0) && str_contains($g2['price_src'], 'your setting'));
+FluxWear::setPerTb(null);
+check('control: an empty setting returns to the default', same(FluxWear::profile('X', 10.0)['price_eur'], 455.0));
 $k = FluxWear::profile('ST24000NT002-3N1101', 24.0);
 check('a known model is matched by its prefix', !$k['generic'] && $k['key'] === 'ironwolfpro24');
 // control: the IDEMA figure doubled must miss the b_idema break-evens

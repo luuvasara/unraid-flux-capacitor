@@ -524,9 +524,9 @@ final class FluxEngine
         if (!$sw || !is_numeric($sw['cost_eur'] ?? null) || !is_array($sw['saving_w'] ?? null)) {
             return null;
         }
-        $p = FluxEcon::C['price_eur_kwh_eu_2025s2'];
+        $p = FluxEcon::kwhPrice();
         [$lo, $hi] = $sw['saving_w'];
-        return sprintf('replacing it with %s saves %s-%s W of card draw alone, %.0f-%.0f EUR/year: payback %.1f-%.1f years. Any package-state gain comes on top, and only once the blockers above it are gone.',
+        return sprintf('replacing it with %s saves %s-%s W of card draw alone, %.0f-%.0f ' . FluxEcon::cur() . '/year: payback %.1f-%.1f years. Any package-state gain comes on top, and only once the blockers above it are gone.',
             $sw['by'] ?? 'a lower-power part', $lo, $hi, FluxEcon::annual((float)$lo, $p)[1], FluxEcon::annual((float)$hi, $p)[1],
             FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$hi, $p), FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$lo, $p));
     }
@@ -1104,19 +1104,19 @@ final class FluxEngine
     {
         $C = FluxEcon::C;
         $out = [];
-        $price = $C['price_eur_kwh_eu_2025s2'];
+        $price = FluxEcon::kwhPrice();
         $pi = $C['hdd_ironwolfpro24_idle_a_w'];
         $ps = $C['hdd_ironwolfpro24_standby_w'];
         $e = $C['hdd_spinup_extra_j_default'];
         $timer = $this->facts['unraid']['spindown_delay_default'] ?? null;
         $budget = FluxEcon::ssBudgetMinGap($C['hdd_ss_rating_typical'], 5);
-        $out['assumptions'] = sprintf('example drive Seagate IronWolf Pro 24 TB: idle %.2f W, standby %.2f W, spin-up %d J extra (inference, 37-640 J), %.4f EUR/kWh (EU average, Eurostat 2026-05-05), start/stop rating %d over 5 years: a periodic waker faster than every %.1f min uses up the rating',
+        $out['assumptions'] = sprintf('example drive Seagate IronWolf Pro 24 TB: idle %.2f W, standby %.2f W, spin-up %d J extra (inference, 37-640 J), %.4f ' . FluxEcon::cur() . '/kWh (' . (FluxEcon::kwhIsDefault() ? 'EU average, Eurostat 2026-05-05' : 'your setting') . '), start/stop rating %d over 5 years: a periodic waker faster than every %.1f min uses up the rating',
             $pi, $ps, $e, $price, $C['hdd_ss_rating_typical'], $budget);
         $out['budget_gap_min'] = $budget;
         $out['spinning'] = $this->d['hdd_spinning'];
         if ($this->d['hdd_spinning'] > 0) {
             $p = FluxEcon::hddPattern(480, (float)(is_numeric($timer) && $timer > 0 ? $timer : 30), $pi, $ps, $e, $price, 5, $C['hdd_ss_rating_typical'], $C['hdd_lu_rating_nas'], $this->d['hdd_spinning']);
-            $out['if_spun_down'] = sprintf('%d spinning HDDs: if each could stay down between accesses 8 h apart, about %.0f kWh/year (%.0f EUR/year) in all, %d spin-ups per drive per year (%.0f %% of a 50,000 rating in 5 years)',
+            $out['if_spun_down'] = sprintf('%d spinning HDDs: if each could stay down between accesses 8 h apart, about %.0f kWh/year (%.0f ' . FluxEcon::cur() . '/year) in all, %d spin-ups per drive per year (%.0f %% of a 50,000 rating in 5 years)',
                 $this->d['hdd_spinning'], $p['kwh_per_year'], $p['money_per_year'], (int)round($p['spins_per_year']), $p['ss_rating_used_pct']);
             $out['if_spun_down_kwh'] = $p['kwh_per_year'];
         }
@@ -1168,7 +1168,7 @@ final class FluxEngine
             if ($ssd) {
                 $txt .= sprintf('; %d SATA SSDs (%s) wrote nothing since boot as well: they do not spin, and draw about 0.5-1.3 W each at idle', count($ssd), implode(', ', $ssd));
             }
-            $txt .= sprintf('. Spin-down for the HDDs is worth about %.0f-%.0f kWh/year, %.0f-%.0f EUR/year (an access every 4 h from the lowest idle, to one a day from full idle; %s)',
+            $txt .= sprintf('. Spin-down for the HDDs is worth about %.0f-%.0f kWh/year, %.0f-%.0f ' . FluxEcon::cur() . '/year (an access every 4 h from the lowest idle, to one a day from full idle; %s)',
                 $kLo, $kHi, $lo, $hi, $known === count($quiet) ? 'watts from each model\'s datasheet' : ($known ? "datasheet watts for $known of them, the example drive for the rest" : 'watts of the example drive; the models were not read'));
             $txt .= sprintf(', at %.1f-%.0f %% of the start/stop rating in 5 years (one access a day to every 4 h)', $wearDay, $wear4h);
             $out['quiet'] = ['disks' => $quiet, 'unused' => $unused, 'eur_year' => [round($lo, 1), round($hi, 1)], 'kwh_year' => [round($kLo), round($kHi)],
@@ -1245,10 +1245,10 @@ final class FluxEngine
                 } elseif ($eur <= 0 || $wear >= 100) {
                     $v = 'holds';
                     $why = sprintf('%.1f spin-ups a day with a %.0f min delay (median gap %.0f, p90 %.0f min): %s', $perDay, $timer, $row['median_gap_min'], $row['p90_gap_min'],
-                        $wear >= 100 ? sprintf('%.0f %% of its start/stop rating in 5 years, wear outweighs %.0f EUR/year', $wear, $eur) : 'the saving does not cover the spin-ups');
+                        $wear >= 100 ? sprintf('%.0f %% of its start/stop rating in 5 years, wear outweighs %.0f ' . FluxEcon::cur() . '/year', $wear, $eur) : 'the saving does not cover the spin-ups');
                 } else {
                     $v = 'fails';
-                    $why = sprintf('median gap %.0f, p90 %.0f min over %.0f h: a %.0f min delay gives %.1f spin-ups a day (%.0f %% of its rating in 5 years) and saves about %.0f EUR/year', $row['median_gap_min'], $row['p90_gap_min'], $a['span_h'], $timer, $perDay, $wear, $eur);
+                    $why = sprintf('median gap %.0f, p90 %.0f min over %.0f h: a %.0f min delay gives %.1f spin-ups a day (%.0f %% of its rating in 5 years) and saves about %.0f ' . FluxEcon::cur() . '/year', $row['median_gap_min'], $row['p90_gap_min'], $a['span_h'], $timer, $perDay, $wear, $eur);
                 }
             } else {
                 $r = $k['d']['io_reads'];
@@ -1271,7 +1271,7 @@ final class FluxEngine
                 $pl = FluxEcon::hddPattern(240, $timer, $sh['idle_low'], $sh['standby'], $eJ, $price, 5, $sh['rating'], FluxEcon::C['hdd_lu_rating_nas']);
                 $ph = FluxEcon::hddPattern(1440, $timer, $sh['idle'], $sh['standby'], $eJ, $price, 5, $sh['rating'], FluxEcon::C['hdd_lu_rating_nas']);
                 $row['eur_year'] = [round($pl['money_per_year'], 1), round($ph['money_per_year'], 1)];
-                $why .= sprintf('; spin-down would save about %.0f-%.0f EUR/year if its gap is 4-24 h (%s)', $pl['money_per_year'], $ph['money_per_year'], $sh['known'] ? $sh['model'] . ' datasheet' : 'example drive');
+                $why .= sprintf('; spin-down would save about %.0f-%.0f ' . FluxEcon::cur() . '/year if its gap is 4-24 h (%s)', $pl['money_per_year'], $ph['money_per_year'], $sh['known'] ? $sh['model'] . ' datasheet' : 'example drive');
             }
             $row['verdict'] = $v;
             $row['why'] = $why . ($row['woken_by'] ? '; woken by ' . implode(', ', $row['woken_by']) : '');

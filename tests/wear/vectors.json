@@ -2,14 +2,14 @@
  "break_even": [
   {
    "drive": "wdredplus4",
-   "out": 17.540958904,
+   "out": 22.992191781,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "wdredplus4",
-   "out": 9.114383562,
+   "out": 12.481780822,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -23,14 +23,14 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 26.890547945,
+   "out": 33.647260274,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "wdredplus4",
-   "out": 15.080958904,
+   "out": 20.018219178,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -44,14 +44,14 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 10.976849315,
+   "out": 12.889178082,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "wdredplus4",
-   "out": 6.953561644,
+   "out": 8.756027397,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -65,14 +65,14 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 14.029452055,
+   "out": 15.671369863,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "wdredplus4",
-   "out": 9.960136986,
+   "out": 11.898219178,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -86,14 +86,14 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 11.977671233,
+   "out": 14.270273973,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "wdredplus8",
-   "out": 5.958767123,
+   "out": 7.223424658,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -107,14 +107,14 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 19.313561644,
+   "out": 22.539589041,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "wdredplus8",
-   "out": 10.165890411,
+   "out": 12.174657534,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -128,14 +128,14 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 8.504794521,
+   "out": 9.599863014,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "wdredplus8",
-   "out": 4.952739726,
+   "out": 5.796027397,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -149,14 +149,14 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 11.645890411,
+   "out": 12.745890411,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "wdredplus8",
-   "out": 7.549452055,
+   "out": 8.60369863,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -170,14 +170,14 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 11.177123288,
+   "out": 12.185068493,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "ironwolf12",
-   "out": 5.518767123,
+   "out": 6.060958904,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -191,14 +191,14 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 18.190821918,
+   "out": 19.652739726,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "ironwolf12",
-   "out": 9.465068493,
+   "out": 10.341506849,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -212,14 +212,14 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 8.093287671,
+   "out": 8.60890411,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "ironwolf12",
-   "out": 4.644794521,
+   "out": 5.023150685,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -233,14 +233,14 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 11.227808219,
+   "out": 11.768356164,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "ironwolf12",
-   "out": 7.156027397,
+   "out": 7.645890411,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -254,14 +254,14 @@
   },
   {
    "drive": "n300_12",
-   "out": 4.577671233,
+   "out": 5.219589041,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "n300_12",
-   "out": 4.201780822,
+   "out": 4.794383562,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -275,14 +275,14 @@
   },
   {
    "drive": "n300_12",
-   "out": 7.913561644,
+   "out": 8.966986301,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "n300_12",
-   "out": 7.290547945,
+   "out": 8.270547945,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -296,14 +296,14 @@
   },
   {
    "drive": "n300_12",
-   "out": 3.959589041,
+   "out": 4.43109589,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "n300_12",
-   "out": 3.675205479,
+   "out": 4.120958904,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -317,14 +317,14 @@
   },
   {
    "drive": "n300_12",
-   "out": 6.232191781,
+   "out": 6.867808219,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "n300_12",
-   "out": 5.839315068,
+   "out": 6.451643836,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -338,14 +338,14 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 8.390547945,
+   "out": 9.336575342,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "ironwolfpro24",
-   "out": 4.054383562,
+   "out": 4.541232877,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -359,14 +359,14 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 14.036575342,
+   "out": 15.486712329,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "ironwolfpro24",
-   "out": 7.058767123,
+   "out": 7.870273973,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -380,14 +380,14 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 6.524520548,
+   "out": 7.082328767,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "ironwolfpro24",
-   "out": 3.562054795,
+   "out": 3.932465753,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -401,14 +401,14 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 9.493561644,
+   "out": 10.135753425,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "ironwolfpro24",
-   "out": 5.689452055,
+   "out": 6.205342466,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -422,14 +422,14 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 7.105068493,
+   "out": 8.904794521,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "exosx24_24",
-   "out": 3.403150685,
+   "out": 4.318767123,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -443,14 +443,14 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 12.022876712,
+   "out": 14.823972603,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "exosx24_24",
-   "out": 5.960958904,
+   "out": 7.499863014,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -464,14 +464,14 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 5.719589041,
+   "out": 6.83109589,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "exosx24_24",
-   "out": 3.049452055,
+   "out": 3.764520548,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -485,14 +485,14 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 8.527808219,
+   "out": 9.847534247,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "exosx24_24",
-   "out": 4.954383562,
+   "out": 5.972739726,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -506,14 +506,14 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 3.370821918,
+   "out": 4.895479452,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "wdredpro24",
-   "out": 1.576027397,
+   "out": 2.314109589,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -527,14 +527,14 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 5.895753425,
+   "out": 8.434109589,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "wdredpro24",
-   "out": 2.806986301,
+   "out": 4.090547945,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -548,14 +548,14 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 3.023424658,
+   "out": 4.195479452,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "wdredpro24",
-   "out": 1.495753425,
+   "out": 2.144794521,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -569,14 +569,14 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 4.90890411,
+   "out": 6.550547945,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "wdredpro24",
-   "out": 2.561780822,
+   "out": 3.59,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -590,14 +590,14 @@
   },
   {
    "drive": "hc580_24",
-   "out": 6.565616438,
+   "out": 7.547808219,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "hc580_24",
-   "out": 3.134931507,
+   "out": 3.628630137,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 15.0
@@ -611,14 +611,14 @@
   },
   {
    "drive": "hc580_24",
-   "out": 11.15739726,
+   "out": 12.710273973,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 15.0
   },
   {
    "drive": "hc580_24",
-   "out": 5.503150685,
+   "out": 6.339863014,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 15.0
@@ -632,14 +632,14 @@
   },
   {
    "drive": "hc580_24",
-   "out": 5.364794521,
+   "out": 6.003150685,
    "price": 0.16,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "hc580_24",
-   "out": 2.832191781,
+   "out": 3.229178082,
    "price": 0.16,
    "scenario": "b_idema",
    "timer": 60.0
@@ -653,14 +653,14 @@
   },
   {
    "drive": "hc580_24",
-   "out": 8.082876712,
+   "out": 8.867808219,
    "price": 0.2896,
    "scenario": "a_linear_lu",
    "timer": 60.0
   },
   {
    "drive": "hc580_24",
-   "out": 4.633835616,
+   "out": 5.213013699,
    "price": 0.2896,
    "scenario": "b_idema",
    "timer": 60.0
@@ -683,8 +683,8 @@
    "p_idle_w": 6.25,
    "p_standby_w": 1.09,
    "power_src": "Exos X24 manual (ratings.tsv)",
-   "price_eur": 1402.0,
-   "price_src": "CDON via hintaopas p=12519320 (no direct link)",
+   "price_eur": 1092.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": null
   },
@@ -697,8 +697,8 @@
    "p_idle_w": 5.5,
    "p_standby_w": 1.2,
    "power_src": "HC580 manual 6.5.4/6.5.5 (spot-checked 2026-12-05)",
-   "price_eur": 1272.0,
-   "price_src": "MODEL: 24 TB x FI median 53.0 EUR/TB (no FI listing read)",
+   "price_eur": 1092.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": 50000.0
   },
@@ -711,8 +711,8 @@
    "p_idle_w": 4.88,
    "p_standby_w": 1.17,
    "power_src": "IronWolf 12-18TB manual (ratings.tsv)",
-   "price_eur": 604.0,
-   "price_src": "Proshop via hintaopas p=4967936",
+   "price_eur": 546.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": null
   },
@@ -725,8 +725,8 @@
    "p_idle_w": 6.64,
    "p_standby_w": 1.2,
    "power_src": "IronWolf Pro manual 207967700 Rev B",
-   "price_eur": 1230.73,
-   "price_src": "Proshop via hintaopas p=14465583 (spot-checked 2026-12-05)",
+   "price_eur": 1092.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": null
   },
@@ -739,8 +739,8 @@
    "p_idle_w": 3.3,
    "p_standby_w": 0.41,
    "power_src": "Toshiba N300 JP sheet (ratings.tsv)",
-   "price_eur": 628.0,
-   "price_src": "CDON via hintaopas p=15032687 (no direct link)",
+   "price_eur": 546.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": null
   },
@@ -753,8 +753,8 @@
    "p_idle_w": 3.1,
    "p_standby_w": 0.3,
    "power_src": "WD Red Plus product brief 2025-03",
-   "price_eur": 261.93,
-   "price_src": "Proshop via hintaopas p=7280495",
+   "price_eur": 182.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": null
   },
@@ -767,8 +767,8 @@
    "p_idle_w": 3.4,
    "p_standby_w": 0.4,
    "power_src": "WD Red Plus product brief 2025-03",
-   "price_eur": 448.99,
-   "price_src": "Verkkokauppa.com via hintaopas p=13291183",
+   "price_eur": 364.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": null
   },
@@ -781,8 +781,8 @@
    "p_idle_w": 3.9,
    "p_standby_w": 1.2,
    "power_src": "WD Red Pro brief (ratings.tsv)",
-   "price_eur": 1618.9,
-   "price_src": "Jimms (backorder to 2027-02-03)",
+   "price_eur": 1092.0,
+   "price_src": "capacity x 45.5 per TB (example)",
    "spinup_extra_j": 300.0,
    "ss_rating": null
   }
@@ -1822,13 +1822,13 @@
  "per_wake": [
   {
    "drive": "wdredplus4",
-   "out": 60.252232143,
+   "out": 42.410714286,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus4",
-   "out": 129.827388393,
+   "out": 90.754464286,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -1840,13 +1840,13 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 34.087657853,
+   "out": 24.230465667,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus4",
-   "out": 72.526970699,
+   "out": 50.939719811,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -1858,13 +1858,13 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 60.252232143,
+   "out": 42.410714286,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus4",
-   "out": 129.827388393,
+   "out": 90.754464286,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -1876,13 +1876,13 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 34.087657853,
+   "out": 24.230465667,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus4",
-   "out": 72.526970699,
+   "out": 50.939719811,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -1894,13 +1894,13 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 95.20625,
+   "out": 77.5,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus8",
-   "out": 206.518354167,
+   "out": 167.741666667,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -1912,13 +1912,13 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 53.345994475,
+   "out": 43.563535912,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus8",
-   "out": 114.844394567,
+   "out": 93.420810313,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -1930,13 +1930,13 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 95.20625,
+   "out": 77.5,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus8",
-   "out": 206.518354167,
+   "out": 167.741666667,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -1948,13 +1948,13 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 53.345994475,
+   "out": 43.563535912,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredplus8",
-   "out": 114.844394567,
+   "out": 93.420810313,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -1966,13 +1966,13 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 103.099730458,
+   "out": 93.32884097,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolf12",
-   "out": 224.184636119,
+   "out": 202.78638814,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -1984,13 +1984,13 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 57.564295394,
+   "out": 52.166013909,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolf12",
-   "out": 124.462033328,
+   "out": 112.639796876,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2002,13 +2002,13 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 103.099730458,
+   "out": 93.32884097,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolf12",
-   "out": 224.184636119,
+   "out": 202.78638814,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2020,13 +2020,13 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 57.564295394,
+   "out": 52.166013909,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolf12",
-   "out": 124.462033328,
+   "out": 112.639796876,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2038,13 +2038,13 @@
   },
   {
    "drive": "n300_12",
-   "out": 273.356401384,
+   "out": 237.889273356,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "n300_12",
-   "out": 299.160899654,
+   "out": 260.324394464,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2056,13 +2056,13 @@
   },
   {
    "drive": "n300_12",
-   "out": 151.799881474,
+   "out": 132.204783116,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "n300_12",
-   "out": 166.056510352,
+   "out": 144.59987765,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2074,13 +2074,13 @@
   },
   {
    "drive": "n300_12",
-   "out": 273.356401384,
+   "out": 237.889273356,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "n300_12",
-   "out": 299.160899654,
+   "out": 260.324394464,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2092,13 +2092,13 @@
   },
   {
    "drive": "n300_12",
-   "out": 151.799881474,
+   "out": 132.204783116,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "n300_12",
-   "out": 166.056510352,
+   "out": 144.59987765,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2110,13 +2110,13 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 142.317325368,
+   "out": 126.378676471,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolfpro24",
-   "out": 310.581192555,
+   "out": 275.675551471,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2128,13 +2128,13 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 79.039674399,
+   "out": 70.23379103,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolfpro24",
-   "out": 172.003136933,
+   "out": 152.718252356,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2146,13 +2146,13 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 142.317325368,
+   "out": 126.378676471,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolfpro24",
-   "out": 310.581192555,
+   "out": 275.675551471,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2164,13 +2164,13 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 79.039674399,
+   "out": 70.23379103,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "ironwolfpro24",
-   "out": 172.003136933,
+   "out": 152.718252356,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2182,13 +2182,13 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 170.784883721,
+   "out": 133.236434109,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "exosx24_24",
-   "out": 372.865794574,
+   "out": 290.634689922,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2200,13 +2200,13 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 94.789926763,
+   "out": 74.044926978,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "exosx24_24",
-   "out": 206.436838837,
+   "out": 161.005289306,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2218,13 +2218,13 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 170.784883721,
+   "out": 133.236434109,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "exosx24_24",
-   "out": 372.865794574,
+   "out": 290.634689922,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2236,13 +2236,13 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 94.789926763,
+   "out": 74.044926978,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "exosx24_24",
-   "out": 206.436838837,
+   "out": 161.005289306,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2254,13 +2254,13 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 376.597222222,
+   "out": 254.62962963,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredpro24",
-   "out": 822.544212963,
+   "out": 555.435185185,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2272,13 +2272,13 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 208.89349294,
+   "out": 141.508082668,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredpro24",
-   "out": 455.273045836,
+   "out": 307.69899734,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2290,13 +2290,13 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 376.597222222,
+   "out": 254.62962963,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredpro24",
-   "out": 822.544212963,
+   "out": 555.435185185,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2308,13 +2308,13 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 208.89349294,
+   "out": 141.508082668,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "wdredpro24",
-   "out": 455.273045836,
+   "out": 307.69899734,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2326,13 +2326,13 @@
   },
   {
    "drive": "hc580_24",
-   "out": 186.046511628,
+   "out": 159.88372093,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "hc580_24",
-   "out": 406.058139535,
+   "out": 348.761627907,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2344,13 +2344,13 @@
   },
   {
    "drive": "hc580_24",
-   "out": 103.308492869,
+   "out": 88.853912373,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "hc580_24",
-   "out": 224.861878453,
+   "out": 193.206347167,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2362,13 +2362,13 @@
   },
   {
    "drive": "hc580_24",
-   "out": 186.046511628,
+   "out": 159.88372093,
    "price": 0.16,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "hc580_24",
-   "out": 406.058139535,
+   "out": 348.761627907,
    "price": 0.16,
    "scenario": "b_idema"
   },
@@ -2380,13 +2380,13 @@
   },
   {
    "drive": "hc580_24",
-   "out": 103.308492869,
+   "out": 88.853912373,
    "price": 0.2896,
    "scenario": "a_linear_lu"
   },
   {
    "drive": "hc580_24",
-   "out": 224.861878453,
+   "out": 193.206347167,
    "price": 0.2896,
    "scenario": "b_idema"
   },
@@ -2406,19 +2406,19 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 0.15934075,
+   "out": 0.110716667,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "wdredplus4",
-   "out": 1.5934075,
+   "out": 1.107166667,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "wdredplus4",
-   "out": 15.934075,
+   "out": 11.071666667,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2430,19 +2430,19 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 0.273135583,
+   "out": 0.221433333,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "wdredplus8",
-   "out": 2.731355833,
+   "out": 2.214333333,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "wdredplus8",
-   "out": 27.313558333,
+   "out": 22.143333333,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2454,19 +2454,19 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 0.367433333,
+   "out": 0.33215,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "ironwolf12",
-   "out": 3.674333333,
+   "out": 3.3215,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "ironwolf12",
-   "out": 36.743333333,
+   "out": 33.215,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2478,19 +2478,19 @@
   },
   {
    "drive": "n300_12",
-   "out": 0.764066667,
+   "out": 0.6643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "n300_12",
-   "out": 7.640666667,
+   "out": 6.643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "n300_12",
-   "out": 76.406666667,
+   "out": 66.43,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2502,19 +2502,19 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 0.748694083,
+   "out": 0.6643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "ironwolfpro24",
-   "out": 7.486940833,
+   "out": 6.643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "ironwolfpro24",
-   "out": 74.869408333,
+   "out": 66.43,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2526,19 +2526,19 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 0.852883333,
+   "out": 0.6643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "exosx24_24",
-   "out": 8.528833333,
+   "out": 6.643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "exosx24_24",
-   "out": 85.288333333,
+   "out": 66.43,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2550,19 +2550,19 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 0.984830833,
+   "out": 0.6643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "wdredpro24",
-   "out": 9.848308333,
+   "out": 6.643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "wdredpro24",
-   "out": 98.483083333,
+   "out": 66.43,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2574,19 +2574,19 @@
   },
   {
    "drive": "hc580_24",
-   "out": 0.7738,
+   "out": 0.6643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 365
   },
   {
    "drive": "hc580_24",
-   "out": 7.738,
+   "out": 6.643,
    "scenario": "a_linear_lu",
    "wakes_per_year": 3650
   },
   {
    "drive": "hc580_24",
-   "out": 77.38,
+   "out": 66.43,
    "scenario": "a_linear_lu",
    "wakes_per_year": 36500
   },
@@ -2598,19 +2598,19 @@
   },
   {
    "drive": "wdredplus4",
-   "out": 0.348956242,
+   "out": 0.2424695,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "wdredplus4",
-   "out": 3.489562425,
+   "out": 2.424695,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "wdredplus4",
-   "out": 34.89562425,
+   "out": 24.24695,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },
@@ -2622,19 +2622,19 @@
   },
   {
    "drive": "wdredplus8",
-   "out": 0.598166928,
+   "out": 0.484939,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "wdredplus8",
-   "out": 5.981669275,
+   "out": 4.84939,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "wdredplus8",
-   "out": 59.81669275,
+   "out": 48.4939,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },
@@ -2646,19 +2646,19 @@
   },
   {
    "drive": "ironwolf12",
-   "out": 0.804679,
+   "out": 0.7274085,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "ironwolf12",
-   "out": 8.04679,
+   "out": 7.274085,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "ironwolf12",
-   "out": 80.4679,
+   "out": 72.74085,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },
@@ -2670,19 +2670,19 @@
   },
   {
    "drive": "n300_12",
-   "out": 0.836653,
+   "out": 0.7274085,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "n300_12",
-   "out": 8.36653,
+   "out": 7.274085,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "n300_12",
-   "out": 83.6653,
+   "out": 72.74085,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },
@@ -2694,19 +2694,19 @@
   },
   {
    "drive": "ironwolfpro24",
-   "out": 1.639640042,
+   "out": 1.454817,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "ironwolfpro24",
-   "out": 16.396400425,
+   "out": 14.54817,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "ironwolfpro24",
-   "out": 163.96400425,
+   "out": 145.4817,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },
@@ -2718,19 +2718,19 @@
   },
   {
    "drive": "exosx24_24",
-   "out": 1.8678145,
+   "out": 1.454817,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "exosx24_24",
-   "out": 18.678145,
+   "out": 14.54817,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "exosx24_24",
-   "out": 186.78145,
+   "out": 145.4817,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },
@@ -2742,19 +2742,19 @@
   },
   {
    "drive": "wdredpro24",
-   "out": 2.156779525,
+   "out": 1.454817,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "wdredpro24",
-   "out": 21.56779525,
+   "out": 14.54817,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "wdredpro24",
-   "out": 215.6779525,
+   "out": 145.4817,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },
@@ -2766,19 +2766,19 @@
   },
   {
    "drive": "hc580_24",
-   "out": 1.694622,
+   "out": 1.454817,
    "scenario": "b_idema",
    "wakes_per_year": 365
   },
   {
    "drive": "hc580_24",
-   "out": 16.94622,
+   "out": 14.54817,
    "scenario": "b_idema",
    "wakes_per_year": 3650
   },
   {
    "drive": "hc580_24",
-   "out": 169.4622,
+   "out": 145.4817,
    "scenario": "b_idema",
    "wakes_per_year": 36500
   },

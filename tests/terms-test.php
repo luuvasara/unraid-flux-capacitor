@@ -23,7 +23,7 @@ const PLAIN = ['CPU', 'CPUs', 'RAM', 'USB', 'VM', 'VMs', 'SSD', 'SSDs', 'HDD', '
     // names and brands written in capitals, emphasis, the bare marks (shown as [SRC]/[INF], a glossary term), CLI-only
     // headings and words in code comments that the page never shows
     'TrueNAS', 'JMicron', 'ASMedia', 'TV', 'UI', 'KiB', 'DB', 'TBS', 'EMU', 'ALL', 'INF', 'SRC', 'SUMMARY', 'PLATFORMS',
-    'DRIVES', 'ONE', 'EFFORT', 'RISK', 'NOT', 'EXPLAINED', 'FIX', 'KEY', 'CDON'];
+    'DRIVES', 'ONE', 'EFFORT', 'RISK', 'NOT', 'EXPLAINED', 'FIX', 'KEY', 'CHF', 'RATED', 'SCENARIOS'];
 $glossRe = '~' . implode('|', array_map(fn($t) => '(?:' . $t[1] . ')', FluxGlossary::TERMS)) . '~u';
 $texts = [];
 foreach (glob("$root/rules/*.json") as $f) {

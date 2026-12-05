@@ -5,9 +5,12 @@
  *   a_linear_lu  drive price / its load/unload rating, charged per wake (RATED number, used as if it were a wear meter)
  *   b_idema      the IDEMA R2-98 example adder (300 starts/month add 0.15 %/1000 h), taken as linear, x drive price
  *   c_none       no measurable wear effect (no field study measures one): only energy counts
- * Drive profiles: drives.tsv there (price MEASURED Finnish retail 2026-12-05 incl. VAT; power and ratings RATED). A drive
- * not in the table gets its capacity x the Finnish median 53.0 EUR/TB, the datasheet power FluxEcon knows (or the example
- * drive), the NAS load/unload rating 600,000 and 300 J per spin-up, and is marked generic. PHP 8.2 compatible. */
+ * Drive price: always capacity x a price per TB, a user setting (PRICE_PER_TB in the plugin's cfg). The default is an
+ * example price, not a market claim for the user's country: the median EUR/TB of 8 NAS and enterprise drives in
+ * ComputerBase's price check of 2026-11-15 (Germany, cheapest listing, no marketplace sellers), 45.5 EUR/TB.
+ * Drive power and ratings: the RATED datasheet rows below by model prefix; other models get the datasheet power FluxEcon
+ * knows (or the example drive), the NAS load/unload rating 600,000 and 300 J per spin-up, and are marked generic.
+ * PHP 8.2 compatible. */
 declare(strict_types=1);
 require_once __DIR__ . '/Econ.php';
 
@@ -16,19 +19,27 @@ final class FluxWear
     public const SCENARIOS = ['a_linear_lu', 'b_idema', 'c_none'];
     /** IDEMA R2-98 3.3: 0.15 %/1000 h at 3600 starts/yr, linear (an assumption: only the example point is stated) */
     public const IDEMA_AFR_PER_1K_STARTS_YR = 0.0015 * 8.76 / 3.6;
-    public const EUR_PER_TB_FI = 53.0;   // median of 24 NAS models, hintaopas.fi, 2026-12-05 (spin-vs-wear/evidence/prices.tsv)
+    /** default drive price per TB (see the header): median of 52.5, 47.0, 48.75, 44.38, 43.69, 44.95, 42.5, 46.04 */
+    public const PER_TB_DEFAULT = 45.5;
+    public const PER_TB_SOURCE = 'example price: median of 8 NAS drives in a German price check, ComputerBase 2026-11-15';
+    private static ?float $perTb = null;
     public const SERVICE_YEARS = 5.0;
     public const BE_DAYS = 3650.0;
-    /** drives.tsv: key => [name, model prefix (as sysfs/Unraid show it), price EUR, capacity TB, idle W, low-power idle W,
-     *  standby W, spin-up J, start/stop rating, load/unload rating, price source]. Only rows with a model number. */
+    /** RATED datasheet rows: key => [name, model prefix (as sysfs/Unraid show it), capacity TB, idle W, low-power idle W,
+     *  standby W, spin-up J, start/stop rating, load/unload rating, power source]. No prices: see PER_TB_DEFAULT. */
     public const DRIVES = [
-        'wdredplus4' => ['WD Red Plus 4TB', 'WDC WD40EFPX', 261.93, 4, 3.1, null, 0.3, 300, null, 600000, 'Proshop via hintaopas p=7280495'],
-        'wdredplus8' => ['WD Red Plus 8TB', 'WDC WD80EFPX', 448.99, 8, 3.4, null, 0.4, 300, null, 600000, 'Verkkokauppa.com via hintaopas p=13291183'],
-        'ironwolf12' => ['Seagate IronWolf 12TB', 'ST12000VN0008', 604.0, 12, 4.88, 2.52, 1.17, 300, null, 600000, 'Proshop via hintaopas p=4967936'],
-        'n300_12' => ['Toshiba N300 12TB', 'TOSHIBA HDWG51C', 628.0, 12, 3.30, null, 0.41, 300, null, 300000, 'CDON via hintaopas p=15032687'],
-        'ironwolfpro24' => ['Seagate IronWolf Pro 24TB', 'ST24000NT002', 1230.73, 24, 6.64, 3.10, 1.20, 300, null, 600000, 'Proshop via hintaopas p=14465583'],
-        'wdredpro24' => ['WD Red Pro 24TB', 'WDC WD240KFGX', 1618.9, 24, 3.9, null, 1.2, 300, null, 600000, 'Jimms'],
+        'wdredplus4' => ['WD Red Plus 4TB', 'WDC WD40EFPX', 4, 3.1, null, 0.3, 300, null, 600000, 'WD Red Plus product brief 2025-03'],
+        'wdredplus8' => ['WD Red Plus 8TB', 'WDC WD80EFPX', 8, 3.4, null, 0.4, 300, null, 600000, 'WD Red Plus product brief 2025-03'],
+        'ironwolf12' => ['Seagate IronWolf 12TB', 'ST12000VN0008', 12, 4.88, 2.52, 1.17, 300, null, 600000, 'IronWolf 12-18TB manual'],
+        'n300_12' => ['Toshiba N300 12TB', 'TOSHIBA HDWG51C', 12, 3.30, null, 0.41, 300, null, 300000, 'Toshiba N300 data sheet'],
+        'ironwolfpro24' => ['Seagate IronWolf Pro 24TB', 'ST24000NT002', 24, 6.64, 3.10, 1.20, 300, null, 600000, 'IronWolf Pro manual 207967700 Rev B'],
+        'wdredpro24' => ['WD Red Pro 24TB', 'WDC WD240KFGX', 24, 3.9, null, 1.2, 300, null, 600000, 'WD Red Pro data sheet'],
     ];
+
+    /** the drive price per TB in use: the user's setting, else the example default */
+    public static function perTb(): float { return self::$perTb ?? self::PER_TB_DEFAULT; }
+    public static function setPerTb(?float $v): void { self::$perTb = $v !== null && $v > 0 ? $v : null; }
+    public static function perTbIsDefault(): bool { return self::$perTb === null; }
 
     /** Python's round(): half to even (model.py's busy_then_quiet uses it) */
     public static function pyRound(float $x): int
@@ -41,31 +52,38 @@ final class FluxWear
         return (int)round($x);
     }
 
-    /** a drive.tsv key => the profile model.py's load_drives() gives */
-    public static function drive(string $key): array
+    /** a DRIVES key => the profile model.py's load_drives() gives (price = capacity x perTb()) */
+    public static function drive(string $key, ?float $capacityTb = null): array
     {
         $r = self::DRIVES[$key];
-        return ['key' => $key, 'name' => $r[0], 'price_eur' => (float)$r[2], 'capacity_tb' => (float)$r[3], 'p_idle_w' => (float)$r[4],
-            'p_idle_epc_w' => $r[5], 'p_standby_w' => (float)$r[6], 'spinup_extra_j' => (float)$r[7], 'ss_rating' => $r[8],
-            'lu_rating' => (float)$r[9], 'generic' => false, 'price_src' => $r[10]];
+        $tb = $capacityTb !== null && $capacityTb > 0 ? $capacityTb : (float)$r[2];
+        return ['key' => $key, 'name' => $r[0], 'price_eur' => round($tb * self::perTb(), 2), 'capacity_tb' => $tb, 'p_idle_w' => (float)$r[3],
+            'p_idle_epc_w' => $r[4], 'p_standby_w' => (float)$r[5], 'spinup_extra_j' => (float)$r[6], 'ss_rating' => $r[7],
+            'lu_rating' => (float)$r[8], 'generic' => false, 'power_src' => $r[9], 'price_src' => self::priceSrc($tb)];
     }
 
-    /** the profile for a disk: its drives.tsv row by model, else generic (capacity x 53.0 EUR/TB, FluxEcon's datasheet power) */
+    private static function priceSrc(float $tb): string
+    {
+        return sprintf('%.1f TB x %s %s/TB (%s)', $tb, rtrim(rtrim(number_format(self::perTb(), 2, '.', ''), '0'), '.'), FluxEcon::cur(),
+            self::perTbIsDefault() ? self::PER_TB_SOURCE . '; set your own' : 'your setting');
+    }
+
+    /** the profile for a disk: its datasheet row by model, else generic (FluxEcon's datasheet power); price capacity x perTb() */
     public static function profile(?string $model, ?float $capacityTb): array
     {
         $m = strtoupper(trim((string)$model));
         foreach (self::DRIVES as $k => $r) {
             if ($m !== '' && str_starts_with($m, strtoupper($r[1]))) {
-                return self::drive($k);
+                return self::drive($k, $capacityTb);
             }
         }
         $sh = FluxEcon::driveSheet($model);
         $tb = $capacityTb !== null && $capacityTb > 0 ? $capacityTb : 8.0;
-        return ['key' => null, 'name' => $model !== null && $model !== '' ? $model : 'unknown drive', 'price_eur' => round($tb * self::EUR_PER_TB_FI, 2),
+        return ['key' => null, 'name' => $model !== null && $model !== '' ? $model : 'unknown drive', 'price_eur' => round($tb * self::perTb(), 2),
             'capacity_tb' => $tb, 'p_idle_w' => (float)$sh['idle'], 'p_idle_epc_w' => null, 'p_standby_w' => (float)$sh['standby'],
             'spinup_extra_j' => FluxEcon::C['hdd_spinup_extra_j_default'], 'ss_rating' => null, 'lu_rating' => (float)FluxEcon::C['hdd_lu_rating_nas'],
             'generic' => true, 'power_src' => $sh['known'] ? $sh['source'] : 'example drive (IronWolf Pro 24TB datasheet)',
-            'price_src' => sprintf('%.1f TB x %.1f EUR/TB (Finnish median, 2026-12-05)', $tb, self::EUR_PER_TB_FI)];
+            'price_src' => self::priceSrc($tb)];
     }
 
     /** model.py gaps_from_accesses: access times -> gaps in minutes; the head before the first access is dropped, the tail

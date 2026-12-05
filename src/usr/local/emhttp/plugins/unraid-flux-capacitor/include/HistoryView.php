@@ -30,7 +30,7 @@ final class FluxHistoryView
             return ['wait', "$what; less than a day of data is too little to judge"];
         }
         if ($rate <= 0) {
-            return ['good', sprintf('no wake in %s days: spin-down would save about %s EUR a year, with no wear to pay for', self::num($days), self::num($r['net']['c_none']))];
+            return ['good', sprintf('no wake in %s days: spin-down would save about %s %s a year, with no wear to pay for', self::num($days), self::num($r['net']['c_none']), FluxEcon::cur())];
         }
         if ($rate < $lo) {
             return ['good', "$what: below the $be, so spin-down pays under every wear reading"];
@@ -38,7 +38,7 @@ final class FluxHistoryView
         if ($rate > $hi) {
             return ['bad', "$what: above the $be. Spinning costs less, but something wakes this disk " . self::num($rate) . " times a day: find it (a container, a scan, a backup) before you change the setting"];
         }
-        return ['open', "$what: between the $be. The data cannot decide; the most spin-down saves here is about " . self::num($r['net']['c_none']) . ' EUR a year'];
+        return ['open', "$what: between the $be. The data cannot decide; the most spin-down saves here is about " . self::num($r['net']['c_none']) . ' ' . FluxEcon::cur() . ' a year'];
     }
 
     public static function html(?array $s, bool $enabled, bool $running): string
@@ -66,7 +66,7 @@ final class FluxHistoryView
             foreach ($s['disks'] as $d) {
                 [$cls, $txt] = self::verdict($d, $days);
                 $p = $d['profile'];
-                $drive = $p['generic'] ? self::h($p['name']) . ' <span class="fc-muted">(not in the price list: ' . self::h($p['price_src']) . ')</span>' : self::h($p['name']) . ' <span class="fc-muted">(' . self::h(number_format($p['price_eur'], 0)) . ' EUR)</span>';
+                $drive = self::h($p['name']) . ' <span class="fc-muted">(' . self::h(number_format($p['price_eur'], 0)) . ' ' . self::h(FluxEcon::cur()) . ')</span>';
                 $o[] = '<tr><td>' . self::h($d['name']) . '</td><td>' . $drive . '</td><td class="fe-num">' . self::h($d['minutes_with_io']) . '</td><td class="fe-num">'
                     . self::num((float)$d['spinups_per_day']) . '</td><td><span class="fc-hv fc-hv-' . $cls . '">' . self::h(['good' => 'Spin-down pays', 'bad' => 'Find the waker', 'open' => 'Cannot decide', 'wait' => 'Too early'][$cls]) . '</span> ' . self::h($txt) . '.</td></tr>';
             }
@@ -74,15 +74,15 @@ final class FluxHistoryView
             foreach ($s['disks'] as $d) {
                 $rows = [];
                 foreach ($d['delays'] as $r) {
-                    $rows[] = [$r['delay_min'] . ' min', self::num((float)$r['wakes_per_day']), self::num((float)$r['kwh_year']) . ' kWh (' . self::num((float)$r['energy_eur']) . ' EUR)',
+                    $rows[] = [$r['delay_min'] . ' min', self::num((float)$r['wakes_per_day']), self::num((float)$r['kwh_year']) . ' kWh (' . self::num((float)$r['energy_eur']) . ' ' . FluxEcon::cur() . ')',
                         self::num((float)$r['net']['a_linear_lu']), self::num((float)$r['net']['b_idema']), self::num((float)$r['net']['c_none']),
                         self::num((float)$r['be']['a_linear_lu']) . ' / ' . self::num((float)$r['be']['b_idema'])];
                 }
                 $o[] = '<details class="fe-more"><summary>' . self::h($d['name']) . ': what each spin-down delay would mean</summary>'
-                    . FluxPage::table(['Delay', 'Wakes a day', 'Energy saved a year', 'Net EUR/year: wear as load/unload rating', 'IDEMA example', 'No wear', 'Break-even wakes a day (rating / IDEMA)'], $rows)
+                    . FluxPage::table(['Delay', 'Wakes a day', 'Energy saved a year', 'Net ' . FluxEcon::cur() . '/year: wear as load/unload rating', 'IDEMA example', 'No wear', 'Break-even wakes a day (rating / IDEMA)'], $rows)
                     . '<p class="fc-muted">From the measured gaps between accesses: a gap longer than the delay means a spin-down and a wake. Positive net = spin-down wins. Electricity '
-                    . self::h(FluxHistory::PRICE_KWH) . ' EUR/kWh (EU average, Eurostat 2025-S2). Wear readings: the drive price over its load/unload rating per wake; the IDEMA R2-98 example (300 starts a month add 0.15 % per 1000 h), taken as linear; none (no field study measures a wear effect of spin-ups). '
-                    . 'Drive: ' . self::h($d['profile']['name']) . ', ' . self::h(number_format($d['profile']['price_eur'], 0)) . ' EUR, idle ' . self::h($d['profile']['p_idle_w']) . ' W, standby ' . self::h($d['profile']['p_standby_w']) . ' W.'
+                    . self::h(FluxEcon::kwhPrice() . ' ' . FluxEcon::cur() . '/kWh (' . (FluxEcon::kwhIsDefault() ? 'EU average, Eurostat 2025-S2; set your own below' : 'your setting') . ')') . '. Wear readings: the drive price over its load/unload rating per wake; the IDEMA R2-98 example (300 starts a month add 0.15 % per 1000 h), taken as linear; none (no field study measures a wear effect of spin-ups). '
+                    . 'Drive: ' . self::h($d['profile']['name']) . ', ' . self::h($d['profile']['price_src']) . ', idle ' . self::h($d['profile']['p_idle_w']) . ' W, standby ' . self::h($d['profile']['p_standby_w']) . ' W.'
                     . ' <a href="/plugins/unraid-flux-capacitor/include/export.php?export=' . rawurlencode($d['name']) . '" download="flux-gaps-' . self::h($d['name']) . '.json">Download the access times</a> (JSON for model.py).</p></details>';
             }
         }

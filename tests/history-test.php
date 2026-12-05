@@ -161,6 +161,28 @@ check('control: under a day there is no verdict yet', str_contains(FluxHistoryVi
 check('off: the block says so and offers to switch it on', str_contains(FluxHistoryView::html(null, false, false), 'Background history is off') && str_contains(FluxHistoryView::html(null, false, false), 'data-on="1"'));
 $x = $s; $x['disks'][0]['name'] = '<img src=x>';
 check('a disk name with markup is escaped', !str_contains(FluxHistoryView::html($x, true, true), '<img src=x>'));
+// money settings: defaults, the user's prices and currency, validation
+check('defaults: EU average electricity, example 45.5 per TB, EUR', FluxEcon::kwhPrice() == 0.2896 && FluxWear::perTb() == 45.5 && FluxEcon::cur() === 'EUR'
+    && str_contains($h, 'EU average, Eurostat 2025-S2; set your own below') && str_contains($h, 'example price'));
+$net0 = $s['disks'][0]['delays'][0]['net']['c_none'];
+file_put_contents(getenv('FLUX_CFG'), "PRICE_KWH=\"0.5792\"\nPRICE_PER_TB=\"20\"\nCURRENCY=\"CHF\"\n");
+$s2 = FluxHistory::summary($now);
+$h2 = FluxHistoryView::html($s2, true, true);
+check('settings: twice the electricity price doubles the no-wear net', abs($s2['disks'][0]['delays'][0]['net']['c_none'] - 2 * $net0) < 1e-6 * max(1, abs($net0)), $s2['disks'][0]['delays'][0]['net']['c_none'] . ' vs ' . $net0);
+check('settings: drives priced at capacity x 20', abs($s2['disks'][0]['profile']['price_eur'] - 80.0) < 1e-9 && abs($s2['disks'][1]['profile']['price_eur'] - 480.0) < 0.5);
+check('settings: the currency label is shown, the defaults are not claimed', str_contains($h2, ' CHF') && !str_contains($h2, ' EUR') && str_contains($h2, 'your setting') && !str_contains($h2, 'Eurostat 2025-S2; set'));
+$eco = (new FluxEngine($f, $rules))->stack()['economics'];
+check('settings: the 30 s check uses them too (assumptions name CHF/kWh, your setting)', str_contains($eco['assumptions'], '0.5792 CHF/kWh (your setting)'), $eco['assumptions']);
+$pg = FluxPage::stackHtml($root, $T . '/nodir');
+check('page: the prices form shows the saved values with Ex. and a reason per field', str_contains($pg, 'id="fc-price-kwh"') && str_contains($pg, 'value="0.5792"') && str_contains($pg, 'value="CHF"') && substr_count($pg, '-h" class="fc-muted">Ex. ') === 3);
+foreach ([['kwh', '0,29'], ['kwh', '-1'], ['kwh', '9'], ['per_tb', 'abc'], ['currency', '<b>'], ['currency', '%s']] as [$f, $x]) {
+    check("input refused: $f \"$x\"", FluxHistory::moneyError($f, $x) !== null);
+}
+check('control: valid inputs and empty pass', FluxHistory::moneyError('kwh', '0.2896') === null && FluxHistory::moneyError('per_tb', '45.5') === null
+    && FluxHistory::moneyError('currency', 'CHF') === null && FluxHistory::moneyError('currency', '€') === null && FluxHistory::moneyError('kwh', '') === null);
+file_put_contents(getenv('FLUX_CFG'), "PRICE_KWH=\"bad\"\n");
+FluxHistory::applyMoney();
+check('control: an invalid stored value falls back to the default', FluxEcon::kwhPrice() == 0.2896);
 // cfg: the switch keeps the other keys
 file_put_contents(getenv('FLUX_CFG'), "PSU_MODEL=\"X\"\nPSU_CURVE=\"\"\n");
 FluxHistory::cfgSet('SAMPLER', 'off');

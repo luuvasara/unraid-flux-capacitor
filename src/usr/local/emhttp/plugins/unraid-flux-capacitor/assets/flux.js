@@ -78,6 +78,15 @@
     }).catch(function () { m.textContent = 'Could not save (reload the page if the session expired).'; });
   });
 
+  // the money settings: saved to the cfg, the page reloads so every amount uses them
+  var ps = root.querySelector('#fc-price-save');
+  if (ps) ps.addEventListener('click', function () {
+    var m = root.querySelector('#fc-price-msg');
+    post({ action: 'prices', kwh: root.querySelector('#fc-price-kwh').value, per_tb: root.querySelector('#fc-price-tb').value, currency: root.querySelector('#fc-price-cur').value }).then(function (r) {
+      if (r.saved) { m.textContent = 'Saved.'; location.reload(); } else { m.textContent = r.error || 'Could not save.'; }
+    }).catch(function () { m.textContent = 'Could not save (reload the page if the session expired).'; });
+  });
+
   // copy buttons next to commands: the Clipboard API needs https or localhost; Unraid is often plain http on the LAN,
   // so a hidden textarea and execCommand('copy') are the fallback. The button says whether it worked.
   root.addEventListener('click', function (e) {

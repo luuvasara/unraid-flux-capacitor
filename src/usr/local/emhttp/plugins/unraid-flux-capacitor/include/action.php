@@ -1,7 +1,8 @@
 <?php
 /* action.php - POST action=run [window=10..120] [reason=page]: start one read-only check in the background (scripts/flux-run); POST action=status:
  * whether a check runs; POST action=psu model=.. curve=..: save the optional PSU refinement; POST action=sampler on=0|1:
- * switch the background history (scripts/flux-sampler) off or on (SAMPLER in the cfg; the history in RAM is kept). Unraid's request prologue
+ * switch the background history (scripts/flux-sampler) off or on (SAMPLER in the cfg; the history in RAM is kept);
+ * POST action=prices kwh=.. per_tb=.. currency=..: save the money settings (empty = the default). Unraid's request prologue
  * checks the csrf token before this runs. Writes only the plugin's own files: the check's results in
  * /var/run/unraid-flux-capacitor (RAM) and, for action=psu, its settings file on the flash drive. */
 declare(strict_types=1);
@@ -33,6 +34,23 @@ if ($act === 'psu') {   // the optional refinement: the plugin's own cfg on the 
     }
     $ok = FluxHistory::cfgSet('PSU_MODEL', $model) && FluxHistory::cfgSet('PSU_CURVE', $curve);   // other keys (SAMPLER) kept
     echo json_encode(['saved' => $ok, 'note' => 'applies from the next check']);
+    exit;
+}
+if ($act === 'prices') {   // the money settings: the plugin's own cfg on the flash; empty = the default
+    $in = ['PRICE_KWH' => ['kwh', 'kwh'], 'PRICE_PER_TB' => ['per_tb', 'per_tb'], 'CURRENCY' => ['currency', 'currency']];
+    $vals = [];
+    foreach ($in as $key => [$post, $field]) {
+        $vals[$key] = trim((string)($_POST[$post] ?? ''));
+        $err = FluxHistory::moneyError($field, $vals[$key]);
+        if ($err !== null) {
+            http_response_code(400);
+            echo json_encode(['error' => $err]);
+            exit;
+        }
+    }
+    $ok = true;
+    foreach ($vals as $key => $x) $ok = FluxHistory::cfgSet($key, $x) && $ok;   // other keys kept
+    echo json_encode(['saved' => $ok]);
     exit;
 }
 if ($act === 'sampler') {

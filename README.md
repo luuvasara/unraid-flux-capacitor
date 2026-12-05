@@ -28,6 +28,9 @@ spin state as Unraid keeps it, interrupts, package C-states) and keeps 14 days. 
 wake rate against the drive's break-even and shows what each spin-down delay would mean in energy and wear. It can be
 switched off on the page.
 
+Prices are settings on the page (Optional: your prices): the electricity price per kWh, the drive price per TB and a
+currency label. The defaults are the EU average electricity price and an example drive price.
+
 ## What the page shows
 
 1. One sentence: what the server draws, how deep the CPU package sleeps and what holds it.
