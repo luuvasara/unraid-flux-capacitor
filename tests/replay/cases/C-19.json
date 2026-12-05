@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-19",
+    "url": "https://forum.openmediavault.org/index.php?thread/58312-hdd-spindown-not-working-on-one-of-two-identical-omv-debian-13-builds/",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Prose only; firmware explanation is a guess, first page only."
+  }
+}

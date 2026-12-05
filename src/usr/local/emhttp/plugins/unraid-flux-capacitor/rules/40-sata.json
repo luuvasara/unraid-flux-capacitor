@@ -1,0 +1,158 @@
+[
+ {
+  "id": "sata-lpm-off",
+  "catalog": [
+   "X1"
+  ],
+  "layer": "sata",
+  "question": "Is SATA link power management off?",
+  "condition": {
+   "all": [
+    {
+     "count": {
+      "in": "d.sata",
+      "where": {
+       "all": [
+        {
+         "fact": "item.policy",
+         "op": "in",
+         "value": [
+          "max_performance",
+          "keep_firmware_settings"
+         ]
+        },
+        {
+         "fact": "item.d.controller_kind",
+         "op": "in",
+         "value": [
+          "sata_onboard"
+         ]
+        },
+        {
+         "fact": "item.usb",
+         "op": "falsy"
+        }
+       ]
+      }
+     },
+     "op": "ge",
+     "value": 1
+    },
+    {
+     "not": {
+      "fact": "d.pkg.limit_state",
+      "op": "in",
+      "value": [
+       "C0",
+       "PC2",
+       "PC3"
+      ]
+     }
+    }
+   ]
+  },
+  "title": "SATA link power management is off on onboard SATA ports",
+  "evidence": [
+   "policies: {d.sata_policies}",
+   "autotweak SATA_LINK_PM: {writers.autotweak.sata_link_pm} (installed: {writers.autotweak.installed}); Unraid's kernel default is keep_firmware_settings (CONFIG_SATA_MOBILE_LPM_POLICY=0)",
+   "{d.sata_writer}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC6",
+   "text": "an active SATA link keeps the chipset awake: package PC6 instead of PC8-PC10"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "The kernel keeps the firmware's setting unless something writes the policy; with links at max_performance the chipset cannot reach its deepest state. Ports that report 'not supported' or are empty are noise. Ports a BIOS flags as hot-plug refuse the write.",
+   "example": "two SATA hosts with HDDs set to med_power_with_dipm: 17 W C6 -> 12 W C10."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/60/",
+    "date": "2026-08-16",
+    "quote": "Only once the two SATA hosts tied to my HDDs were set to med_power_with_dipm, did C10 start working.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://docs.kernel.org/scsi/link_power_management_policy.html",
+    "date": "read 2026-12-04",
+    "quote": "keep_firmware_settings | Do not change the current firmware settings for Power management. This is the default setting.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-09-11",
+    "quote": "the chipset itself will only go into deep sleep states when all attached devices support ASPM and SATA Link Power Management is active.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "autotweak",
+    "how": "SATA link power management = med_power_with_dipm (it skips unsupported ports)"
+   },
+   {
+    "tool": "BIOS",
+    "how": "Aggressive LPM Support on"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "existing_plugin",
+  "inputs": [
+   "d.pkg.limit_state",
+   "d.sata",
+   "item.d.controller_kind",
+   "item.policy",
+   "item.usb"
+  ]
+ },
+ {
+  "id": "sata-lpm-hotplug",
+  "catalog": [
+   "P4",
+   "X1",
+   "C4"
+  ],
+  "layer": "sata",
+  "question": "Why does the SATA LPM write fail?",
+  "condition": {
+   "fact": "d.sata_ext_populated",
+   "op": "gt",
+   "value": 0
+  },
+  "title": "{d.sata_ext_populated} SATA ports with a drive are flagged external/hot-plug by the BIOS",
+  "evidence": [
+   "{d.sata_ext_text}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC6",
+   "text": "the kernel refuses link power management on hot-plug ports, so those links never sleep"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "A port marked hot-plug or external in the BIOS is excluded from LPM; the write returns 'Operation not supported'.",
+   "example": "ASM1166 / onboard ports: 'lpm-pol 1 ext'; turning hot-plug off in the BIOS fixed it."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/47/",
+    "date": "2026",
+    "quote": "SATA LPM write returns 'Operation not supported' on ports the BIOS flags as hot-plug / external (dmesg: ata<N> ... lpm-pol 1 ext); fixed by turning hot-plug off for that port in the BIOS",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "SATA port hot-plug = off for ports with fixed disks"
+   }
+  ],
+  "risk": "none",
+  "effort": "bios_change",
+  "inputs": [
+   "d.sata_ext_populated"
+  ]
+ }
+]

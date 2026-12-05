@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "E-25",
+    "url": "https://community.intel.com/t5/Ethernet-Products/Linux-Power-reduction-Intel-NIC-I226-V-blocking-higher-C-States/m-p/1604960",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Duplicate of P0-13 (same Intel community thread; only a search snippet was read)."
+  }
+}

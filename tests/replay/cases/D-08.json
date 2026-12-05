@@ -1,0 +1,12 @@
+{
+  "case": {
+    "id": "D-08",
+    "url": "https://www.reddit.com/r/unRAID/comments/lx6p5i/",
+    "weight": 1,
+    "replayable": false,
+    "expected": [
+      "A5"
+    ],
+    "not_replayable_reason": "Prose only ('narrowed the issue to Plex'); fix stated without any posted output."
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "case": {
+    "id": "P0-06",
+    "url": "https://www.reddit.com/r/unRAID/comments/1920v8b/power_management_can_only_achieve_100w_is_this/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Healthy reference box (package mostly C9, 20 W with drives down): nothing to fix; the engine must not name a blocker.",
+    "facts_from": "User text: 'core mostly C10, package mostly C9; wall 20 W with drives spun down'; i3-8100T, GA-Z370N-WiFi, 'M.2 ASM1166 6-port'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Gigabyte GA-Z370N-WiFi"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i3-8100T"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "ASMedia ASM1166 (M.2, 6-port)",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "1b21:1166"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC9"
+    },
+    "wall": {
+      "watts": 20,
+      "source": "posted wall meter, drives spun down"
+    }
+  }
+}

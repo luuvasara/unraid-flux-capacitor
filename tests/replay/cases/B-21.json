@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "B-21",
+    "url": "https://www.reddit.com/r/homelab/comments/sdv5eu/cant_get_to_lower_cstates/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Duplicate of E-24 (same thread sdv5eu, same lspci); E-24 is kept."
+  }
+}

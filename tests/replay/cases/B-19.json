@@ -1,0 +1,31 @@
+{
+  "case": {
+    "id": "B-19",
+    "url": "https://www.reddit.com/r/unRAID/comments/15iikxs/rtx_gpu_and_high_idle_wattage/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: whether the RTX 4060's ~50 W plugin reading is real was never settled; persistenced did not change it.",
+    "facts_from": "OP text: GPU plugin '~50 W idle'; 'whole system ~120 W with disks spun down'; i5-11600K."
+  },
+  "facts": {
+    "schema_version": 1,
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "11th Gen Intel(R) Core(TM) i5-11600K"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "NVIDIA GeForce RTX 4060",
+          "class": "VGA compatible controller",
+          "class_code": "0300"
+        }
+      ]
+    },
+    "wall": {
+      "watts": 120,
+      "source": "posted, disks spun down"
+    }
+  }
+}

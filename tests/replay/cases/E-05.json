@@ -1,0 +1,29 @@
+{
+  "case": {
+    "id": "E-05",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/14/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "No cause: OP notes powertop package rows do not sum to 100% (tool cannot read the CPU); 13 W idle is already low.",
+    "facts_from": "OP: 'it shows C8 for some percentage, the total of all C-states is far less than 100%'; '13W idle with 3 HDD spun down'; Gigabyte B760M DS3H, i5-13600K, powertop 2.15."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Gigabyte B760M DS3H"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i5-13600K"
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC8"
+    },
+    "wall": {
+      "watts": 13,
+      "source": "posted, 3 HDD spun down"
+    }
+  }
+}

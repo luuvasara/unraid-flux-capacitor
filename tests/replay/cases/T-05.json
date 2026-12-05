@@ -1,0 +1,36 @@
+{
+ "case": {
+  "id": "T-05",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/36/",
+  "weight": 2,
+  "replayable": true,
+  "expected": [
+   "P2"
+  ],
+  "expected_note": "RTL8125B PCIe card removed: about 35 W -> 25 W, C2 -> C6 (pOpYRaid, B660M-ITX)",
+  "facts_from": "'RTL8125B PCIe card removed ~35 W -> ~25 W (C2 -> C6)'",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "class": "Ethernet controller",
+     "class_code": "0200",
+     "vendor_device": "10ec:8125",
+     "name": "Realtek RTL8125B PCIe card"
+    }
+   ]
+  },
+  "pkg_cstates": {
+   "source": "powertop",
+   "deepest_reported": "PC2"
+  },
+  "wall": {
+   "watts": 35,
+   "source": "posted ~35 W"
+  }
+ }
+}

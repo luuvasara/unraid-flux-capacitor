@@ -1,0 +1,51 @@
+{
+  "case": {
+    "id": "P0-07",
+    "url": "https://www.reddit.com/r/unRAID/comments/1920v8b/power_management_can_only_achieve_100w_is_this/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "No cause confirmed: user accepts ~10% PC2 residency; savings came from spin-down (UPS 20 W vs 60 W spun up).",
+    "facts_from": "User text: 'Only spending 10% time in pkg(HW) C2'; 'UPS reading ~20 W idle'; i3-13100, Asus Pro B760M-CT, '6-port SATA card', '2 NVMe (970 EVO Plus)'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Asus Pro B760M-CT"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i3-13100"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "6-port SATA card (chip not named)",
+          "class": "SATA controller",
+          "class_code": "0106"
+        },
+        {
+          "name": "Samsung 970 EVO Plus",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        },
+        {
+          "name": "Samsung 970 EVO Plus",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2",
+      "residency_pct": {
+        "PC2": 10
+      }
+    },
+    "wall": {
+      "watts": 20,
+      "source": "posted UPS reading, disks spun down"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-17",
+    "url": "https://forum.level1techs.com/t/has-amd-fixed-the-c6-idling-crash-for-zen-processor-under-linux/222522",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Stability question (Zen+/EPYC C6 idle crash), not a power cause."
+  }
+}

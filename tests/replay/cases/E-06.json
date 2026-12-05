@@ -1,0 +1,40 @@
+{
+  "case": {
+    "id": "E-06",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/14/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "OP never reported back; the loadline/PSU fix was on a replier's different box.",
+    "facts_from": "OP: 'cannot seem to get my system to go past C3 ... 50w as a bare minimum with all drives spun down'; Maximus VI Gene, i7-4790K, Quadro P4000, ~10 drives, Unraid 6.11 (kernel 5.19.17)."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.11",
+      "kernel": "5.19.17",
+      "board": "Asus Maximus VI Gene"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i7-4790K CPU"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "NVIDIA Quadro P4000",
+          "class": "VGA compatible controller",
+          "class_code": "0300"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    },
+    "wall": {
+      "watts": 50,
+      "source": "posted minimum, drives spun down"
+    }
+  }
+}

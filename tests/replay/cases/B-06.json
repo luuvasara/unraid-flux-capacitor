@@ -1,0 +1,12 @@
+{
+  "case": {
+    "id": "B-06",
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "weight": 1,
+    "replayable": false,
+    "expected": [
+      "P2"
+    ],
+    "not_replayable_reason": "Duplicate of P0-10 (same thread, same forced l1_aspm report); P0-10 is kept."
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "case": {
+    "id": "B-03",
+    "url": "https://www.reddit.com/r/unRAID/comments/12tos4z/realtek_nic_preventing_lower_c_states_beyond_c3/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "P2"
+    ],
+    "expected_note": "Installing the Realtek R8168 driver plugin removed the C3 cap (C8; C10 headless). Attached USB HID/BT dongle still pulled the package back to C3 (secondary).",
+    "facts_from": "User text: 'The realtek R8168 plugin ... fixed my C3 stuck issue. I can now reach C8, even C10 when headless'; 'C3 unless mouse/keyboard/bluetooth dongle disconnected'; Unraid 6.12.8, HP mini PC, RTL8111/8168."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.8"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek RTL8111/8168",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "10ec:8168"
+        }
+      ]
+    },
+    "usb": [
+      {
+        "product": "USB keyboard"
+      },
+      {
+        "product": "USB mouse"
+      },
+      {
+        "product": "Bluetooth dongle"
+      }
+    ],
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

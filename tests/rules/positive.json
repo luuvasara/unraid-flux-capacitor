@@ -1,0 +1,915 @@
+{
+ "bios-pkg-limit": {
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "12th Gen Intel(R) Core(TM) i5-12500"
+  },
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "pkg_cst_limit_raw": 0,
+   "residency_pct": {
+    "PC2": 0,
+    "PC3": 0
+   }
+  },
+  "schema_version": 1
+ },
+ "workload-holds-package": {
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "12th Gen Intel(R) Core(TM) i5-12500"
+  },
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "pkg_cst_limit_raw": 8,
+   "residency_pct": {
+    "PC2": 0.01,
+    "PC3": 0
+   }
+  },
+  "interrupts": {
+   "total_per_s": 23000,
+   "top": [
+    {
+     "irq": "LOC",
+     "per_s": 23000,
+     "name": "timer"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "workload-residue": {
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "12th Gen Intel(R) Core(TM) i5-12500"
+  },
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "pkg_cst_limit_raw": 0,
+   "residency_pct": {
+    "PC2": 0
+   }
+  },
+  "interrupts": {
+   "total_per_s": 8000
+  },
+  "schema_version": 1
+ },
+ "vm-running": {
+  "vms": [
+   "Windows 11"
+  ],
+  "schema_version": 1
+ },
+ "wakeup-rate-high": {
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "deepest_reported": "PC3"
+  },
+  "interrupts": {
+   "total_per_s": 800,
+   "top": [
+    {
+     "irq": "LOC",
+     "per_s": 500,
+     "name": "timer"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "governor-performance": {
+  "cpufreq": {
+   "governor": "performance"
+  },
+  "schema_version": 1
+ },
+ "idle-states-disabled": {
+  "host": {
+   "cmdline": "BOOT_IMAGE=/bzimage intel_idle.max_cstate=1 initrd=/bzroot"
+  },
+  "schema_version": 1
+ },
+ "amd-no-counters": {
+  "cpu": {
+   "vendor": "AuthenticAMD",
+   "model": "AMD Ryzen 7 5800X"
+  },
+  "schema_version": 1
+ },
+ "amd-chiplet-floor": {
+  "cpu": {
+   "vendor": "AuthenticAMD",
+   "model": "AMD Ryzen 7 5800X 8-Core Processor"
+  },
+  "schema_version": 1
+ },
+ "bios-owns-aspm": {
+  "firmware_aspm": {
+   "fadt_unsupported": true
+  },
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0108",
+     "aspm_cap": "L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "acpi-idle-fallback": {
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "12th Gen Intel(R) Core(TM) i5-12500"
+  },
+  "cpuidle": {
+   "driver": "intel_idle",
+   "states": [
+    {
+     "name": "C1_ACPI"
+    },
+    {
+     "name": "C3_ACPI"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "hba-no-l1": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0107",
+     "vendor_device": "1000:0072",
+     "name": "LSI SAS2008",
+     "aspm_cap": "L0s",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "hba-unknown-aspm": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0107",
+     "vendor_device": "1000:0072",
+     "name": "LSI SAS2008"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "realtek-l1-off": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "10ec:8125",
+     "name": "Realtek RTL8125",
+     "driver": "r8169",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "realtek-behind-fadt": {
+  "firmware_aspm": {
+   "fadt_unsupported": true
+  },
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "10ec:8125",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "realtek-unknown": {
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "deepest_reported": "PC3"
+  },
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "10ec:8168",
+     "name": "Realtek RTL8111"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "realtek-enabled-shallow": {
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "deepest_reported": "PC3"
+  },
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "10ec:8125",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "igc-link-up": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "8086:125c",
+     "driver": "igc",
+     "name": "Intel I226-V"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "sata-card-no-l1": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0106",
+     "vendor_device": "1b21:0612",
+     "name": "ASMedia ASM1062",
+     "aspm_cap": "not supported",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "sata-card-jmb-unknown": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0106",
+     "vendor_device": "197b:0585",
+     "name": "JMicron JMB58x"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "cpu-lanes-no-l1": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:06.0",
+     "upstream": [
+      "00:06.0"
+     ],
+     "lanes": "cpu",
+     "width": 1,
+     "class_code": "0108",
+     "aspm_cap": "L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "cpu-lanes-shallow": {
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "deepest_reported": "PC3"
+  },
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:06.0",
+     "upstream": [
+      "00:06.0"
+     ],
+     "lanes": "cpu",
+     "width": 1,
+     "class_code": "0108",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "nvme-no-l1": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0108",
+     "aspm_cap": "L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "nic10g-no-l1": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "1d6a:07b1",
+     "name": "Aquantia AQC107 NBase-T/IEEE 802.3bz Ethernet Controller [AQtion]",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "other-no-l1": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0c03",
+     "vendor_device": "1b21:2142",
+     "name": "ASMedia ASM2142 USB 3.1 Host Controller",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "multimedia-card": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0400",
+     "name": "Digital Devices Cine S2",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "bmc-present": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0300",
+     "vendor_device": "1a03:2000",
+     "name": "ASPEED Graphics Family"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "vfio-gpu": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0300",
+     "vendor_device": "1002:73bf",
+     "driver": "vfio-pci"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "nvidia-p0": {
+  "gpu": {
+   "nvidia_driver_loaded": true,
+   "nvidia_persistenced_running": false
+  },
+  "schema_version": 1
+ },
+ "forced-aspm-risk": {
+  "syslog_counts": {
+   "aer": 12
+  },
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0107",
+     "vendor_device": "1000:0097",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "sata-lpm-off": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:17.0",
+     "class_code": "0106",
+     "vendor_device": "8086:7ae2",
+     "name": "Intel SATA",
+     "driver": "ahci"
+    }
+   ]
+  },
+  "sata": [
+   {
+    "host": "host1",
+    "policy": "max_performance",
+    "controller": "00:17.0",
+    "usb": false
+   }
+  ],
+  "schema_version": 1
+ },
+ "sata-lpm-hotplug": {
+  "sata_lpm_ext_ports": 2,
+  "schema_version": 1
+ },
+ "spindown-never": {
+  "unraid": {
+   "spindown_delay_default": 0
+  },
+  "disks": [
+   {
+    "section": "disk1",
+    "name": "disk1",
+    "device": "sdb",
+    "type": "Data",
+    "rotational": 1,
+    "spundown": 0
+   }
+  ],
+  "schema_version": 1
+ },
+ "spindown-never-per-disk": {
+  "unraid": {
+   "spindown_delay_default": 30,
+   "per_disk_spindown": {
+    "1": 0
+   }
+  },
+  "disks": [
+   {
+    "section": "disk1",
+    "name": "disk1",
+    "device": "sdb",
+    "type": "Data",
+    "rotational": 1,
+    "spundown": 0
+   }
+  ],
+  "schema_version": 1
+ },
+ "reconstruct-write": {
+  "unraid": {
+   "md_write_method": "1"
+  },
+  "schema_version": 1
+ },
+ "system-share-array": {
+  "unraid": {
+   "shares": {
+    "system": {
+     "use_cache": "no"
+    }
+   }
+  },
+  "schema_version": 1
+ },
+ "read-smart-effect": {
+  "syslog_counts": {
+   "read_smart": 4
+  },
+  "schema_version": 1
+ },
+ "smart-poller-container": {
+  "containers": [
+   "scrutiny"
+  ],
+  "unraid": {
+   "spindown_delay_default": 30
+  },
+  "schema_version": 1
+ },
+ "waker-torrent": {
+  "wakers": [
+   {
+    "disk": "disk1",
+    "by": "qbittorrent",
+    "kind": "container"
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-plex": {
+  "wakers": [
+   {
+    "disk": "disk2",
+    "by": "plex",
+    "kind": "container",
+    "period_min": 360
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-arr": {
+  "wakers": [
+   {
+    "disk": "disk3",
+    "by": "radarr",
+    "kind": "container"
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-mediaserver": {
+  "wakers": [
+   {
+    "disk": "disk1",
+    "by": "jellyfin",
+    "kind": "container",
+    "period_min": 0.5
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-smb": {
+  "wakers": [
+   {
+    "disk": "disk4",
+    "by": "smbd (192.0.2.10)",
+    "kind": "smb-client"
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-nfs-player": {
+  "wakers": [
+   {
+    "disk": "disk1",
+    "by": "Zidoo media player",
+    "kind": "nfs-client"
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-poller": {
+  "wakers": [
+   {
+    "disk": "disk1",
+    "by": "telegraf hddtemp",
+    "kind": "container"
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-btrfs-monitor": {
+  "wakers": [
+   {
+    "disk": "all",
+    "by": "btrfs filesystem show (dynamix monitor)",
+    "kind": "system",
+    "period_min": 1
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-backup": {
+  "wakers": [
+   {
+    "disk": "disk2",
+    "by": "duplicati",
+    "kind": "container"
+   }
+  ],
+  "schema_version": 1
+ },
+ "waker-mover": {
+  "wakers": [
+   {
+    "disk": "disk1",
+    "by": "mover",
+    "kind": "system"
+   }
+  ],
+  "schema_version": 1
+ },
+ "parity-check-running": {
+  "unraid": {
+   "md_resync": 1000,
+   "md_resync_pos": 10
+  },
+  "schema_version": 1
+ },
+ "cache-dirs-cpu": {
+  "unraid": {
+   "plugins": [
+    "dynamix.cache.dirs"
+   ]
+  },
+  "schema_version": 1
+ },
+ "empty-pool": {
+  "disks": [
+   {
+    "section": "cache",
+    "name": "cache",
+    "device": "nvme0n1",
+    "type": "Cache",
+    "fsSize": 976761560,
+    "fsUsed": 5776
+   }
+  ],
+  "schema_version": 1
+ },
+ "candidate-torrent": {
+  "containers": [
+   "qbittorrent"
+  ],
+  "unraid": {
+   "spindown_delay_default": 30
+  },
+  "schema_version": 1
+ },
+ "candidate-plex": {
+  "containers": [
+   "plex"
+  ],
+  "schema_version": 1
+ },
+ "candidate-arr": {
+  "containers": [
+   "sonarr"
+  ],
+  "schema_version": 1
+ },
+ "usb-serial-dongle": {
+  "usb": [
+   {
+    "dev": "1-3",
+    "id": "10c4:ea60",
+    "product": "Silicon Labs CP2102N Sonoff Zigbee 3.0 USB Dongle Plus",
+    "class": "00",
+    "speed": 12
+   }
+  ],
+  "schema_version": 1
+ },
+ "nic-10g-link": {
+  "net": [
+   {
+    "iface": "eth0",
+    "driver": "ixgbe",
+    "speed_mbps": 10000,
+    "mtu": 1500,
+    "operstate": "up"
+   }
+  ],
+  "schema_version": 1
+ },
+ "eee-off": {
+  "net": [
+   {
+    "iface": "eth0",
+    "eee": "disabled",
+    "operstate": "up"
+   }
+  ],
+  "schema_version": 1
+ },
+ "wol-on": {
+  "net": [
+   {
+    "iface": "eth0",
+    "wol": "g"
+   }
+  ],
+  "schema_version": 1
+ },
+ "core-deep-package-shallow": {
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "12th Gen Intel(R) Core(TM) i5-12500"
+  },
+  "cpuidle": {
+   "driver": "intel_idle",
+   "states": [
+    {
+     "name": "C10",
+     "residency_pct": 70
+    }
+   ]
+  },
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "pkg_cst_limit_raw": 8,
+   "residency_pct": {
+    "PC2": 30,
+    "PC3": 0
+   }
+  },
+  "schema_version": 1
+ },
+ "ups-va-as-w": {
+  "ups": {
+   "realpower_w": 190,
+   "power_va": 190,
+   "driver": "usbhid-ups"
+  },
+  "schema_version": 1
+ },
+ "ups-load-steps": {
+  "ups": {
+   "load_pct": 16,
+   "realpower_nominal_w": 900
+  },
+  "schema_version": 1
+ },
+ "vm-no-counters": {
+  "cpuidle": {
+   "driver": "none",
+   "states": []
+  },
+  "pkg_cstates": {
+   "available": true,
+   "residency_pct": {
+    "PC2": 0
+   }
+  },
+  "schema_version": 1
+ },
+ "wakers-once-on": {
+  "schema_version": 1,
+  "unraid": {
+   "spindown_delay_default": 0,
+   "md_write_method": "1"
+  },
+  "containers": [
+   "scrutiny",
+   "qbittorrent"
+  ],
+  "disks": [
+   {
+    "section": "disk1",
+    "name": "disk1",
+    "device": "sdb",
+    "rotational": 1,
+    "type": "Data",
+    "spundown": 0
+   }
+  ]
+ },
+ "psu-unknown": {
+  "schema_version": 1,
+  "ups": {
+   "load_pct": 16,
+   "realpower_nominal_w": 900
+  }
+ },
+ "ups-own-draw": {
+  "schema_version": 1,
+  "ups": {
+   "source": "nut",
+   "model": "Back-UPS",
+   "load_pct": 16,
+   "realpower_nominal_w": 900
+  }
+ }
+}

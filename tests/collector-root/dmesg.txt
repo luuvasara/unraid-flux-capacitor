@@ -1,0 +1,2 @@
+[    0.000000] Linux version 6.18.64-Unraid
+[   49.751899] r8125 0000:0a:00.0: can't disable ASPM; OS doesn't have ASPM control

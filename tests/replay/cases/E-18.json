@@ -1,0 +1,68 @@
+{
+  "case": {
+    "id": "E-18",
+    "url": "https://forum.level1techs.com/t/asrock-rack-w680d4id-2t-g5-x550-c-states-aspm-problem/221103",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "X4",
+      "X5"
+    ],
+    "expected_note": "Ignoring LTR for SATA and SOUTHPORT_G (the AST1150 BMC bridge) gave PC10 (without CPU-attached NVMe/Arc); C2 52-57 W vs C6/C10 32-35 W at the wall. Policy powersave alone enabled L1 on the bridge but stayed PC2.",
+    "facts_from": "OP lspci: '00:1c.7 ... LnkCtl: ASPM Disabled', '07:00.0 PCI bridge: ASRock Incorporation Device 1150 ... ASPM Disabled'; 'CPU sits at C7 (cc7), but package doesn't go below C2 (pc2)'; ASRock Rack W680D4ID-2T/G5/X550, i9-14900K, Kingston DC2000B x2, kernel 6.11."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "kernel": "6.11",
+      "board": "ASRock Rack W680D4ID-2T/G5/X550"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "14th Gen Intel(R) Core(TM) i9-14900K"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "PCH root port",
+          "class": "PCI bridge",
+          "class_code": "0604",
+          "bdf": "00:1c.7",
+          "lanes": "chipset",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "ASRock Incorporation Device 1150 (AST1150 BMC bridge)",
+          "class": "PCI bridge",
+          "class_code": "0604",
+          "bdf": "07:00.0",
+          "root_port": "00:1c.7",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "Intel X550",
+          "class": "Ethernet controller",
+          "class_code": "0200"
+        },
+        {
+          "name": "Kingston DC2000B",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        },
+        {
+          "name": "Kingston DC2000B",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    },
+    "wall": {
+      "watts": 52,
+      "source": "posted '52-57W' at C2"
+    }
+  }
+}

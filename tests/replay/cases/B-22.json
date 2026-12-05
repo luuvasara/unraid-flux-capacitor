@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "B-22",
+    "url": "https://forums.servethehome.com/index.php?threads/problems-with-c-package-states-and-energy-saving.53305/",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Duplicate of P0-15 (same STH thread 53305, same powertop/lspci output); P0-15 is kept."
+  }
+}

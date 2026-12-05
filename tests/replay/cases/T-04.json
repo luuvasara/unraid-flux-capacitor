@@ -1,0 +1,25 @@
+{
+ "case": {
+  "id": "T-04",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/34/",
+  "weight": 2,
+  "replayable": true,
+  "expected": [
+   "X7",
+   "G3"
+  ],
+  "expected_note": "Windows VM stopped: 95 W -> 75 W (1471)",
+  "facts_from": "'Windows VM stopped: 95 W -> 75 W'",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "vms": [
+   "Windows 11"
+  ],
+  "wall": {
+   "watts": 95,
+   "source": "posted"
+  }
+ }
+}

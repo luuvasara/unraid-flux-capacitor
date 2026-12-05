@@ -1,0 +1,38 @@
+{
+  "case": {
+    "id": "E-13",
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "C3",
+      "X3"
+    ],
+    "expected_note": "Moving the dGPU from the CPU-lane slot to a chipset slot: C2 99% <26 W -> C2/C3 mix <22 W (measured). Blog comment.",
+    "facts_from": "Reader: 'C10 state for all the cores ... CPU lanes I cannot go beyond package C2 for 99% ... below 26W'; B760, i3 without iGPU, discrete GPU."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "discrete GPU (model not named)",
+          "class": "VGA compatible controller",
+          "class_code": "0300",
+          "lanes": "cpu"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2",
+      "residency_pct": {
+        "PC2": 99
+      }
+    },
+    "wall": {
+      "watts": 26,
+      "source": "posted 'stably below 26W'"
+    }
+  }
+}

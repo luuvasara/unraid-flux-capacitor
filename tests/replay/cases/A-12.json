@@ -1,0 +1,58 @@
+{
+  "case": {
+    "id": "A-12",
+    "url": "https://forum.level1techs.com/t/unraid-reducing-power-usage-cpcc-pstate/207537",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "75 -> 60 -> 50-55 W over several changes at once (PBO limits, Curve Optimizer, ASPM); not attributed per step.",
+    "facts_from": "OP text: 'Turned ASPM ... on and some devices are using it but not all ... one nvme is using it, the other isn't and both are capable of L1.2'; 'idling at 50-55w'; GTX 1660 Ti in P8; amd_pstate=passive; 5800X3D, B550i, Unraid kernel 6.1."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "kernel": "6.1"
+    },
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD Ryzen 7 5800X3D 8-Core Processor"
+    },
+    "cpufreq": {
+      "amd_pstate_status": "passive"
+    },
+    "gpu": {
+      "nvidia_pstate": "P8"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "NVIDIA GeForce GTX 1660 Ti",
+          "class": "VGA compatible controller",
+          "class_code": "0300"
+        },
+        {
+          "name": "NVMe SSD #1",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "aspm_ctl": "L1 Enabled",
+          "l1ss_cap": {
+            "ASPM_L1.2": true
+          }
+        },
+        {
+          "name": "NVMe SSD #2",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "aspm_ctl": "Disabled",
+          "l1ss_cap": {
+            "ASPM_L1.2": true
+          }
+        }
+      ]
+    },
+    "wall": {
+      "watts": 50,
+      "source": "posted '50-55w', HDDs spun down"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "case": {
+    "id": "P0-03",
+    "url": "https://www.reddit.com/r/unRAID/comments/13mkdql/hba_card_and_low_power_c_states/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Counter-example: SAS2008-class HBAs coexisted with the deepest package state (PC6) on a Xeon E5 TrueNAS box; the engine must NOT blame the HBA.",
+    "facts_from": "Reply text: 'CPU is hitting the deepest PC and C states available (PC6 and C6)'; platform 'Dell R720 (E5-2695 v2), onboard H310 Mini (IT mode) + 9205-8e'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Dell PowerEdge R720"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel Xeon E5-2695 v2"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Dell H310 Mini (LSI SAS2008, IT mode)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0072"
+        },
+        {
+          "name": "LSI 9205-8e",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC6"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "case": {
+    "id": "C-10",
+    "url": "https://forums.unraid.net/topic/129508-some-drives-not-spinning-down-since-611x/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "One Seagate IronWolf model on both controllers; went away with a later Unraid version, unattributed.",
+    "facts_from": "Syslog: 'emhttpd: spinning down /dev/sdc' ... 'spinning up /dev/sdc' ... 'sdspin /dev/sdc up: 1'; HBA 'sd 5:0:2:0: [sdf] tag#1286 CDB: opcode=0x85'; Unraid 6.11.x, ST6000VN0041."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.11.5"
+    },
+    "syslog_counts": {
+      "spinning_down": 1,
+      "spinning_up": 1
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "case": {
+    "id": "E-19",
+    "url": "https://forum.level1techs.com/t/asrock-rack-w680d4id-2t-g5-x550-c-states-aspm-problem/221103",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "B1",
+      "P2",
+      "X11"
+    ],
+    "expected_note": "Hidden BIOS 'Low Power S0 Idle Capability' + RTL8125B disabled + RAM locked 2100 MHz at once: PC3/15 W -> PC6/9 W.",
+    "facts_from": "Reader: 'brought it down to 9W from 15W and to PC6 from PC3 by ... Disable RTL8125B in BIOS'; board not stated."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek RTL8125B",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "10ec:8125"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    },
+    "wall": {
+      "watts": 15,
+      "source": "posted, before the changes"
+    }
+  }
+}

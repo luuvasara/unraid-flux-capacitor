@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-17",
+    "url": "https://forums.truenas.com/t/s-m-a-r-t-wakes-up-disks/23482",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Posted smartctl -n standby/-n sleep demonstration has no facts field; the fix flipped without a known change."
+  }
+}

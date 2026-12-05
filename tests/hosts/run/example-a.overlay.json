@@ -1,0 +1,37 @@
+{
+ "_note": "What flux-collect 2026.12.05a reads from the same files that 2026.12.04b missed: var.ini spindownDelay (disk.cfg is CRLF), drive models from sysfs.",
+ "unraid": {
+  "spindown_delay_default": 0,
+  "spindown_delay_source": "var.ini",
+  "per_disk_spindown": {}
+ },
+ "block": {
+  "sda": {
+   "model": "WDC  WUH721816AL"
+  },
+  "sdb": {
+   "model": "WDC  WUH721816AL"
+  },
+  "sdc": {
+   "model": "WDC  WUH721816AL"
+  },
+  "sdd": {
+   "model": "ST4000VN006-3CW1"
+  },
+  "sde": {
+   "model": "ST4000VN006-3CW1"
+  },
+  "sdf": {
+   "model": "TOSHIBA MG08ACA1"
+  },
+  "sdg": {
+   "model": "TOSHIBA MG08ACA1"
+  },
+  "sdi": {
+   "model": "ST20000NM007D-3D"
+  },
+  "sdj": {
+   "model": "ST20000NM007D-3D"
+  }
+ }
+}

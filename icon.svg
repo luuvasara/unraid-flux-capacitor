@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Flux Capacitor</title>
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="#1f3b57"/>
+  <rect x="21" y="21" width="214" height="214" rx="32" fill="none" stroke="#e2601b" stroke-width="8"/>
+  <g stroke="#ffffff" stroke-width="12" stroke-linecap="round" fill="none">
+    <path d="M128 128 L128 56"/>
+    <path d="M128 128 L66 186"/>
+    <path d="M128 128 L190 186"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="128" cy="52" r="16"/>
+    <circle cx="62" cy="190" r="16"/>
+    <circle cx="194" cy="190" r="16"/>
+  </g>
+  <circle cx="128" cy="128" r="24" fill="#e2601b"/>
+  <path d="M133 108 L118 132 H130 L124 150 L140 124 H128 Z" fill="#ffffff"/>
+</svg>

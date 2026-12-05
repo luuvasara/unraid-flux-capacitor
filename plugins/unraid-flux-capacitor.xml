@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Plugin>
+  <Name>Flux Capacitor</Name>
+  <PluginURL>https://raw.githubusercontent.com/luuvasara/unraid-flux-capacitor/main/unraid-flux-capacitor.plg</PluginURL>
+  <Support>https://github.com/luuvasara/unraid-flux-capacitor/issues</Support>
+  <Project>https://github.com/luuvasara/unraid-flux-capacitor</Project>
+  <Icon>https://raw.githubusercontent.com/luuvasara/unraid-flux-capacitor/main/icon.png</Icon>
+  <Category>Tools:System</Category>
+  <MinVer>6.12.0</MinVer>
+  <License>GPL-2.0</License>
+  <ReadMe>https://github.com/luuvasara/unraid-flux-capacitor#readme</ReadMe>
+  <ExtraSearchTerms>power idle watts c-state aspm spin-down energy powertop</ExtraSearchTerms>
+  <Overview>Explains why your server does not idle lower, and what each fix is worth.
+
+- What holds the CPU package out of deep sleep: the limiting blocker first, then the ones hidden behind it, which save nothing until it is fixed.
+- What keeps the disks spinning, and whether spin-down pays for each drive against its wear.
+- The watts no reading explains.
+
+Every finding names the existing Unraid setting, plugin, BIOS option or hardware change that fixes it, with sources. It reads only: it changes no setting and sends no disk command.</Overview>
+  <Screenshot>https://raw.githubusercontent.com/luuvasara/unraid-flux-capacitor/main/docs/screenshots/example-a-light.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/luuvasara/unraid-flux-capacitor/main/docs/screenshots/example-b-dark.png</Screenshot>
+</Plugin>

@@ -1,0 +1,34 @@
+{
+ "case": {
+  "id": "T-03",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/29/",
+  "weight": 2,
+  "replayable": true,
+  "expected": [
+   "G2",
+   "G1"
+  ],
+  "expected_note": "VFIO-bound RX 6800 about 100 W; with its driver loaded about 40 W (planetwilson)",
+  "facts_from": "'VFIO-bound RX 6800 unbound/driver: 100 W -> ~40 W'",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "03:00.0",
+     "class": "VGA compatible controller",
+     "class_code": "0300",
+     "vendor_device": "1002:73bf",
+     "name": "AMD Navi 21 [Radeon RX 6800]",
+     "driver": "vfio-pci"
+    }
+   ]
+  },
+  "wall": {
+   "watts": 100,
+   "source": "posted"
+  }
+ }
+}

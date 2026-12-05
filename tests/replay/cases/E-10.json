@@ -1,0 +1,38 @@
+{
+  "case": {
+    "id": "E-10",
+    "url": "https://forums.unraid.net/topic/161253-observations-and-questions-regarding-power-consumption/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "P4"
+    ],
+    "expected_note": "Measured matrix: with the JMB585 the package only reaches C3 ('lspci -vvv confirms that ASPM is not supported'); removing cards 11.6 W. Facts are the JMB585 configuration. Ubuntu live.",
+    "facts_from": "OP: 'With JMB585 CPU PKG is only able to reach C3 / lspci -vvv confirms that ASPM is not supported on that card'; Supermicro X12SAE, Xeon W-1290P."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Supermicro X12SAE"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) W-1290P CPU"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "JMicron JMB585",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "197b:0585",
+          "aspm_cap": "not supported"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

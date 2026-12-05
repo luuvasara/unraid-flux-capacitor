@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-11",
+    "url": "https://www.reddit.com/r/Amd/comments/cik3q1/can_we_recognize_broken_c6_states_in_all_of_zen/",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Stability question (Zen idle hard-freezes, Typical Current Idle), not a power cause."
+  }
+}

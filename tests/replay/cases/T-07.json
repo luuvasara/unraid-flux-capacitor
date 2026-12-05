@@ -1,0 +1,31 @@
+{
+ "case": {
+  "id": "T-07",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/29/",
+  "weight": 2,
+  "replayable": true,
+  "expected": [
+   "U1",
+   "X17"
+  ],
+  "expected_note": "USB EMU-2 energy meter removed: 48-49 W -> about 43 W (_cjd_)",
+  "facts_from": "'USB EMU-2 energy meter removed: 48-49 W -> ~43 W'",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "usb": [
+   {
+    "dev": "1-4",
+    "id": "04b4:0003",
+    "product": "Rainforest Automation EMU-2",
+    "class": "02",
+    "speed": 12
+   }
+  ],
+  "wall": {
+   "watts": 48.5,
+   "source": "posted"
+  }
+ }
+}

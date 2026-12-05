@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "D-17",
+    "url": "https://forums.unraid.net/topic/190502-what-causes-the-hard-drives-to-keep-spinning/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Prose only; the staff explanation was not applied (OP had not rebuilt)."
+  }
+}

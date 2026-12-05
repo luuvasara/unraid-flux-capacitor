@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-12",
+    "url": "https://www.reddit.com/r/unRAID/comments/1j15538/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "No output posted (Open Files screenshot not transcribed); Cache Dirs fix vs appdata placement never separated."
+  }
+}

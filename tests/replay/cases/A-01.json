@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-01",
+    "url": "https://forums.unraid.net/topic/130162-ryzen-c-states-idle-power-draw/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "No engine-readable output: BIOS settings in prose and a CoreFreq 'idle limit is C2' screenshot (a core limit, not package residency); unresolved."
+  }
+}

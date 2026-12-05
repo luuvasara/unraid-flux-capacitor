@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "D-05",
+    "url": "https://www.reddit.com/r/unRAID/comments/flviiy/unraid_server_disks_keep_spinning_up_caused_by/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: Plex opens the same MKVs every 6 h even with scans/tasks off, and the disk's start/stop count did not rise (the open may not even spin it up).",
+    "facts_from": "File Activity: 'OPEN => /mnt/disk1/Data/Movies/...' at 01:15, 07:18, 13:22; OP: 'every 6 hours on the dot ... start stop count is not rising'; Plex the only container; Cache Dirs installed."
+  },
+  "facts": {
+    "schema_version": 1,
+    "containers": [
+      "Plex"
+    ],
+    "wakers": [
+      {
+        "disk": "disk1",
+        "by": "Plex",
+        "kind": "container",
+        "period_min": 360
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+id	threads	question
+B1	7	Why is ASPM off everywhere / stuck at C3?
+B2	3	Why only C2/C3 in the package?
+B3	4	Native ASPM on or off?
+B4	2	powertop shows only C3 / C3_ACPI on Raptor/Arrow Lake
+B5	3	Do onboard audio/RGB/BT cost power?
+C1	8	Which device keeps my package out of deep C-states?
+C2	7	Is my governor/turbo costing idle watts?
+C3	4	Is a card/NVMe in a CPU-attached slot capping me?
+C4	1	Does SATA hot-plug cap the package?
+P1	5	Which link has ASPM off, and can it be turned on?
+P2	9	Is my Realtek NIC blocking C-states?
+P3	7	Is my LSI HBA costing 10-27 W?
+P4	6	Is my SATA card the limiter / safe for LPM?
+P5	3	Is my NVMe blocking deep states (ASPM/APST)?
+P6	2	Does my 10G NIC/link cap C-states?
+P7	4	Did forcing ASPM break my HBA/NIC?
+P8	3	Does my tuner/capture card never idle?
+S1	3	Why does this disk never spin down?
+S2	5	Is appdata/docker.img/system on the array keeping disks up?
+S3	2	Why do ALL disks wake on one write?
+S4	6	Is a SMART/temperature poller waking disks?
+S5	2	Do spin-ups cause disk errors?
+S6	1	Is Dynamix monitor running btrfs show on a stale UUID?
+S7	4	Is Folder Caching costing more CPU than it saves?
+S8	1	Is mover moving seeding/downloads to the array?
+S9	1	Is a parity check/rebuild why disks are up?
+N1	1	Is EEE on, and is it hurting?
+N2	1	Does 10G/MTU 9000 block C-states?
+N3	1	Is WoL on?
+U1	3	Is a USB device keeping the SoC busy?
+U2	1	Did powertop auto-tune break my USB/UPS?
+G1	4	Is my NVIDIA GPU stuck in P0?
+G2	4	Is my dGPU costing idle watts vs the iGPU?
+G3	1	Did a VM stop leave C-states degraded?
+U-1	1	Does an open WebGUI cost power?
+U-2	1	Is Unraid itself heavier than another distro?
+U-3	1	What is my dirty writeback setting?
+U-4	1	Is a plugin touching share roots?
+A1	3	Is qBittorrent/Deluge waking my disk?
+A2	3	Is a Windows PC (Explorer, Quick Access, File History) waking disks?
+A3	1	Is my Mac (Finder/Spotlight/TM) waking disks?
+A4	2	Is a media player/set-top box waking disks?
+A5	4	Is Plex scanning/analysing on the array?
+A6	3	Is an *arr app refreshing files?
+A7	2	Is Nextcloud/indexer waking disks?
+A8	5	Is a container appdata on the array?
+A9	1	Is a dashboard/monitor polling SMART?
+A10	2	Is a backup/sync job waking disks?
+PSU1	9	Is my PSU wasting watts at 10-30 W?
+PSU2	2	Is my board (phases/ATX) the floor?
+PSU3	1	How much do my disks cost?
+PSU4	1	Do fans/RGB cost much?
+X1	7	Is SATA link power management off?
+X2	6	Is my SSD/NVMe model the limiter?
+X3	7	Is Multi-VC / a CPU slot capping me?
+X4	1	Is a device LTR blocking package states?
+X5	4	How much does my BMC/IPMI cost?
+X6	2	Are idle states disabled by firmware / C1 demotion?
+X7	5	What keeps waking the CPU?
+X8	3	Does my disk ignore its timer / does SMART reset it?
+X9	2	Is a media server DB heartbeat waking disks?
+X10	1	Did S3 sleep fire during a parity check?
+X11	5	Is my CPU platform (chiplet, RAM, PBO) the floor?
+X12	3	Does a monitor/console keep power up?
+X13	5	Did an Unraid/BIOS update change my idle?
+X14	5	Is this reading real or a tool artefact?
+X15	1	Is lockdown blocking setpci/MSR?
+X16	3	Are WoL and onboard extras on?
+X17	3	Is a USB dongle / passthrough the limiter?

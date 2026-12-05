@@ -1,0 +1,1353 @@
+[
+ {
+  "id": "spindown-never",
+  "catalog": [
+   "S1"
+  ],
+  "layer": "disks",
+  "question": "Why does this disk never spin down?",
+  "condition": {
+   "all": [
+    {
+     "fact": "unraid.spindown_delay_default",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "fact": "d.hdd_count",
+     "op": "gt",
+     "value": 0
+    }
+   ]
+  },
+  "title": "Spin-down is set to Never: {d.hdd_count} hard disks spin all the time",
+  "evidence": [
+   "Settings > Disk Settings: default spin down delay = Never (spindownDelay=0)",
+   "spin-ups in the syslog: {syslog_counts.spinning_up}; spin-downs: {syslog_counts.spinning_down}: there are no wake events to attribute"
+  ],
+  "effect": {
+   "kind": "disk_never_sleeps",
+   "text": "each spinning 3.5-inch HDD draws 3-7 W instead of 0.3-1.2 W in standby"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "With 'Never', Unraid sends no spin-down, so the question is not who wakes the disks but which ones could sleep. The quiet ones (no I/O in the window) are priced below.",
+   "example": "'it was set to never and I have now changed this to 15 mins'."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "date": "2019-05-14",
+    "quote": "Somehow it was set to never. Changed it to Default and it immediately spun down.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://unraid.net/blog/energy-efficient-server",
+    "date": "2022-10-25",
+    "quote": "hard drive power consumption can go down from 3-8 watts idle on average to 0.4 watts (per hard drive)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Settings > Disk Settings > Default spin down delay (and per disk on Main > Disk N)"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "d.hdd_count",
+   "unraid.spindown_delay_default"
+  ]
+ },
+ {
+  "id": "spindown-never-per-disk",
+  "catalog": [
+   "S1"
+  ],
+  "layer": "disks",
+  "question": "Why does this disk never spin down?",
+  "foreach": "d.hdds",
+  "condition": {
+   "fact": "item.d.override",
+   "op": "eq",
+   "value": 0
+  },
+  "title": "{item.name}: spin-down set to Never for this disk only",
+  "subject": "{item.name}",
+  "evidence": [
+   "/boot/config/disk.cfg diskSpindownDelay.{item.d.slot}=0 (the default is {unraid.spindown_delay_default} min)"
+  ],
+  "effect": {
+   "kind": "disk_never_sleeps",
+   "text": "this disk never spins down"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A per-disk override wins over the default. A SMART test can leave 'Never' behind.",
+   "example": "'Somehow it was set to never. Changed it to Default and it immediately spun down.'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "date": "2019-05-14",
+    "quote": "Somehow it was set to never. Changed it to Default and it immediately spun down.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Main > Disk N > Spin down delay = Use default"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.d.override"
+  ]
+ },
+ {
+  "id": "reconstruct-write",
+  "catalog": [
+   "S3"
+  ],
+  "layer": "disks",
+  "question": "Why do ALL disks wake on one write?",
+  "condition": {
+   "fact": "unraid.md_write_method",
+   "op": "in",
+   "value": [
+    "1",
+    "reconstruct"
+   ]
+  },
+  "title": "Reconstruct write (\"turbo write\") is on",
+  "evidence": [
+   "md_write_method = {unraid.md_write_method} (1 = reconstruct write)"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "any write to the array reads every data disk and spins all of them up"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "Reconstruct write computes parity from all data disks instead of read-modify-write, so one write wakes the whole array. Faster writes, more spin-ups.",
+   "example": "'one drive shows a write, all others show a similar read, and of course a parity write along with it' every ~15 s."
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1shy3jm/",
+    "date": "2026-04-10",
+    "quote": "Settings Tab > Disk Settings > Tunable (md_write_method): > Auto",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Settings > Disk Settings > Tunable (md_write_method) = Auto or read/modify/write"
+   },
+   {
+    "tool": "Auto Turbo Write Mode plugin",
+    "how": "only when all disks already spin"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "unraid.md_write_method"
+  ]
+ },
+ {
+  "id": "system-share-array",
+  "catalog": [
+   "S2",
+   "A8"
+  ],
+  "layer": "disks",
+  "question": "Is appdata/docker.img/system on the array keeping disks up?",
+  "condition": {
+   "any": [
+    {
+     "fact": "unraid.shares.system.use_cache",
+     "op": "in",
+     "value": [
+      "no",
+      "yes"
+     ]
+    },
+    {
+     "fact": "unraid.shares.appdata.use_cache",
+     "op": "in",
+     "value": [
+      "no",
+      "yes"
+     ]
+    },
+    {
+     "fact": "unraid.docker_image",
+     "op": "re",
+     "value": "^/mnt/disk[0-9]+/"
+    },
+    {
+     "fact": "unraid.libvirt_image",
+     "op": "re",
+     "value": "^/mnt/disk[0-9]+/"
+    }
+   ]
+  },
+  "title": "Container or VM data can live on array disks",
+  "evidence": [
+   "system share: use cache = {unraid.shares.system.use_cache} (pool {unraid.shares.system.pool}); appdata: {unraid.shares.appdata.use_cache}; domains: {unraid.shares.domains.use_cache}",
+   "docker image: {unraid.docker_image}; libvirt image: {unraid.libvirt_image}"
+  ],
+  "effect": {
+   "kind": "disk_never_sleeps",
+   "text": "a running container writes its image/appdata constantly; the disk holding it (and parity) never sleeps"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "'no' keeps the share on the array; 'yes' writes to the pool first and the mover then moves it to the array. Either way the docker image or appdata ends up on an array disk.",
+   "example": "'Your system share is on disk1 ... your dockers are going to keep parity and disk1 spinning'."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "date": "2019-05-11",
+    "quote": "Your system share is on disk1. And that share is where your docker image is configured. So, your dockers are going to keep parity and disk1 spinning",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/148365-stop-plex-spinning-up-disks/",
+    "date": "2023-11-24",
+    "quote": "If your have the plex appdata on the array it will keep the disk(s) it is located on spun up.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Shares > system / appdata: primary storage = the pool, secondary = none (older: cache 'prefer' / 'only'), then run the mover with Docker and VMs stopped"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "unraid.docker_image",
+   "unraid.libvirt_image",
+   "unraid.shares.appdata.use_cache",
+   "unraid.shares.system.use_cache"
+  ]
+ },
+ {
+  "id": "read-smart-effect",
+  "catalog": [
+   "X14"
+  ],
+  "layer": "measurement",
+  "question": "Does 'read SMART' in the log mean SMART woke the disk?",
+  "condition": {
+   "fact": "syslog_counts.read_smart",
+   "op": "gt",
+   "value": 0
+  },
+  "title": "'read SMART' log lines ({syslog_counts.read_smart}) are an effect of a spin-up, not its cause",
+  "evidence": [
+   "syslog: {syslog_counts.read_smart} 'read SMART' lines"
+  ],
+  "effect": {
+   "kind": "guard",
+   "text": "Unraid reads SMART right after it sees a disk spin up; something else woke the disk"
+  },
+  "confidence": "high",
+  "named": false,
+  "explanation": {
+   "reason": "emhttpd logs 'read SMART /dev/sdX' after detecting that a spun-down disk is up again. The reader that caused the spin-up is the thing to find.",
+   "example": "'the smart messages are misleading. it's not the cause'."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/147159-disks-keep-spinning-up-for-no-reason/",
+    "date": "2024-02-18",
+    "quote": "They are done by the system just after detecting a drive that was spun down has been spun up because something accessed the drive.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unspin",
+    "how": "shows which program, container, VM or SMB client woke each disk (Apps)"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "syslog_counts.read_smart"
+  ]
+ },
+ {
+  "id": "smart-poller-container",
+  "catalog": [
+   "S4",
+   "A9"
+  ],
+  "layer": "disks",
+  "question": "Is a SMART/temperature poller waking disks?",
+  "condition": {
+   "all": [
+    {
+     "fact": "containers",
+     "op": "contains_re",
+     "value": "scrutiny|netdata|telegraf|hddtemp|dash-?dot|glances|smartctl|prometheus-node|diskover|homeassistant|home-assistant"
+    },
+    {
+     "any": [
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "gt",
+       "value": 0
+      },
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "missing"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "A container that polls disks is running: {d.pollers}",
+  "evidence": [
+   "containers: {d.pollers}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "a SMART or temperature poll that does not check standby first spins the disk up"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Scrutiny, netdata, telegraf/hddtemp, dash-dot (privileged) and the Home Assistant Unraid integration were each found waking disks; File Activity cannot see them (no file is opened).",
+   "example": "'Scrutiny app will keep them spun up as it is testing the devices. Turning it off helped'."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/147159-disks-keep-spinning-up-for-no-reason/",
+    "date": "2023-10",
+    "quote": "Scrutiny app will keep them spun up as it is testing the devices. Turning it off helped",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1p2bu56/unraid_72x_smart_waking_up_drives/",
+    "date": "2025-11",
+    "quote": "I think the culprit is my netdata container",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/147019-yet-another-disks-spin-up-for-no-reason-thread/",
+    "date": "2025-03-11",
+    "quote": "For whatever resason on my system smartctl does not return the stated 'Device is in STA...' therefore the script continues, spins up the disks",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the poller's settings",
+    "how": "skip if in standby, longer interval, or exclude array disks"
+   },
+   {
+    "tool": "Unspin",
+    "how": "shows which program, container, VM or SMB client woke each disk (Apps)"
+   }
+  ],
+  "discriminating_test": "stop the container for a day and compare the spin-up count",
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "unraid.spindown_delay_default"
+  ]
+ },
+ {
+  "id": "waker-torrent",
+  "catalog": [
+   "A1"
+  ],
+  "layer": "wakers",
+  "question": "Is qBittorrent/Deluge waking my disk?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "qbittorrent|deluge|transmission|rtorrent|rutorrent|bitmagnet|qbit"
+  },
+  "title": "{item.by} reads seeded files on {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A seeding client reads whichever disk holds the torrent's files whenever a peer asks.",
+   "example": "'if there are files on that disk that Qbittorrent is trying to seed, of course it's going to spin up that drive'"
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1dtkwcs/qbittorrent_prevents_disk_1_from_spinning_down/",
+    "date": "2024-07-02",
+    "quote": "Well if there are files on that disk that Qbittorrent is trying to seed, of course it's going to spin up that drive.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Mover Tuning",
+    "how": "keep the seeding set on the pool (ignore list)"
+   },
+   {
+    "tool": "Unspin",
+    "how": "shows which program, container, VM or SMB client woke each disk (Apps)"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-plex",
+  "catalog": [
+   "A5"
+  ],
+  "layer": "wakers",
+  "question": "Is Plex scanning/analysing on the array?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "plex"
+  },
+  "title": "{item.by} opens media on {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "Plex scheduled tasks (media analysis, thumbnails) read files on the array at fixed times.",
+   "example": "files opened 'exactly every 6 hours'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/154425-spinning-down-disks-with-plex/",
+    "date": "2024-02-19",
+    "quote": "Plex, due to Scheduled Tasks, seems to be waking up the disks at night regardless",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/148365-stop-plex-spinning-up-disks/",
+    "date": "2023-11-24",
+    "quote": "If your have the plex appdata on the array it will keep the disk(s) it is located on spun up.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Plex settings",
+    "how": "Scheduled Tasks and library thumbnail options; appdata on the pool"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-arr",
+  "catalog": [
+   "A6"
+  ],
+  "layer": "wakers",
+  "question": "Is an *arr app refreshing files?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "sonarr|radarr|lidarr|bazarr|readarr|huntarr|prowlarr|whisparr"
+  },
+  "title": "{item.by} refreshes files on {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "The *arr apps' scheduled refresh reads media files.",
+   "example": "'there is one that refreshes files on daily basis, this is the one that triggers reads'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/150449-radarrsonarr-spinning-up-drives/",
+    "date": "2024-02-23",
+    "quote": "there is a list of scheduled tasks, there is one that refreshes files on daily basis, this is the one that triggers reads on the files",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the app's Tasks settings",
+    "how": "lengthen or disable the refresh task"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-mediaserver",
+  "catalog": [
+   "X9",
+   "A7"
+  ],
+  "layer": "wakers",
+  "question": "Is a media server DB heartbeat waking disks?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "jellyfin|emby|nextcloud|immich|photoprism|syncthing"
+  },
+  "title": "{item.by} touches {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "Media servers and indexers keep a database or scan files; on the array that disk never sleeps.",
+   "example": "'Jellyfin has database activity every ~30 seconds'"
+  },
+  "sources": [
+   {
+    "url": "https://github.com/jellyfin/jellyfin/issues/15522",
+    "date": "2025-11",
+    "quote": "It seems the issue is that Jellyfin has database activity every ~30 seconds",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Shares > appdata primary storage = pool"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-smb",
+  "catalog": [
+   "A2",
+   "A3"
+  ],
+  "layer": "wakers",
+  "question": "Is a PC waking disks?",
+  "foreach": "d.wakers",
+  "condition": {
+   "any": [
+    {
+     "fact": "item.by",
+     "op": "re",
+     "value": "smbd|explorer|windows|macos|finder"
+    },
+    {
+     "fact": "item.kind",
+     "op": "re",
+     "value": "smb"
+    }
+   ]
+  },
+  "title": "SMB client {item.by} wakes {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A PC's Explorer, Quick Access pin or File History opens the share and reads the disk under it.",
+   "example": "'Windows added some of the sub folders of that share to my quick links'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "date": "2019-05-11",
+    "quote": "Windows added some of the sub folders of that share to my quick links [Open Files showed smbd holding the backup share]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the client",
+    "how": "remove the pinned folder / stop File History; Folder Caching for listings"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by",
+   "item.kind"
+  ]
+ },
+ {
+  "id": "waker-nfs-player",
+  "catalog": [
+   "A4"
+  ],
+  "layer": "wakers",
+  "question": "Is a media player waking disks?",
+  "foreach": "d.wakers",
+  "condition": {
+   "any": [
+    {
+     "fact": "item.by",
+     "op": "re",
+     "value": "zidoo|kodi|shield|player|nfs"
+    },
+    {
+     "fact": "item.kind",
+     "op": "re",
+     "value": "nfs"
+    }
+   ]
+  },
+  "title": "Network player {item.by} wakes {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A media player with access to the share polls it even in standby.",
+   "example": "'With its access to the NFS shares deleted, problem goes away'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/176771-array-will-not-spin-down-due-to-regular-small-readwrites/",
+    "date": "2024-10-20",
+    "quote": "Home Theatre app on a Zidoo media player. With its access to the NFS shares deleted, problem goes away",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "share export settings",
+    "how": "restrict the client"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by",
+   "item.kind"
+  ]
+ },
+ {
+  "id": "waker-poller",
+  "catalog": [
+   "S4",
+   "A9"
+  ],
+  "layer": "wakers",
+  "question": "Is a SMART/temperature poller waking disks?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "scrutiny|netdata|telegraf|hddtemp|smartctl|dash|homeassistant|home assistant|snmp|autofan|unraid-api"
+  },
+  "title": "{item.by} polls {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A SMART/temperature poller sends commands to the disk without checking standby.",
+   "example": "'Scrutiny app will keep them spun up'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/147159-disks-keep-spinning-up-for-no-reason/",
+    "date": "2023-10",
+    "quote": "Scrutiny app will keep them spun up as it is testing the devices. Turning it off helped",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/147019-yet-another-disks-spin-up-for-no-reason-thread/",
+    "date": "2025-03-11",
+    "quote": "For whatever resason on my system smartctl does not return the stated 'Device is in STA...' therefore the script continues, spins up the disks",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the poller's settings",
+    "how": "skip if in standby"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-btrfs-monitor",
+  "catalog": [
+   "S6"
+  ],
+  "layer": "wakers",
+  "question": "Is Dynamix monitor running btrfs show on a stale UUID?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "btrfs|monitor"
+  },
+  "title": "{item.by} (Dynamix monitor) wakes {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A stale pool UUID makes the minute monitor run 'btrfs filesystem show <uuid>', which scans every disk.",
+   "example": "spun down after 15 min, up again within the minute"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/151782-disk-spinning-up-after-less-than-a-minute-even-with-docker-completely-disabled/",
+    "date": "2024-03",
+    "quote": "The command \"btrfs filesystem show 32f96308-...\" was causing all disks to spinup because it couldn't find the UUID requested.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Main > pool settings: fix or remove the stale pool"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-backup",
+  "catalog": [
+   "A10"
+  ],
+  "layer": "wakers",
+  "question": "Is a backup/sync job waking disks?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "backup|veeam|rsync|duplicati|borg|restic|urbackup|kopia"
+  },
+  "title": "{item.by} reads {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A backup or sync job reads the array on its schedule.",
+   "example": "Windows File History to a cached share spun the disk and parity"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "date": "2019-05-11",
+    "quote": "Windows added some of the sub folders of that share to my quick links [Open Files showed smbd holding the backup share]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the job's schedule",
+    "how": "run it once a day at a fixed time"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-mover",
+  "catalog": [
+   "S8"
+  ],
+  "layer": "wakers",
+  "question": "Is mover moving seeding/downloads to the array?",
+  "foreach": "d.wakers",
+  "condition": {
+   "fact": "item.by",
+   "op": "re",
+   "value": "mover"
+  },
+  "title": "the mover writes to {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "The mover moves files from the pool to the array, waking the target disk and parity.",
+   "example": "downloads inside the data share moved to the array nightly"
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1dtkwcs/qbittorrent_prevents_disk_1_from_spinning_down/",
+    "date": "2024-07-02",
+    "quote": "Well if there are files on that disk that Qbittorrent is trying to seed, of course it's going to spin up that drive.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Mover Tuning",
+    "how": "ignore list, schedule"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "parity-check-running",
+  "catalog": [
+   "S9",
+   "X10"
+  ],
+  "layer": "disks",
+  "question": "Is a parity check/rebuild why disks are up?",
+  "condition": {
+   "fact": "unraid.md_resync",
+   "op": "gt",
+   "value": 0
+  },
+  "title": "A parity check or rebuild is running",
+  "evidence": [
+   "mdResync = {unraid.md_resync}, position {unraid.md_resync_pos}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "every disk is read for the whole check"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A parity check reads all data disks at once; nothing spins down until it ends.",
+   "example": "'During this process, all data disks are read simultaneously.'"
+  },
+  "sources": [
+   {
+    "url": "https://docs.unraid.net/unraid-os/using-unraid-to/manage-storage/array/array-health-and-maintenance/",
+    "date": "read 2026-12-04",
+    "quote": "During this process, all data disks are read simultaneously.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Parity Check Tuning plugin",
+    "how": "run it in increments at night"
+   }
+  ],
+  "risk": "none",
+  "effort": "existing_plugin",
+  "inputs": [
+   "unraid.md_resync"
+  ]
+ },
+ {
+  "id": "cache-dirs-cpu",
+  "catalog": [
+   "S7"
+  ],
+  "layer": "disks",
+  "question": "Is Folder Caching costing more CPU than it saves?",
+  "named": false,
+  "condition": {
+   "fact": "unraid.plugins",
+   "op": "contains_re",
+   "value": "cache.dirs|cache-dirs|folder.caching"
+  },
+  "title": "Folder Caching (Dynamix Cache Directories) is installed",
+  "evidence": [
+   "plugin installed"
+  ],
+  "effect": {
+   "kind": "cpu_busy",
+   "watts": [
+    0,
+    15
+   ],
+   "text": "scanning user shares can keep a core busy"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "It avoids spin-ups for directory listings but 'Scan user shares' cost one user 10-15 W of CPU.",
+   "example": "'constantly ~15% load (-10-15W)'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/3/",
+    "date": "2022-04-19",
+    "quote": "Disabled \"Dynamix Cache Directories\" setting \"Scan user shares (/mnt/user):\" (led to high cpu usage on idle, constantly ~15% load) (-10-15W)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Dynamix Cache Directories settings",
+    "how": "scan user shares off"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "unraid.plugins"
+  ]
+ },
+ {
+  "id": "empty-pool",
+  "catalog": [
+   "PSU3"
+  ],
+  "layer": "storage",
+  "question": "Are there drives or pools doing nothing?",
+  "foreach": "disks",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.type",
+     "op": "eq",
+     "value": "Cache"
+    },
+    {
+     "fact": "item.fsSize",
+     "op": "gt",
+     "value": 0
+    },
+    {
+     "fact": "item.fsUsed",
+     "op": "lt",
+     "value": 1048576
+    }
+   ]
+  },
+  "title": "Pool device {item.name} is nearly empty ({item.fsUsed} KiB used)",
+  "subject": "{item.name}",
+  "evidence": [
+   "fsUsed {item.fsUsed} KiB of {item.fsSize} KiB"
+  ],
+  "effect": {
+   "kind": "device_draw",
+   "watts": [
+    1,
+    3
+   ],
+   "text": "an SSD that holds nothing still draws its idle power"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "An unused pool costs its drives' idle draw and gives nothing back.",
+   "example": "a pool of 2 SATA SSDs at 1.3 W idle each, holding a few MB: 2.6 W."
+  },
+  "sources": [
+   {
+    "url": "https://unraid.net/blog/energy-efficient-server",
+    "date": "2022-10-25",
+    "quote": "hard drive power consumption can go down from 3-8 watts idle on average to 0.4 watts (per hard drive)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "remove the pool, then unplug the drives"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.fsSize",
+   "item.fsUsed",
+   "item.type"
+  ]
+ },
+ {
+  "id": "wakers-once-on",
+  "catalog": [
+   "S4",
+   "A1",
+   "A5",
+   "A6"
+  ],
+  "layer": "disks",
+  "named": false,
+  "question": "What will wake the disks once spin-down is on?",
+  "condition": {
+   "all": [
+    {
+     "fact": "unraid.spindown_delay_default",
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "fact": "d.waker_candidates",
+     "op": "known"
+    },
+    {
+     "fact": "d.hdd_count",
+     "op": "gt",
+     "value": 0
+    }
+   ]
+  },
+  "title": "Once spin-down is on, these are the likely wakers",
+  "evidence": [
+   "running: {d.waker_candidates}",
+   "md_write_method {unraid.md_write_method} (1 = reconstruct write spins every array disk on a write)"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "nothing to attribute while spin-down is Never; these read or poll array disks by what they do (not traced)"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "With 'Never' no disk sleeps, so no wake-up can be traced yet. Turn spin-down on, then a week of Unspin's log (or the syslog spin-up count) shows which of these really wake a disk.",
+   "example": "Scrutiny, two qBittorrent clients, Plex and the *arr apps all run against a 10-disk array set to Never."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/147159-disks-keep-spinning-up-for-no-reason/",
+    "date": "2023-10",
+    "quote": "Scrutiny app will keep them spun up as it is testing the devices. Turning it off helped",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "date": "2019-05-14",
+    "quote": "Somehow it was set to never. Changed it to Default and it immediately spun down.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unspin",
+    "how": "shows which program, container, VM or SMB client woke each disk (Apps)"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "d.hdd_count",
+   "d.waker_candidates",
+   "unraid.spindown_delay_default"
+  ]
+ },
+ {
+  "id": "candidate-torrent",
+  "catalog": [
+   "A1"
+  ],
+  "layer": "wakers",
+  "question": "Is qBittorrent/Deluge waking my disk?",
+  "condition": {
+   "all": [
+    {
+     "fact": "containers",
+     "op": "contains_re",
+     "value": "qbittorrent|deluge|transmission|rtorrent|qbit"
+    },
+    {
+     "count": {
+      "in": "d.wakers",
+      "where": {
+       "fact": "item.by",
+       "op": "known"
+      }
+     },
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "any": [
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "gt",
+       "value": 0
+      },
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "missing"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "A torrent client is running: seeding reads the disks that hold the files",
+  "evidence": [
+   "containers running: {containers}",
+   "no wake record names a reader yet (Unspin not installed, or nothing logged)"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "a likely waker of array disks, by what it does; not traced"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "A seeding client reads whichever array disk holds a torrent whenever a peer asks; the most reported container waker.",
+   "example": "850 seeding torrents kept disk 1 up; found by stopping containers one at a time"
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1dtkwcs/qbittorrent_prevents_disk_1_from_spinning_down/",
+    "date": "2024-07-02",
+    "quote": "Well if there are files on that disk that Qbittorrent is trying to seed, of course it's going to spin up that drive.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Mover Tuning",
+    "how": "keep the seeding set on the pool"
+   },
+   {
+    "tool": "Unspin",
+    "how": "shows which program, container, VM or SMB client woke each disk (Apps)"
+   }
+  ],
+  "discriminating_test": "stop it for a day (or install Unspin) and compare the spin-up count",
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "d.wakers",
+   "item.by",
+   "unraid.spindown_delay_default"
+  ]
+ },
+ {
+  "id": "candidate-plex",
+  "catalog": [
+   "A5"
+  ],
+  "layer": "wakers",
+  "question": "Is Plex scanning/analysing on the array?",
+  "condition": {
+   "all": [
+    {
+     "fact": "containers",
+     "op": "contains_re",
+     "value": "plex"
+    },
+    {
+     "count": {
+      "in": "d.wakers",
+      "where": {
+       "fact": "item.by",
+       "op": "known"
+      }
+     },
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "any": [
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "gt",
+       "value": 0
+      },
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "missing"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "Plex is running: its scheduled tasks read media on the array",
+  "evidence": [
+   "containers running: {containers}",
+   "no wake record names a reader yet (Unspin not installed, or nothing logged)"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "a likely waker of array disks, by what it does; not traced"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Plex's maintenance (media analysis, thumbnails) reads array files at its scheduled hour.",
+   "example": "disks spun up at the Plex maintenance window; moving the window moved the spin-up"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/154425-spinning-down-disks-with-plex/",
+    "date": "2024-02-19",
+    "quote": "Plex, due to Scheduled Tasks, seems to be waking up the disks at night regardless",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Plex settings",
+    "how": "Scheduled Tasks window and thumbnail options"
+   },
+   {
+    "tool": "Unspin",
+    "how": "shows which program, container, VM or SMB client woke each disk (Apps)"
+   }
+  ],
+  "discriminating_test": "stop it for a day (or install Unspin) and compare the spin-up count",
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "d.wakers",
+   "item.by",
+   "unraid.spindown_delay_default"
+  ]
+ },
+ {
+  "id": "candidate-arr",
+  "catalog": [
+   "A6"
+  ],
+  "layer": "wakers",
+  "question": "Is an *arr app refreshing files?",
+  "condition": {
+   "all": [
+    {
+     "fact": "containers",
+     "op": "contains_re",
+     "value": "sonarr|radarr|lidarr|bazarr|readarr|huntarr"
+    },
+    {
+     "count": {
+      "in": "d.wakers",
+      "where": {
+       "fact": "item.by",
+       "op": "known"
+      }
+     },
+     "op": "eq",
+     "value": 0
+    },
+    {
+     "any": [
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "gt",
+       "value": 0
+      },
+      {
+       "fact": "unraid.spindown_delay_default",
+       "op": "missing"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "*arr apps are running: their refresh tasks read media files",
+  "evidence": [
+   "containers running: {containers}",
+   "no wake record names a reader yet (Unspin not installed, or nothing logged)"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "a likely waker of array disks, by what it does; not traced"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Sonarr/Radarr refresh and Bazarr's subtitle search read the media files on a schedule.",
+   "example": "Bazarr weekly instead of hourly: disks idle about 70 % of the time"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/150449-radarrsonarr-spinning-up-drives/",
+    "date": "2024-02-23",
+    "quote": "there is a list of scheduled tasks, there is one that refreshes files on daily basis, this is the one that triggers reads on the files",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the app's Tasks settings",
+    "how": "lengthen the refresh / search interval"
+   },
+   {
+    "tool": "Unspin",
+    "how": "shows which program, container, VM or SMB client woke each disk (Apps)"
+   }
+  ],
+  "discriminating_test": "stop it for a day (or install Unspin) and compare the spin-up count",
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "d.wakers",
+   "item.by",
+   "unraid.spindown_delay_default"
+  ]
+ }
+]

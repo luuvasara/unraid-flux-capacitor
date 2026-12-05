@@ -1,0 +1,24 @@
+{
+  "case": {
+    "id": "D-02",
+    "url": "https://www.reddit.com/r/unRAID/comments/z9fgbq/disks_not_spinning_down/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "A8",
+      "S2"
+    ],
+    "expected_note": "Open Files exposed a container DB file left on disk1 (and, for a second user, syslog mirrored to an array share); moving them let disks sleep.",
+    "facts_from": "OP: 'manually spin down, it starts back up within 10 seconds'; 'Used Open Files plugin ... found the file related to Disk 1, moved that file to cache'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "wakers": [
+      {
+        "disk": "disk1",
+        "by": "docker container database file",
+        "kind": "container"
+      }
+    ]
+  }
+}

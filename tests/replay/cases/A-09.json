@@ -1,0 +1,36 @@
+{
+  "case": {
+    "id": "A-09",
+    "url": "https://forums.truenas.com/t/truenas-idle-power-savings-zen-3-ryzen-cpus-ecc-ram-and-kill-a-watt-an-adventure-begins/11848",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "P3"
+    ],
+    "expected_note": "Incremental wall-meter removal on TrueNAS: PSU swap ~15 W, 12 HDD ~15 W, 9400-16i ~10 W, ECO 45 W ~15 W. Only the HBA is an OS-visible cause (PSU and ECO mode are not readable).",
+    "facts_from": "OP Kill-A-Watt steps: 'Idle Power 105w-110w' ... '9400-16i uses around 10w constantly'; MSI B550 Pro-VDH, Ryzen 5 5600X, LSI 9400-16i, 12x4TB WD Red."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "MSI B550 Pro-VDH"
+    },
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD Ryzen 5 5600X 6-Core Processor"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "LSI 9400-16i",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107"
+        }
+      ]
+    },
+    "wall": {
+      "watts": 105,
+      "source": "posted Kill-A-Watt '105w-110w', original PSU"
+    }
+  }
+}

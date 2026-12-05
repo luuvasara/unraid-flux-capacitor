@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-20",
+    "url": "https://forum.openmediavault.org/index.php?thread/40468-hdd-spin-down-stopped-working/",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Only the first post was retrievable (prose); outcome not read."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "B-11",
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Blog table across several configurations (no single system state); 224 comments only partly read."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "case": {
+    "id": "B-09",
+    "url": "https://forums.unraid.net/topic/148173-asm1166-brakes-aspm/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "OP's fix was a non-Unraid kernel (6.5.11) -> C6/C7; firmware advice untested on OP's box. The ASM1166 shows L1 Enabled, so the engine should not confidently blame it.",
+    "facts_from": "OP lspci: '07:00.0 SATA controller: ASMedia ASM1166 ... LnkCap: Port #0, Speed 8GT/s, Width x2, ASPM L0s L1 ... LnkCtl: ASPM L1 Enabled'; 'Package only reaches C3'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "ASMedia ASM1166 Serial ATA Controller",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "1b21:1166",
+          "bdf": "07:00.0",
+          "aspm_cap": "L0s L1",
+          "aspm_ctl": "L1 Enabled",
+          "speed_cap": "8GT/s",
+          "width_cap": 2
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

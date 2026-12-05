@@ -1,0 +1,37 @@
+name	value	unit	range	source	date
+hdd_ironwolfpro24_idle_a_w	6.64	W	6.64 (avg idle = Idle_A)	Seagate IronWolf Pro SATA Product Manual 207967700 Rev B, Table 6 https://www.seagate.com/content/dam/seagate/assets/products/nas-drives/ironwolf-pro-hard-drive/files/Seagate_IronWolf_Pro_SATA_Product_Manual_32-30-28-24TB_207967700B.pdf	2025-05 (doc); read 2026-12-04
+hdd_ironwolfpro24_idle_b_w	4.08	W	-	same manual, Table 6 (Idle_B = heads unloaded, full rpm)	2025-05; read 2026-12-04
+hdd_ironwolfpro24_idle_c_w	3.10	W	-	same manual, Table 6 (Idle_C = heads unloaded, reduced rpm)	2025-05; read 2026-12-04
+hdd_ironwolfpro24_standby_w	1.20	W	-	same manual, Table 6 (Standby_Z)	2025-05; read 2026-12-04
+hdd_ironwolfpro24_standby_to_ready_s	30	s	30 typ / 60 max (+5-20 s at temperature extremes)	same manual, Table 5	2025-05; read 2026-12-04
+hdd_ironwolfpro24_start_12v_peak_a	2.01	A	2.01 DC peak / 2.36 AC peak	same manual, Table 6 Maximum Start Current	2025-05; read 2026-12-04
+hdd_ironwolfpro24_start_5v_peak_a	0.853	A	0.853 DC / 0.92 AC	same manual, Table 6	2025-05; read 2026-12-04
+hdd_wdredplus4_idle_w	3.1	W	2.4-6.1 across WD Red Plus 2-12TB	WD Red Plus product brief (WD40EFPX column) https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-red-plus-hdd/product-brief-western-digital-wd-red-plus-hdd.pdf	2025-03 (doc); read 2026-12-04
+hdd_wdredplus4_standby_w	0.3	W	0.3-0.6 across the family	same brief ("Standby and Sleep")	2025-03; read 2026-12-04
+hdd_hc570_idle_a_w	5.7	W	5.7 SATA / 6.0 SAS	WD white paper "Storage Power Efficiency Improvement With HDD Idle Modes", Table 1 https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/collateral/white-paper/white-paper-storage-power-efficiency-improvement-with-hdd-idle-modes.pdf	2023-10; read 2026-12-04
+hdd_hc570_standby_z_w	1.3	W	1.3 SATA / 1.6 SAS	same white paper, Table 1	2023-10; read 2026-12-04
+hdd_hc570_standby_exit_s	15	s	Idle_B 1.5 s, Idle_C 4 s, Standby_Z 15 s (typical)	same white paper, Table 1	2023-10; read 2026-12-04
+hdd_lu_rating_nas	600000	cycles	600k (NAS/enterprise)	WD Red Plus brief; IronWolf Pro manual; Toshiba white paper table	2015-2025; read 2026-12-04
+hdd_lu_rating_desktop	300000	cycles	300k (desktop class)	Toshiba white paper "Reliability of Enterprise Hard Disk Drives" table 3.1 https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/technology-center/whitepaper-reliability-of-ehdd-e-201509.pdf	2015-09; read 2026-12-04
+hdd_ss_rating_typical	50000	cycles	10k-50k; often N/A on 24/7 drives	WD idle-modes white paper ("typically rated for 600,000 load/unload cycles during their life, and 50,000 start/stop cycles"); Toshiba white paper ("usually in the region of around 50,000 cycles", for non-24/7 drives)	2023-10 / 2015-09; read 2026-12-04
+hdd_spinup_extra_j_measured_2008	37	J	single drive	Hylick, Sohan, Rice, Jones, "An Analysis of Hard Drive Energy Consumption" (MASCOTS 2008) https://www.cl.cam.ac.uk/~acr31/pubs/hylick-harddrive2.pdf ("takes about 2.5 seconds and consumes approximately 37 Joules")	2008; read 2026-12-04
+hdd_spinup_extra_j_default	300	J	37-640	INFERENCE: midpoint between the 2008 measurement and the datasheet upper bound below; replace with a measured value (wall meter, 1 s sampling) when available	2026-12-04
+hdd_spinup_extra_j_upper	640	J	-	INFERENCE upper bound: (12 V x 2.01 A + 5 V x 0.853 A - 6.64 W idle) x 30 s standby-to-ready, i.e. assumes peak current for the whole spin-up (real profiles decay; Seagate Figure 1)	2026-12-04
+psu_rm750_eff_19_5w	0.80103	ratio	-	Tom's Hardware Corsair RM750 review, 20-80W load tests (115 V) https://www.tomshardware.com/reviews/corsair-rm750-power-supply,6172-2.html	review ~2019; read 2026-12-04
+psu_rm750_eff_40w	0.85039	ratio	-	same table	read 2026-12-04
+psu_rm750_eff_59w	0.86615	ratio	-	same table	read 2026-12-04
+psu_rm750_eff_80w	0.86791	ratio	-	same table	read 2026-12-04
+psu_rm750x_eff_20w_claimed	0.67	ratio	single source	LTT forum post citing Cybenetics report (report URL now 404, unverified) https://linustechtips.com/topic/1490765-psu-thats-efficent-at-low-current/	2023-02; read 2026-12-04
+hba_lsi9300_8i_nominal_w	13.0	W	10.2 (9300-4i) - 14.5 (9300-8e)	Broadcom/Avago SAS 9300 product brief "PCI Power (Nominal)" https://docs.broadcom.com/doc/12352000	2015-09; read 2026-12-04
+price_eur_kwh_eu_2025s2	0.2896	EUR/kWh	0.108 (HU) - 0.404 (IE)	Eurostat news 2026-05-05 (EU household average 2nd half 2025, nrg_pc_204) https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20260505-1	2026-05-05; read 2026-12-04
+nvme_default_ps_max_latency_us	100000	us	0 disables APST	Linux drivers/nvme/host/core.c (master) https://raw.githubusercontent.com/torvalds/linux/master/drivers/nvme/host/core.c	read 2026-12-04
+pkg_pc2_vs_pc8_delta_w	13	W	12-14 (one author's builds); 8-15 incl. card (P350 Tiny)	M. Gadient author reply https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/ ; r/homelab 1i4boif comment	2024-04-28 / 2025-09-24; read 2026-12-04
+pkg_pc3_vs_pc8_delta_w	8	W	7-9 (one machine); 0 (counter-example i5-12400, r/homelab 1kqx1az)	commenter Dan on mattgadient.com (URL above); https://www.reddit.com/r/homelab/comments/1kqx1az/low_idle_power_home_lab_server_help/	2023-11-02 / 2025-05-20; read 2026-12-04
+pkg_pc6_vs_pc8_delta_w	0.6	W	single source	https://www.reddit.com/r/homelab/comments/1iyy4fh/the_curse_of_intel_12th_gen_cstates/	2025-02-26; read 2026-12-04
+pkg_pc8_vs_pc10_delta_w	0	W	no same-machine saving found; counter-example +2.5 W at PC10 (NIC draw)	mattgadient.com comment (BCM95709 NIC test)	after 2024-09; read 2026-12-04
+aspm_x710_swap_delta_w	4	W	single machine (Lenovo m920q, PC3 -> mostly PC7)	https://www.reddit.com/r/homelab/comments/1i4boif/enabling_aspm_on_intel_x710_saving_4_watts_on_idle/	2025-01-18; read 2026-12-04
+afr_backblaze_2025	1.36	%/year	lifetime 1.30	Backblaze 2025 Drive Stats press release https://ir.backblaze.com/news/news-details/2026/Backblaze-Publishes-2025-Drive-Stats-Report-13-Years-of-Data-Show-a-Growing-Healthier-Drive-Fleet/default.aspx (24/7 fleet; no spin-down data)	2026-02-12; read 2026-12-04
+afr_ironwolfpro24_spec	0.35	%/year	MTBF 2.5M h, 8760 POH/yr	Seagate IronWolf Pro manual 207967700 Rev B section 2.9.1	2025-05; read 2026-12-04
+google2007_powercycle_afr_increase	2	% absolute	drives >=3 years only; confounded (authors: "due more to our population mix")	Pinheiro, Weber, Barroso, "Failure Trends in a Large Disk Drive Population", FAST 2007 https://static.googleusercontent.com/media/research.google.com/en//archive/disk_failures.pdf	2007-02; read 2026-12-04
+hdd_hc570_idle_b_exit_s	1.5	s	Idle_C 4 s	WD idle-modes white paper Table 1	2023-10; read 2026-12-04
+hdd_ss_budget_gap_50k_5y_min	52.56	min	= 1440/(50000/(5*365))	INFERENCE (arithmetic on hdd_ss_rating_typical)	2026-12-04

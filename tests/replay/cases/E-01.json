@@ -1,0 +1,33 @@
+{
+  "case": {
+    "id": "E-01",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/14/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "X2",
+      "P5"
+    ],
+    "expected_note": "Lexar NM620 held the package at C2 on two platforms; Samsung 970 EVO Plus -> C6 (T20) / C8 (M900, 7 -> 4.6 W).",
+    "facts_from": "OP text: with Lexar NM620 'the XEON can't get below C2 anymore'; Dell T20 Xeon, passive PCIe M.2 adapter."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Dell PowerEdge T20"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Lexar NM620 2TB (passive PCIe M.2 adapter)",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    }
+  }
+}

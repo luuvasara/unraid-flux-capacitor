@@ -1,0 +1,1543 @@
+[
+ {
+  "id": "hba-no-l1",
+  "catalog": [
+   "P3",
+   "C1"
+  ],
+  "layer": "pcie",
+  "question": "Is my LSI HBA costing 10-27 W?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "hba"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off"
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: storage controller without ASPM L1",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC2",
+   "text": "a SAS/RAID controller that never enters L1 holds the package at PC2 or shallower; it also draws 8-13 W itself",
+   "device_draw_w": [
+    8,
+    13
+   ],
+   "swap": {
+    "cost_eur": 40,
+    "saving_w": [
+     5,
+     8
+    ],
+    "by": "an ASM1166-class SATA card (about 40 EUR, 1-1.5 W) on a chipset slot"
+   }
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "LSI/Broadcom SAS2008/2308/3008-class HBAs report no L1 (LnkCap 'not supported' or L0s only). This is hardware: do not try to 'enable' it, forcing ASPM on HBAs has disabled array disks. Some platforms still reach deep states with one (counter-examples): the measured package state decides.",
+   "example": "LSI card removed: C2/40 W -> C7/13 W; HBA -> ASM1166: about 111 W -> 95 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/138036-lsi-sas-hba-card-is-preventing-reaching-a-lower-c-state/",
+    "date": "2023-04-17",
+    "quote": "The CPU has only being reaching C2 and is idle at 40w. If I remove the LSI card, it reaches C7 and idles at 13w.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1959osw/lsi_hba_high_power_draw_any_way_to_reduce_it/",
+    "date": "2024-01-13",
+    "quote": "The issue is not just the card drawing power, rather, it prevents your system from entering lower power states. So you have 10-15W from the card and another 5-19w from your system.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://unraid.net/blog/energy-efficient-server",
+    "date": "2022-10-25",
+    "quote": "Don't use RAID/HBA cards. Instead, search for a board with as many SATA ports as needed",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/13mkdql/hba_card_and_low_power_c_states/",
+    "date": "2023-07-06",
+    "quote": "CPU is hitting the deepest PC and C states available (PC6 and C6) [with a SAS2008-class HBA: a counter-example]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   },
+   {
+    "tool": "hardware",
+    "how": "onboard SATA or an ASM1166 card on a chipset slot instead of the HBA"
+   }
+  ],
+  "risk": "data_path",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "hba-unknown-aspm",
+  "catalog": [
+   "P3",
+   "C1"
+  ],
+  "layer": "pcie",
+  "question": "Is my LSI HBA costing 10-27 W?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "hba"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "unknown"
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: SAS/RAID controller (link state not read)",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC2",
+   "text": "SAS HBAs of this class usually report no L1 and hold the package at PC2",
+   "device_draw_w": [
+    8,
+    13
+   ]
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "The link state was not available, but posted lspci output for LSI SAS2008/2308/3008 cards shows no L1 in nearly every case. Confirm with the LnkCap line.",
+   "example": "LSI card removed: C2/40 W -> C7/13 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/138036-lsi-sas-hba-card-is-preventing-reaching-a-lower-c-state/",
+    "date": "2023-04-17",
+    "quote": "The CPU has only being reaching C2 and is idle at 40w. If I remove the LSI card, it reaches C7 and idles at 13w.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1959osw/lsi_hba_high_power_draw_any_way_to_reduce_it/",
+    "date": "2024-01-13",
+    "quote": "The issue is not just the card drawing power, rather, it prevents your system from entering lower power states. So you have 10-15W from the card and another 5-19w from your system.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/13mkdql/hba_card_and_low_power_c_states/",
+    "date": "2023-07-06",
+    "quote": "CPU is hitting the deepest PC and C states available (PC6 and C6) [with a SAS2008-class HBA: a counter-example]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "data_path",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "realtek-l1-off",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Is my Realtek NIC blocking C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_realtek"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off",
+      "no_l1_hw"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: Realtek NIC with ASPM off",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the NIC's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "The in-kernel r8169 driver disables L1 on most Realtek chips on purpose (stability), and the out-of-tree r8125 builds often ship with aspm=0. Capable hardware (LnkCap L1) with LnkCtl Disabled is a driver or BIOS policy, so it can be changed; risk: some users lost throughput (up to 5x) after forcing it.",
+   "example": "RTL8125B PCIe card removed: about 35 W -> 25 W, C2 -> C6; `options r8125 aspm=1`: C3 -> C6."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "date": "2024-12-13",
+    "quote": "It is possible to force enable aspm for the device by using \" echo 1 | sudo tee /sys/bus/pci/drivers/r8169/0000:02:00.0/link/l1_aspm \"",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/182122-road-to-low-idle-consumption-build-asrock-z690-extreme-13th-gen-intel/",
+    "date": "2024-12-11",
+    "quote": "use Intel 1gb Lan - realtek has some issues and Consumption did not fall below 18w",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/torvalds/linux/master/drivers/net/ethernet/realtek/r8169_main.c",
+    "date": "read 2026-12-04",
+    "quote": "Disable ASPM L1 as that cause random device stop working problems as well as full system hangs for some PCIe devices users.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/36/",
+    "date": "2024-09",
+    "quote": "RTL8125B PCIe card removed: about 35 W -> about 25 W, package C2 -> C6 (pOpYRaid; powertop thread before/after table)",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/48/",
+    "date": "2026-08-15",
+    "quote": "options r8125 aspm=1 took a Raptor Lake B760 from C3 to C6 (bobbiverse)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Realtek driver plugin (Apps)",
+    "how": "r8125/r8168 with `options r8125 aspm=1` in /boot/config/modprobe.d/r8125.conf"
+   },
+   {
+    "tool": "ASPM Helper",
+    "how": "per-link ASPM with a test and revert (Apps)"
+   },
+   {
+    "tool": "BIOS",
+    "how": "Native ASPM on"
+   },
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "boot_param_or_go",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "realtek-behind-fadt",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Is my Realtek NIC blocking C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_realtek"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off",
+      "no_l1_hw"
+     ]
+    },
+    {
+     "fact": "d.firmware_owns_aspm",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: Realtek NIC with ASPM off (also needs the BIOS change above)",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the NIC's link stays in L0"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Behind a firmware that keeps ASPM, the driver cannot enable it either; once the BIOS hands ASPM to the OS, the r8125 driver still needs aspm=1.",
+   "example": "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control'."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "date": "2024-12-13",
+    "quote": "It is possible to force enable aspm for the device by using \" echo 1 | sudo tee /sys/bus/pci/drivers/r8169/0000:02:00.0/link/l1_aspm \"",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://raw.githubusercontent.com/torvalds/linux/master/drivers/net/ethernet/realtek/r8169_main.c",
+    "date": "read 2026-12-04",
+    "quote": "Disable ASPM L1 as that cause random device stop working problems as well as full system hangs for some PCIe devices users.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/48/",
+    "date": "2026-08-15",
+    "quote": "options r8125 aspm=1 took a Raptor Lake B760 from C3 to C6 (bobbiverse)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Realtek driver plugin (Apps)",
+    "how": "`options r8125 aspm=1` after the BIOS change"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "boot_param_or_go",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "realtek-unknown",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Is my Realtek NIC blocking C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_realtek"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "unknown"
+     ]
+    },
+    {
+     "fact": "d.pkg.shallow",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: Realtek NIC (link state not read)",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "Realtek NICs are the most reported package blocker on Unraid"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "About 60 posts in the powertop thread name a Realtek NIC; most show ASPM off or ineffective. Read its LnkCtl line to confirm.",
+   "example": "Realtek NIC disabled: 30 W -> 18 W C8."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/36/",
+    "date": "2024-09",
+    "quote": "RTL8125B PCIe card removed: about 35 W -> about 25 W, package C2 -> C6 (pOpYRaid; powertop thread before/after table)",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/182122-road-to-low-idle-consumption-build-asrock-z690-extreme-13th-gen-intel/",
+    "date": "2024-12-11",
+    "quote": "use Intel 1gb Lan - realtek has some issues and Consumption did not fall below 18w",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Realtek driver plugin (Apps)",
+    "how": "aspm=1"
+   },
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "boot_param_or_go",
+  "inputs": [
+   "d.pkg.shallow",
+   "item.d.aspm_state",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "realtek-enabled-shallow",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Which device keeps my package out of deep C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_realtek"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_on"
+     ]
+    },
+    {
+     "fact": "d.pkg.shallow",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: Realtek NIC reports ASPM enabled, package still shallow",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC6",
+   "text": "lspci 'ASPM Enabled' on a Realtek NIC does not prove it lets the package go deep"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "Several users had LnkCtl 'L1 Enabled' on the Realtek NIC and still stayed at C3/C6 until the NIC was disabled or the vendor driver changed.",
+   "example": "enabled yet C3/C6 (powertop thread p28, p36)."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/28/",
+    "date": "2024-02",
+    "quote": "lspci reported ASPM Enabled on the Realtek NIC, yet the package stayed at C3/C6 (MPC561 p28, pOpYRaid p36; powertop-thread summary, advice item 4)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "disable the NIC for one test boot (if another NIC exists) and compare"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "named": false,
+  "inputs": [
+   "d.pkg.shallow",
+   "item.d.aspm_state",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "igc-link-up",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Is my NIC blocking C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_igc"
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: Intel I225/I226 (igc)",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC6",
+   "text": "with the cable plugged in, I225/I226 NICs hold the package at C3-C6 on many boards"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Several threads show C3 with link up and C10 with the cable pulled, on every OS. No fix is known; runtime PM on igc also hung systems before kernel 6.11.",
+   "example": "cable plugged 12 W C3 vs unplugged 5 W C10; I226-V card vs onboard I219: +4-6 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/42/",
+    "date": "2025",
+    "quote": "Intel NIC cable plugged 12 W C3 vs unplugged 5 W C10 (white-orb, ASUS B760-I)",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/43/",
+    "date": "2025",
+    "quote": "powertop auto-tune on igc (I225/I226): runtime PM hang / link down; kernel >= 6.11 fixes the hang; mgutt 2026-08-30 still skips igc NICs",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   },
+   {
+    "tool": "none",
+    "how": "unresolved upstream; an onboard I219 or a different NIC"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "sata-card-no-l1",
+  "catalog": [
+   "P4",
+   "P1"
+  ],
+  "layer": "pcie",
+  "question": "Is my SATA card the limiter / safe for LPM?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "sata_card"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off"
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: add-on SATA controller without ASPM",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the controller's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "ASM1061/1062 and JMB58x report 'ASPM not supported' or come up Disabled; ASM1166 needs firmware 211108 or later. Moving disks to the onboard ports and disabling the card in the BIOS removes it.",
+   "example": "third-party SATA disabled -> 'hit C6 for the first time'; JMB582 -> ASM1166: 55 W -> 45-47 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "date": "2024-07-15",
+    "quote": "In Powertop, I immediately saw my machine hit C6 for the first time.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Many SATA controllers (JMB xxx or ASM xxxx) do not support link power management and _your disks loose connection_ after reaching spindown!",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-05-14",
+    "quote": "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8) [article body]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "disable the third-party SATA controller once its disks moved"
+   },
+   {
+    "tool": "vendor firmware",
+    "how": "ASM1166 firmware update"
+   },
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "data_path",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "sata-card-jmb-unknown",
+  "catalog": [
+   "P4"
+  ],
+  "layer": "pcie",
+  "question": "Which device keeps my package out of deep C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "sata_card"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "unknown"
+     ]
+    },
+    {
+     "fact": "item.d.vendor",
+     "op": "in",
+     "value": [
+      "197b",
+      "1b21"
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: add-on SATA controller (link state not read)",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "JMicron and older ASMedia controllers hold the package at C3 in nearly every report"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Read its LnkCap/LnkCtl to confirm; ASM1166 with current firmware is the exception.",
+   "example": "JMB585 card: package C3; ASM1166: C8 (same board)."
+  },
+  "sources": [
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-05-14",
+    "quote": "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8) [article body]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Many SATA controllers (JMB xxx or ASM xxxx) do not support link power management and _your disks loose connection_ after reaching spindown!",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "data_path",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.kind",
+   "item.d.vendor"
+  ]
+ },
+ {
+  "id": "cpu-lanes-no-l1",
+  "catalog": [
+   "C3",
+   "X3"
+  ],
+  "layer": "pcie",
+  "question": "Is a card/NVMe in a CPU-attached slot capping me?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nvme",
+      "gpu",
+      "gpu_nvidia",
+      "sata_card",
+      "hba",
+      "nic",
+      "nic_10g",
+      "nic_realtek",
+      "nic_igc",
+      "other",
+      "multimedia"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off",
+      "unknown"
+     ]
+    },
+    {
+     "fact": "item.d.cpu_lanes",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: on CPU PCIe lanes",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC2",
+   "text": "a device on the CPU's own PCIe lanes that is not in L1 holds the package at PC2-PC3 on Intel 12th-14th gen desktops"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "The CPU root ports (x16 slot, first M.2) gate the package more strictly than chipset ports; Multi-VC on those ports caps at PC2. Moving the device to a chipset slot is the fix users confirmed.",
+   "example": "CPU-lane NVMe added: 17 W -> 25-29 W C2; NVMe moved to a chipset M.2 slot: C10."
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/homelab/comments/1998oh8/how_to_get_higher_pkg_cstates_on_asrock/",
+    "date": "2024-02-14",
+    "quote": "I had to move my NVMe from a CPU connected slot to a chipset connected slot and I'm in.. C10!",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2025-01-03",
+    "quote": "the package C-state reached at idle depends on which PCIe slot is used for the discrete GPU ... CPU lanes I cannot go beyond package C2 state",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/47/",
+    "date": "2026",
+    "quote": "CPU-lane NVMe added: 17 W -> 25-29 W, package C2 (W0nderW0lf)",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forum-en.msi.com/index.php?threads/using-x16-pcie-slot-preventing-lower-package-c-states.398010/",
+    "date": "2024-06-11",
+    "quote": "Setting Multi-VC to Disabled could help reaching C10, meanwhile, by being enabled, the system can only reach C2.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "move the card or M.2 drive to a chipset-attached slot (see the board manual's block diagram)"
+   },
+   {
+    "tool": "BIOS",
+    "how": "Multi-VC off, where offered"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "cpu-lanes-shallow",
+  "catalog": [
+   "C3",
+   "X3"
+  ],
+  "layer": "pcie",
+  "question": "Which device keeps my package out of deep C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nvme",
+      "gpu",
+      "gpu_nvidia",
+      "sata_card",
+      "hba",
+      "nic",
+      "nic_10g",
+      "other"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_on"
+     ]
+    },
+    {
+     "fact": "item.d.cpu_lanes",
+     "op": "truthy"
+    },
+    {
+     "fact": "d.pkg.shallow",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: on CPU PCIe lanes while the package stays shallow",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "even with L1 on, CPU-attached devices hold the package at C3-C6 on some boards"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Reports show CPU-slot devices with ASPM enabled still capping the package (Multi-VC, L1 substates off on CPU ports). Not universal: other boards reach C10 with a CPU-slot SSD.",
+   "example": "ASM1166 in the CPU x16 slot: C3; same card in a chipset slot: C6."
+  },
+  "sources": [
+   {
+    "url": "https://forum-en.msi.com/index.php?threads/using-x16-pcie-slot-preventing-lower-package-c-states.398010/",
+    "date": "2024-06-11",
+    "quote": "Setting Multi-VC to Disabled could help reaching C10, meanwhile, by being enabled, the system can only reach C2.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/homelab/comments/1998oh8/how_to_get_higher_pkg_cstates_on_asrock/",
+    "date": "2024-02-14",
+    "quote": "I had to move my NVMe from a CPU connected slot to a chipset connected slot and I'm in.. C10!",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "move to a chipset slot for one test"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "hardware_swap",
+  "inputs": [
+   "d.pkg.shallow",
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "nvme-no-l1",
+  "catalog": [
+   "P5",
+   "X2"
+  ],
+  "layer": "pcie",
+  "question": "Is my NVMe blocking deep states (ASPM/APST)?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nvme"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "fact": "item.d.cpu_lanes",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: NVMe drive with ASPM off",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the drive's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "Some NVMe controllers lack working ASPM; the model decides. Swapping the drive is the confirmed fix in the threads.",
+   "example": "Lexar/no-name NVMe -> Samsung 970 Evo Plus: C2 -> C10; KC3000 -> 990 Pro: 5-7 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/12/",
+    "date": "2023-04-10",
+    "quote": "Samsung DC PM883 7.68TB ... raised power consumption by 6W, because it does not support DIPM",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "hardware_swap",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "nic10g-no-l1",
+  "catalog": [
+   "P6"
+  ],
+  "layer": "pcie",
+  "question": "Does my 10G NIC/link cap C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_10g"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off",
+      "unknown"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "fact": "item.d.cpu_lanes",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: 10G NIC",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "10G NICs without working ASPM hold the package at C3, and draw 5-10 W themselves",
+   "device_draw_w": [
+    5,
+    10
+   ]
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Aquantia and older Intel 10G cards report no L1 or need firmware; an active 10G link 'never allows sleep states' (mgutt).",
+   "example": "X710 with ASPM: -4 W; Aquantia: C3 only."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "an active connection to a 10G switch never allows sleep states",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "hardware_swap",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "other-no-l1",
+  "catalog": [
+   "P1",
+   "C1"
+  ],
+  "layer": "pcie",
+  "question": "Which link has ASPM off, and can it be turned on?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic",
+      "usb_ctrl",
+      "wifi",
+      "other",
+      "gpu",
+      "multimedia",
+      "bmc"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "fact": "item.d.cpu_lanes",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: link without ASPM L1",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "this link stays in L0 and holds the package at PC3"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Every PCIe endpoint must allow L1 for the chipset to sleep. LnkCap without L1 is the hardware; LnkCap with L1 but LnkCtl Disabled is a driver or BIOS policy and can change.",
+   "example": "ASM1061 'ASPM not supported' disabled in BIOS: first time C6."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "date": "2024-07-15",
+    "quote": "In Powertop, I immediately saw my machine hit C6 for the first time.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-09-11",
+    "quote": "the chipset itself will only go into deep sleep states when all attached devices support ASPM and SATA Link Power Management is active.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "ASPM Helper",
+    "how": "per-link ASPM with a test and revert (Apps)"
+   },
+   {
+    "tool": "BIOS",
+    "how": "ASPM for this slot / Native ASPM"
+   },
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "multimedia-card",
+  "catalog": [
+   "P8"
+  ],
+  "layer": "pcie",
+  "question": "Does my tuner/capture card never idle?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "multimedia"
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: TV tuner / capture card",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "tuner and capture cards rarely idle; about 5-10 W plus a package cap",
+   "device_draw_w": [
+    5,
+    10
+   ]
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Old PCIe 1.1 tuners 'still take ~5W' even with ASPM forced.",
+   "example": "TBS DVB card: about 10 W while recording."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "date": "2024-07-15",
+    "quote": "In Powertop, I immediately saw my machine hit C6 for the first time.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "none",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "bmc-present",
+  "catalog": [
+   "X5"
+  ],
+  "layer": "pcie",
+  "question": "How much does my BMC/IPMI cost?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "bmc"
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: BMC / IPMI",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC10",
+   "text": "a BMC draws 4-8 W whatever the host does",
+   "device_draw_w": [
+    4,
+    8
+   ]
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "The BMC runs its own processor all the time.",
+   "example": "'IPMI (BMC) which draw around 4-5W'; 'it takes another 7 to 8 Watts'."
+  },
+  "sources": [
+   {
+    "url": "https://forum.level1techs.com/t/asrock-rack-w680d4id-2t-g5-x550-c-states-aspm-problem/221103",
+    "date": "2025-06-16",
+    "quote": "IPMI (BMC) which draw around 4-5W",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "none",
+    "how": "inherent to the board"
+   }
+  ],
+  "risk": "none",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.d.kind"
+  ]
+ },
+ {
+  "id": "vfio-gpu",
+  "catalog": [
+   "G2",
+   "G1"
+  ],
+  "layer": "gpu",
+  "question": "Does a GPU bound to VFIO cost idle power?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "gpu",
+      "gpu_nvidia"
+     ]
+    },
+    {
+     "fact": "item.driver",
+     "op": "eq",
+     "value": "vfio-pci"
+    }
+   ]
+  },
+  "title": "{item.d.label} is bound to vfio-pci (no driver manages its power)",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "driver: {item.driver}; runtime PM: {item.runtime_control}/{item.runtime_status}"
+  ],
+  "effect": {
+   "kind": "device_draw",
+   "watts": [
+    20,
+    60
+   ],
+   "text": "with no driver loaded the card never drops to its idle power state"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "vfio-pci holds the card for a VM; while no VM runs, nothing puts it into a low-power state.",
+   "example": "RX 6800 VFIO-bound: about 100 W; with amdgpu loaded: about 40 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/29/",
+    "date": "2024-02",
+    "quote": "VFIO-bound RX 6800: about 100 W; with its own driver loaded about 40 W (planetwilson)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "VM Manager / Tools > System Devices",
+    "how": "unbind when unused, or keep a VM using it running"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.d.kind",
+   "item.driver"
+  ]
+ },
+ {
+  "id": "nvidia-p0",
+  "catalog": [
+   "G1"
+  ],
+  "layer": "gpu",
+  "question": "Is my NVIDIA GPU stuck in P0?",
+  "condition": {
+   "any": [
+    {
+     "fact": "gpu.nvidia_pstate",
+     "op": "eq",
+     "value": "P0"
+    },
+    {
+     "all": [
+      {
+       "fact": "gpu.nvidia_driver_loaded",
+       "op": "truthy"
+      },
+      {
+       "fact": "gpu.nvidia_persistenced_running",
+       "op": "falsy"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "NVIDIA GPU may idle in P0 (nvidia-persistenced not running)",
+  "evidence": [
+   "nvidia driver loaded: {gpu.nvidia_driver_loaded}; nvidia-persistenced running: {gpu.nvidia_persistenced_running}; posted state: {gpu.nvidia_pstate}"
+  ],
+  "effect": {
+   "kind": "device_draw",
+   "watts": [
+    8,
+    24
+   ],
+   "text": "a headless card left in P0 draws 12-24 W more than in P8"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Without a persistent client the driver re-initialises the card and leaves it in P0 between uses.",
+   "example": "P2000: 'P0 to P8 and 20W --> 8W' after nvidia-persistenced."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/109548-solved-nvidia-p2000-power-state-idle/",
+    "date": "2021-06-04",
+    "quote": "changes the power state from P0 to P8 and 20W --> 8W",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "User Scripts / go file",
+    "how": "run `nvidia-persistenced` at array start (ich777's advice)"
+   }
+  ],
+  "risk": "none",
+  "effort": "boot_param_or_go",
+  "inputs": [
+   "gpu.nvidia_driver_loaded",
+   "gpu.nvidia_persistenced_running",
+   "gpu.nvidia_pstate"
+  ]
+ },
+ {
+  "id": "forced-aspm-risk",
+  "catalog": [
+   "P7"
+  ],
+  "layer": "risk",
+  "question": "Did forcing ASPM break my HBA/NIC?",
+  "condition": {
+   "any": [
+    {
+     "all": [
+      {
+       "fact": "syslog_counts.aer",
+       "op": "gt",
+       "value": 0
+      },
+      {
+       "count": {
+        "in": "d.endpoints",
+        "where": {
+         "all": [
+          {
+           "fact": "item.d.kind",
+           "op": "in",
+           "value": [
+            "hba",
+            "sata_card"
+           ]
+          },
+          {
+           "fact": "item.d.aspm_state",
+           "op": "eq",
+           "value": "l1_on"
+          }
+         ]
+        }
+       },
+       "op": "ge",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "all": [
+      {
+       "fact": "syslog_counts.hard_resetting_link",
+       "op": "gt",
+       "value": 0
+      },
+      {
+       "count": {
+        "in": "d.sata",
+        "where": {
+         "fact": "item.policy",
+         "op": "in",
+         "value": [
+          "med_power_with_dipm",
+          "min_power",
+          "medium_power"
+         ]
+        }
+       },
+       "op": "ge",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  "title": "Link errors with power saving on a storage path",
+  "evidence": [
+   "AER corrected/uncorrected lines: {syslog_counts.aer}; 'hard resetting link': {syslog_counts.hard_resetting_link}"
+  ],
+  "effect": {
+   "kind": "risk",
+   "text": "power saving on a storage link that logs errors can drop disks from the array"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Forced ASPM or SATA LPM on HBAs and cheap SATA controllers has disabled array disks. Errors already in the log raise the risk class before anything else is suggested.",
+   "example": "'so many array errors it disabled 2 of my disks'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/194638-aspm-pcie-power-saving/",
+    "date": "2025-10-30",
+    "quote": "Unable to change power state from D3hot to D0 ... so many array errors it disabled 2 of my disks",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Many SATA controllers (JMB xxx or ASM xxxx) do not support link power management and _your disks loose connection_ after reaching spindown!",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the tool that forced it",
+    "how": "undo in ASPM Helper / autotweak / go file"
+   }
+  ],
+  "risk": "data_path",
+  "effort": "existing_plugin",
+  "inputs": [
+   "d.endpoints",
+   "d.sata",
+   "item.d.aspm_state",
+   "item.d.kind",
+   "item.policy",
+   "syslog_counts.aer",
+   "syslog_counts.hard_resetting_link"
+  ]
+ }
+]

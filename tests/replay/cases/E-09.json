@@ -1,0 +1,29 @@
+{
+  "case": {
+    "id": "E-09",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/5/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "BIOS F21 update made idle ~70 W worse (governor options gone, CPU stuck at 4.5 GHz); unresolved. The earlier 25-45 -> 6-12 W came from several changes at once.",
+    "facts_from": "OP: after BIOS F21 'CPU stuck at 4.5GHz even in powersave', '90Watts idle'; i5-10600K, Gigabyte Z490I Aorus Ultra."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Gigabyte Z490I Aorus Ultra",
+      "bios_version": "F21"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i5-10600K CPU"
+    },
+    "cpufreq": {
+      "governor": "powersave"
+    },
+    "wall": {
+      "watts": 90,
+      "source": "posted '90Watts idle' after BIOS F21"
+    }
+  }
+}

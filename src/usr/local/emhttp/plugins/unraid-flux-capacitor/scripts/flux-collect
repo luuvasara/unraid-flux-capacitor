@@ -1,0 +1,417 @@
+#!/bin/bash
+# flux-collect [--window SECONDS] - read-only power facts of this Unraid server, printed as one JSON document
+# (schema_version 1) on stdout. Flux Capacitor's engine turns it into findings.
+#
+#   flux-collect                      # 30 s sample window
+#   flux-collect --window 10
+#   ssh root@HOST 'bash -s' < flux-collect            # remote run: nothing is written on HOST
+#   ssh root@HOST 'bash -s -- --window 10' < flux-collect
+#   flux-collect --parse-lspci LSPCI.txt [PATHS.txt]  # parser only (tests): lspci -vvv -nn -D capture
+#
+# Rules (each read below was traced on Unraid 7.4.0 with block and SCSI tracepoints: 0 bios, 0 SCSI commands):
+#   - reads procfs, sysfs, /var/local/emhttp (tmpfs), /boot/config *.cfg files, /dev/cpu/0/msr, lspci, ethtool,
+#     upsc/apcaccess, docker ps, virsh list. Never blkid, smartctl, hdparm, sdparm, nvme admin commands, and never a
+#     listing of any /mnt path (a cold directory read wakes the disk under it).
+#   - writes nothing: no temp files; samples are held in shell variables; process substitution uses pipes.
+#   - never loads a module (the msr device is used only when /dev/cpu/0/msr already exists).
+set -u
+export LC_ALL=C
+# FLUX_TEST_ROOT (tests only): read /boot/config, /var/local/emhttp, /var/log, /sys/block and the kernel log from a
+# fixture tree instead of the live system. Unset on a server.
+R=${FLUX_TEST_ROOT:-}
+WINDOW=30
+PARSE_LSPCI='' PARSE_PATHS=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --window) WINDOW=${2:-30}; shift 2 ;;
+    --parse-lspci) PARSE_LSPCI=${2:?}; PARSE_PATHS=${3:-/dev/null}; shift $#; ;;
+    -h|--help) sed -n '2,/^set -u/p' "$0" | sed '$d'; exit 0 ;;
+    *) echo "flux-collect: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+case $WINDOW in ''|*[!0-9]*) echo "flux-collect: --window takes whole seconds" >&2; exit 2 ;; esac
+[ "$WINDOW" -ge 1 ] && [ "$WINDOW" -le 600 ] || { echo "flux-collect: --window is 1-600 seconds" >&2; exit 2; }
+
+# ---------------------------------------------------------------- JSON helpers
+# js STRING: a JSON string (control characters dropped)
+js() { local s=${1-}; s=${s//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\t'/ }; s=${s//$'\n'/\\n}; s=${s//[$'\001'-$'\010'$'\013'-$'\037']/}; printf '"%s"' "$s"; }
+# jn VALUE: a JSON number, or null when VALUE is not a number
+jn() { case ${1-} in ''|*[!0-9.-]*|*.*.*|-|.) printf 'null' ;; *) printf '%s' "$1" ;; esac; }
+# rd FILE: first line of a file, empty when unreadable
+rd() { local v=; [ -r "$1" ] && IFS= read -r v <"$1" 2>/dev/null; printf '%s' "$v"; }
+has() { command -v "$1" >/dev/null 2>&1; }
+# kernel ring buffer (a fixture file under FLUX_TEST_ROOT)
+kmsg() { if [ -n "$R" ]; then cat "$R/dmesg.txt" 2>/dev/null; else dmesg 2>/dev/null; fi; }
+# every syslog file, oldest first: the boot lines survive in a rotated file after dmesg has wrapped
+syslogs() { local f i a=("$R"/var/log/syslog*); for ((i = ${#a[@]} - 1; i >= 0; i--)); do f=${a[i]}; [ -r "$f" ] || continue
+  case $f in *.gz) zcat "$f" 2>/dev/null ;; *) cat "$f" ;; esac; done; }
+NOTES=()
+note() { NOTES+=("$(js "$1")"); }
+
+# ---------------------------------------------------------------- lspci parser (awk)
+# Input 1: PATHS lines "BDF /sys/devices/.../BDF control runtime_status" (may be empty); input 2: lspci -vvv -nn -D.
+# Output: a JSON array, one object per function.
+# shellcheck disable=SC2016  # an awk program, not shell
+LSPCI_AWK='
+function esc(s) { gsub(/\\/,"\\\\",s); gsub(/"/,"\\\"",s); gsub(/\t/," ",s); gsub(/[\001-\037]/,"",s); return "\"" s "\"" }
+function flags(s, out, n, i, a, k) {   # "PCI-PM_L1.2+ ASPM_L1.1-" -> {"PCI-PM_L1.2":true,...}
+  n = split(s, a, /[ \t]+/); out = ""
+  for (i = 1; i <= n; i++) if (a[i] ~ /^[A-Za-z0-9_.-]+[+-]$/) {
+    k = substr(a[i], 1, length(a[i]) - 1); out = out (out == "" ? "" : ",") esc(k) ":" (substr(a[i], length(a[i])) == "+" ? "true" : "false")
+  }
+  return "{" out "}"
+}
+function short(b) { sub(/^0000:/, "", b); return b }
+FILENAME == ARGV[1] { if ($1 != "") { P[$1] = $2; CTL[$1] = $3; RST[$1] = $4 } ; next }
+/^[0-9a-f][0-9a-f][0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]\.[0-9a-f] / || /^[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]\.[0-9a-f] / {
+  n++; b = $1; if (b !~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f]:/) b = "0000:" b; BDF[n] = b; IDX[b] = n
+  line = $0; sub(/^[^ ]+ /, "", line)
+  cls = line; sub(/: .*/, "", cls)                          # "Non-Volatile memory controller [0108]"
+  cc = ""; if (match(cls, /\[[0-9a-f][0-9a-f][0-9a-f][0-9a-f]\]$/)) { cc = substr(cls, RSTART + 1, 4); cls = substr(cls, 1, RSTART - 2) }
+  rest = line; sub(/^[^:]*: /, "", rest)
+  vd = ""; if (match(rest, /\[[0-9a-f][0-9a-f][0-9a-f][0-9a-f]:[0-9a-f][0-9a-f][0-9a-f][0-9a-f]\]/)) { vd = substr(rest, RSTART + 1, 9); nm = substr(rest, 1, RSTART - 2) } else nm = rest
+  CLS[n] = cls; CC[n] = cc; VD[n] = vd; NM[n] = nm
+  next
+}
+n && /^\t+LnkCap:/ { s = $0
+  if (match(s, /ASPM [^,]*/)) { a = substr(s, RSTART + 5, RLENGTH - 5); sub(/[ \t]+$/, "", a); ACAP[n] = a }
+  if (match(s, /Speed [^,]*,/)) SCAP[n] = substr(s, RSTART + 6, RLENGTH - 7)
+  if (match(s, /Width x[0-9]+/)) WCAP[n] = substr(s, RSTART + 7, RLENGTH - 7)
+  next }
+n && /^\t+LnkCtl:/ { s = $0; if (match(s, /ASPM [^;]*;/)) ACTL[n] = substr(s, RSTART + 5, RLENGTH - 6); next }
+n && /^\t+LnkSta:/ { s = $0
+  if (match(s, /Speed [^,( ]*/)) SSTA[n] = substr(s, RSTART + 6, RLENGTH - 6)
+  if (match(s, /Width x[0-9]+/)) WSTA[n] = substr(s, RSTART + 7, RLENGTH - 7)
+  next }
+n && /^\t+L1SubCap:/ { s = $0; sub(/^[^:]*: */, "", s); L1C[n] = flags(s); next }
+n && /^\t+L1SubCtl1:/ { s = $0; sub(/^[^:]*: */, "", s); sub(/,.*/, "", s); L1T[n] = flags(s); next }
+n && /^\tBus: primary=/ { s = $0; if (match(s, /secondary=[0-9a-f]+/)) SEC[substr(s, RSTART + 10, RLENGTH - 10)] = n; next }
+n && /^\tKernel driver in use:/ { s = $0; sub(/^[^:]*: */, "", s); DRV[n] = s; next }
+END {
+  printf "["
+  for (i = 1; i <= n; i++) {
+    b = BDF[i]; path = P[b]; chain = ""; root = ""
+    if (path == "") {   # no sysfs path (a capture): walk up through the bridges whose secondary bus holds the device
+      x = i; path = b; guard = 0
+      while (guard++ < 16) { split(BDF[x], bb, ":"); if (!(bb[2] in SEC) || bb[2] == "00") break; x = SEC[bb[2]]; path = BDF[x] "/" path }
+    }
+    # the chain of PCI functions from the root port down to this device, from its sysfs path
+    m = split(path, seg, "/"); k = 0
+    for (j = 1; j <= m; j++) if (seg[j] ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]\.[0-9a-f]$/) { k++; if (k == 1) root = seg[j]; if (seg[j] != b) chain = chain (chain == "" ? "" : ",") esc(short(seg[j])) }
+    lane = "unknown"; rn = (root in IDX) ? NM[IDX[root]] : ""
+    if (root == b && CC[i] != "0604" && root ~ /:00:/) lane = "root-complex"
+    else if (rn ~ /(Processor|Core Processor|CPU|Xeon)/ && rn !~ /Chipset|PCH/) lane = "cpu"
+    else if (rn ~ /(Chipset|PCH|Series Chipset|LPC|Root Port #)/ && rn !~ /Processor/) lane = "chipset"
+    else if (rn ~ /(GPP Bridge|Bridge)/ && rn ~ /AMD|Advanced Micro/) lane = "unknown"
+    printf "%s{\"bdf\":%s,\"class\":%s,\"class_code\":%s,\"vendor_device\":%s,\"name\":%s,\"driver\":%s,", (i > 1 ? "," : ""), esc(short(b)), esc(CLS[i]), esc(CC[i]), esc(VD[i]), esc(NM[i]), (DRV[i] == "" ? "null" : esc(DRV[i]))
+    printf "\"root_port\":%s,\"upstream\":[%s],\"lanes\":%s,", (root == "" ? "null" : esc(short(root))), chain, esc(lane)
+    printf "\"aspm_cap\":%s,\"aspm_ctl\":%s,", (i in ACAP ? esc(ACAP[i]) : "null"), (i in ACTL ? esc(ACTL[i]) : "null")
+    printf "\"l1ss_cap\":%s,\"l1ss_ctl\":%s,", (i in L1C ? L1C[i] : "null"), (i in L1T ? L1T[i] : "null")
+    printf "\"speed_cap\":%s,\"width_cap\":%s,\"speed\":%s,\"width\":%s,", (i in SCAP ? esc(SCAP[i]) : "null"), (i in WCAP ? WCAP[i] + 0 : "null"), (i in SSTA ? esc(SSTA[i]) : "null"), (i in WSTA ? WSTA[i] + 0 : "null")
+    printf "\"runtime_control\":%s,\"runtime_status\":%s}", (CTL[b] == "" ? "null" : esc(CTL[b])), (RST[b] == "" ? "null" : esc(RST[b]))
+  }
+  printf "]"
+}'
+
+if [ -n "$PARSE_LSPCI" ]; then
+  awk "$LSPCI_AWK" "$PARSE_PATHS" "$PARSE_LSPCI"; echo
+  exit 0
+fi
+
+T_START=$(date +%s%N)
+
+# ---------------------------------------------------------------- snapshot helpers (held in variables)
+NCPU=0; for c in /sys/devices/system/cpu/cpu[0-9]*; do [ -d "$c" ] && NCPU=$((NCPU + 1)); done
+# cpuidle: per state index, the sum over CPUs of usage and time (us), and how many CPUs have it disabled
+idle_snap() {   # one grep over all CPUs, summed per state by awk: "idx:usage:time:disabled_cpus "
+  grep -H . /sys/devices/system/cpu/cpu[0-9]*/cpuidle/state*/usage /sys/devices/system/cpu/cpu[0-9]*/cpuidle/state*/time \
+    /sys/devices/system/cpu/cpu[0-9]*/cpuidle/state*/disable 2>/dev/null |
+  awk -F: '{ n = split($1, p, "/"); st = p[n-1]; sub(/^state/, "", st); f = p[n]; S[st] = 1
+             if (f == "usage") U[st] += $2; else if (f == "time") T[st] += $2; else if ($2 == 1) D[st]++ }
+           END { for (st in S) printf "%s:%.0f:%.0f:%d ", st, U[st], T[st], D[st] }'
+}
+RAPL_ZONES=()
+for z in /sys/class/powercap/intel-rapl:0 /sys/class/powercap/intel-rapl:0:0 /sys/class/powercap/intel-rapl:0:1; do
+  [ -r "$z/energy_uj" ] && RAPL_ZONES+=("$z")
+done
+rapl_snap() { local z out=; for z in "${RAPL_ZONES[@]}"; do out="$out$(rd "$z/name")=$(rd "$z/energy_uj"):$(rd "$z/max_energy_range_uj") "; done; printf '%s' "$out"; }
+VENDOR=$(awk -F': ' '/^vendor_id/{print $2; exit}' /proc/cpuinfo)
+MSR_OK=0
+if [ "$VENDOR" = GenuineIntel ] && [ -r /dev/cpu/0/msr ]; then MSR_OK=1; fi
+msr() { dd if=/dev/cpu/0/msr bs=8 count=1 skip=$(($1)) iflag=skip_bytes status=none 2>/dev/null | od -An -t u8 | tr -d ' \n'; }
+MSR_REGS="0x10 0x60D 0x3F8 0x3F9 0x3FA 0x630 0x631 0x632"
+msr_snap() { local r out=; for r in $MSR_REGS; do out="$out$r=$(msr "$r") "; done; printf '%s' "$out"; }
+irq_snap() { awk -v n="$NCPU" 'NR>1 { s=0; k=0; for (i=2; i<=NF && i<=n+1; i++) if ($i ~ /^[0-9]+$/) { s+=$i; k=i } ; name=""; for (i=k+1; i<=NF; i++) name=name (name==""?"":" ") $i; id=$1; sub(/:$/,"",id); printf "%s\t%s\t%s\n", id, s, name }' /proc/interrupts; }
+disk_snap() { awk '$3 ~ /^(sd[a-z]+|nvme[0-9]+n[0-9]+|md[0-9]+p?[0-9]*)$/ {printf "%s %s %s\n", $3, $4, $8}' /proc/diskstats; }
+ups_names() { if has upsc; then upsc -l 2>/dev/null | head -4; fi; }
+gpu_rc6() { local f; for f in /sys/class/drm/card*/gt/gt0/rc6_residency_ms /sys/class/drm/card*/power/rc6_residency_ms; do [ -r "$f" ] && { rd "$f"; return; }; done; }
+
+# ---------------------------------------------------------------- sample window
+I_A=$(idle_snap); R_A=$(rapl_snap); IRQ_A=$(irq_snap); D_A=$(disk_snap); G_A=$(gpu_rc6); T_A=$(date +%s%N)
+[ $MSR_OK = 1 ] && M_A=$(msr_snap)
+sleep "$WINDOW"
+I_B=$(idle_snap); R_B=$(rapl_snap); IRQ_B=$(irq_snap); D_B=$(disk_snap); G_B=$(gpu_rc6); T_B=$(date +%s%N)
+[ $MSR_OK = 1 ] && M_B=$(msr_snap)
+DT_US=$(( (T_B - T_A) / 1000 ))
+
+# ---------------------------------------------------------------- host / cpu
+J_HOST=$(printf '{"unraid_version":%s,"kernel":%s,"uptime_s":%s,"cmdline":%s,"board":%s,"bios_version":%s,"bios_date":%s,"product":%s,"virtual":%s}' \
+  "$(js "$(sed -n 's/^version="\(.*\)"/\1/p' /etc/unraid-version 2>/dev/null)")" "$(js "$(uname -r)")" \
+  "$(jn "$(awk '{printf "%d", $1}' /proc/uptime)")" "$(js "$(rd /proc/cmdline)")" \
+  "$(js "$(rd /sys/class/dmi/id/board_vendor) $(rd /sys/class/dmi/id/board_name)")" "$(js "$(rd /sys/class/dmi/id/bios_version)")" \
+  "$(js "$(rd /sys/class/dmi/id/bios_date)")" "$(js "$(rd /sys/class/dmi/id/sys_vendor) $(rd /sys/class/dmi/id/product_name)")" "$(grep -qw hypervisor /proc/cpuinfo && echo true || echo false)")
+J_CPU=$(printf '{"vendor":%s,"model":%s,"family":%s,"model_id":%s,"threads":%s}' "$(js "$VENDOR")" \
+  "$(js "$(awk -F': ' '/^model name/{print $2; exit}' /proc/cpuinfo)")" "$(jn "$(awk -F': ' '/^cpu family/{print $2; exit}' /proc/cpuinfo)")" \
+  "$(jn "$(awk -F': ' '/^model\t/{print $2; exit}' /proc/cpuinfo)")" "$(jn "$NCPU")")
+
+# ---------------------------------------------------------------- cpuidle
+idle_states() {
+  local first=1 s name desc lat res a b ua ta ub tb db pct
+  for s in /sys/devices/system/cpu/cpu0/cpuidle/state*; do
+    [ -d "$s" ] || continue
+    idx=${s##*state}; name=$(rd "$s/name"); desc=$(rd "$s/desc"); lat=$(rd "$s/latency"); res=$(rd "$s/residency")
+    a=$(tr ' ' '\n' <<<"$I_A" | awk -F: -v i="$idx" '$1==i'); b=$(tr ' ' '\n' <<<"$I_B" | awk -F: -v i="$idx" '$1==i')
+    IFS=: read -r _ ua ta _ <<<"$a"; IFS=: read -r _ ub tb db <<<"$b"
+    pct=$(awk -v d=$(( ${tb:-0} - ${ta:-0} )) -v w="$DT_US" -v n="$NCPU" 'BEGIN{ if (w>0 && n>0) printf "%.2f", 100*d/(w*n); }')
+    [ $first = 1 ] || printf ','; first=0
+    printf '{"index":%s,"name":%s,"desc":%s,"latency_us":%s,"target_residency_us":%s,"usage_delta":%s,"time_delta_us":%s,"residency_pct":%s,"disabled_cpus":%s}' \
+      "$(jn "$idx")" "$(js "$name")" "$(js "$desc")" "$(jn "$lat")" "$(jn "$res")" "$(jn $(( ${ub:-0} - ${ua:-0} )))" "$(jn $(( ${tb:-0} - ${ta:-0} )))" "$(jn "$pct")" "$(jn "${db:-0}")"
+  done
+}
+J_CPUIDLE=$(printf '{"driver":%s,"governor":%s,"intel_idle_max_cstate":%s,"states":[%s]}' "$(js "$(rd /sys/devices/system/cpu/cpuidle/current_driver)")" \
+  "$(js "$(rd /sys/devices/system/cpu/cpuidle/current_governor_ro)$(rd /sys/devices/system/cpu/cpuidle/current_governor)")" \
+  "$(jn "$(rd /sys/module/intel_idle/parameters/max_cstate)")" "$(idle_states)")
+[ -n "$I_A" ] || note "cpuidle: no idle states in sysfs (virtual machine, or idle driver off); the OS view of idle is unknown"
+
+# ---------------------------------------------------------------- package C-states (MSR)
+if [ $MSR_OK = 1 ]; then
+  E2=$(msr 0xE2)
+  if [ -n "$E2" ]; then
+    LIM=$((E2 & 0xF)); LOCK=$(( (E2 >> 15) & 1 ))
+  else LIM=; LOCK=; note "msr: /dev/cpu/0/msr exists but register 0xE2 could not be read (I/O error; usual in a virtual machine)"; fi
+  get() { tr ' ' '\n' <<<"$1" | awk -F= -v r="$2" '$1==r{print $2}'; }
+  TSC=$(awk -v a="$(get "$M_A" 0x10)" -v b="$(get "$M_B" 0x10)" 'BEGIN{ if (a != "" && b != "") printf "%.0f", b - a; else print 0 }')
+  RES=; first=1
+  for pair in PC2:0x60D PC3:0x3F8 PC6:0x3F9 PC7:0x3FA PC8:0x630 PC9:0x631 PC10:0x632; do
+    nm=${pair%%:*}; r=${pair#*:}; a=$(get "$M_A" "$r"); b=$(get "$M_B" "$r")
+    if [ -n "$a" ] && [ -n "$b" ] && [ "${TSC:-0}" != 0 ]; then v=$(awk -v a="$a" -v b="$b" -v t="$TSC" 'BEGIN{printf "%.3f", 100*(b-a)/t}'); else v=null; fi
+    [ $first = 1 ] || RES="$RES,"; first=0; RES="$RES\"$nm\":$(jn "$v")"
+  done
+  case $RES in *[0-9]*) AV=true; WHY= ;; *) AV=false; WHY=',"reason":"no package counter could be read (usual in a virtual machine)"' ;; esac
+  if grep -qw hypervisor /proc/cpuinfo; then AV=false; WHY=',"reason":"virtual machine: the package C-states belong to the host and cannot be measured here"'; fi
+  J_MSR=$(printf '{"available":%s%s,"source":"msr","pkg_cst_limit_raw":%s,"pkg_cst_locked":%s,"residency_pct":{%s}}' "$AV" "$WHY" "$(jn "$LIM")" \
+    "$(case $LOCK in 1) echo true ;; 0) echo false ;; *) echo null ;; esac)" "$RES")
+else
+  if [ "$VENDOR" != GenuineIntel ]; then why="this CPU ($VENDOR) has no documented package C-state counters"
+  else why="/dev/cpu/0/msr is not present (the msr driver is not loaded; Flux Capacitor never loads it)"; fi
+  J_MSR=$(printf '{"available":false,"reason":%s}' "$(js "$why")")
+fi
+
+# ---------------------------------------------------------------- RAPL
+J_RAPL='{"available":false}'
+if [ ${#RAPL_ZONES[@]} -gt 0 ]; then
+  J_RAPL=$(awk -v a="$R_A" -v b="$R_B" -v us="$DT_US" 'BEGIN{
+    na=split(a,A," "); split(b,B," "); out="";
+    for(i=1;i<=na;i++){ split(A[i],x,"="); split(B[i],y,"="); split(x[2],xa,":"); split(y[2],yb,":");
+      d=yb[1]-xa[1]; if (d<0 && xa[2]>0) d+=xa[2]; nm=x[1]; sub(/-[0-9]+$/,"",nm); gsub(/[^a-z0-9_]/,"",nm); if (nm=="") nm="zone" i;
+      out=out (out==""?"":",") "\"" nm "_w\":" sprintf("%.2f", d/us) }
+    printf "{\"available\":true,%s}", out }')
+fi
+
+# ---------------------------------------------------------------- cpufreq
+CF=/sys/devices/system/cpu/cpu0/cpufreq
+J_FREQ=$(printf '{"driver":%s,"governor":%s,"epp":%s,"intel_pstate_status":%s,"no_turbo":%s,"amd_pstate_status":%s,"boost":%s}' \
+  "$(js "$(rd $CF/scaling_driver)")" "$(js "$(rd $CF/scaling_governor)")" "$(js "$(rd $CF/energy_performance_preference)")" \
+  "$(js "$(rd /sys/devices/system/cpu/intel_pstate/status)")" "$(jn "$(rd /sys/devices/system/cpu/intel_pstate/no_turbo)")" \
+  "$(js "$(rd /sys/devices/system/cpu/amd_pstate/status)")" "$(jn "$(rd /sys/devices/system/cpu/cpufreq/boost)")")
+
+# ---------------------------------------------------------------- PCIe
+PATHS=$(for d in /sys/bus/pci/devices/*; do [ -e "$d" ] || continue; printf '%s %s %s %s\n' "${d##*/}" "$(readlink -f "$d")" "$(rd "$d/power/control")" "$(rd "$d/power/runtime_status")"; done)
+if has lspci; then
+  J_PCI=$(awk "$LSPCI_AWK" <(printf '%s\n' "$PATHS") <(lspci -vvv -nn -D 2>/dev/null))
+else J_PCI='[]'; note "lspci not found: PCIe link power states unknown"; fi
+POLICY=$(rd /sys/module/pcie_aspm/parameters/policy)
+POLICY=$(sed -n 's/.*\[\([a-z]*\)\].*/\1/p' <<<"$POLICY")
+# the _OSC/FADT lines are printed in the first second of boot; on a long-running server dmesg has wrapped past them,
+# so the syslog files (current and rotated) are read too. The last boot's lines win (tail).
+FW=$(kmsg | grep -E 'ASPM|_OSC|FADT' | head -20); FWSRC=dmesg
+if ! grep -qE '_OSC|FADT' <<<"$FW"; then
+  FWS=$(syslogs | grep -E 'kernel: .*(_OSC: |FADT|ASPM)' | tail -20)
+  if [ -n "$FWS" ]; then if [ -n "$FW" ]; then FWSRC=dmesg+syslog; else FWSRC=syslog; fi; FW=$(printf '%s\n%s' "$FW" "$FWS" | sed '/^$/d'); fi
+fi
+[ -n "$FW" ] || FWSRC=none
+FWL=$(while IFS= read -r l; do [ -n "$l" ] && printf '%s,' "$(js "$(sed -E 's/^\[ *[0-9.]+\] //; s/^[A-Z][a-z]{2} +[0-9]+ [0-9:]+ [^ ]+ kernel: //' <<<"$l")")"; done <<<"$FW")
+J_FWASPM=$(printf '{"source":%s,"fadt_unsupported":%s,"os_controls_pcie":%s,"lines":[%s]}' "$(js "$FWSRC")" \
+  "$(grep -q 'FADT indicates ASPM is unsupported' <<<"$FW" && echo true || echo false)" \
+  "$(if grep -qE '_OSC: OS now controls \[[^]]*PCIeCapability' <<<"$FW"; then echo true; elif grep -q '_OSC' <<<"$FW"; then echo false; else echo null; fi)" "${FWL%,}")
+
+# ---------------------------------------------------------------- SATA link power management
+J_SATA=$(first=1; for h in /sys/class/scsi_host/host*; do
+  [ -e "$h" ] || continue
+  p=$(readlink -f "$h"); bdf=$(grep -oE '[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]' <<<"$p" | tail -1)
+  [ $first = 1 ] || printf ','; first=0
+  printf '{"host":%s,"proc_name":%s,"policy":%s,"controller":%s,"usb":%s}' "$(js "${h##*/}")" "$(js "$(rd "$h/proc_name")")" \
+    "$( [ -r "$h/link_power_management_policy" ] && js "$(rd "$h/link_power_management_policy")" || echo null)" \
+    "$( [ -n "$bdf" ] && js "${bdf#0000:}" || echo null)" "$(grep -q '/usb[0-9]' <<<"$p" && echo true || echo false)"
+done)
+
+# ---------------------------------------------------------------- NVMe APST (sysfs only; nvme get-feature is an admin command, not proven safe)
+J_NVME=$(printf '{"default_ps_max_latency_us":%s,"apst_table":"unknown","why_unknown":%s,"controllers":[%s]}' \
+  "$(jn "$(rd /sys/module/nvme_core/parameters/default_ps_max_latency_us)")" \
+  "$(js "the APST table is only readable with an NVMe admin command (nvme get-feature 0x0c); whether that wakes a drive from a non-operational state is not proven, so it is not sent")" \
+  "$(first=1; for c in /sys/class/nvme/nvme*; do [ -e "$c" ] || continue; [ $first = 1 ] || printf ','; first=0
+     printf '{"name":%s,"model":%s,"pci":%s,"latency_tolerance_us":%s}' "$(js "${c##*/}")" "$(js "$(rd "$c/model" | tr -s ' ')")" \
+       "$(js "$(readlink -f "$c/device" | grep -oE '[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]$')")" "$(jn "$(rd "$c/power/pm_qos_latency_tolerance_us")")"; done)")
+
+# ---------------------------------------------------------------- disks (Unraid's view) + diskstats deltas
+ini_disks() {   # FILE KIND: one JSON object per [section]
+  [ -r "$1" ] || return 0
+  awk -F= -v kind="$2" '
+    function esc(s){ gsub(/\\/,"\\\\",s); gsub(/"/,"\\\"",s); return "\"" s "\"" }
+    function flush(){ if (sec=="") return; printf "%s{\"section\":%s,\"source\":%s", (cnt++?",":""), esc(sec), esc(kind)
+      for (k in F) { v=F[k]; if (v ~ /^-?[0-9]+$/) printf ",\"%s\":%s", k, v; else printf ",\"%s\":%s", k, esc(v) } ; printf "}"; delete F }
+    /^\[/ { flush(); sec=$0; gsub(/^\["?|"?\]$/,"",sec); next }
+    $1 ~ /^(name|device|type|status|rotational|transport|spundown|spindownDelay|numReads|numWrites|numErrors|temp|fsType|fsSize|fsUsed|color)$/ { v=$2; for(i=3;i<=NF;i++) v=v "=" $i; gsub(/^"|"$/,"",v); F[$1]=v }
+    END { flush() }' "$1"
+}
+J_DISKS=$( { ini_disks "$R"/var/local/emhttp/disks.ini array; printf ','; ini_disks "$R"/var/local/emhttp/devs.ini unassigned; } | sed 's/^,//; s/,$//; s/,,/,/')
+J_DSTAT=$(awk 'FNR==NR{a[$1]=$2" "$3; next} ($1 in a){split(a[$1],x," "); printf "%s\"%s\":{\"reads\":%d,\"writes\":%d}", (c++?",":""), $1, $2-x[1], $3-x[2]}' \
+  <(printf '%s\n' "$D_A") <(printf '%s\n' "$D_B"))
+
+# per block device: model (sysfs), completed reads/writes since boot (/proc/diskstats at the end of the window), and the
+# ata port it hangs on. A device in devs.ini but not here is a stale entry (pulled drive).
+J_ROT=$(first=1; for b in "$R"/sys/block/sd* "$R"/sys/block/nvme*; do [ -r "$b/queue/rotational" ] || continue; [ $first = 1 ] || printf ','; first=0
+  n=${b##*/}; life=$(awk -v d="$n" '$1==d{print $2" "$3; exit}' <<<"$D_B"); ata=$(readlink -f "$b/device" | grep -oE '/ata[0-9]+/' | tr -dc 0-9)
+  printf '"%s":{"rotational":%s,"model":%s,"reads_since_boot":%s,"writes_since_boot":%s,"ata_port":%s,"transport_path":%s}' "$n" "$(jn "$(rd "$b/queue/rotational")")" \
+    "$(js "$(rd "$b/device/model" | tr -s ' ' | sed 's/ $//')")" "$(jn "${life%% *}")" "$(jn "${life##* }")" "$(jn "$ata")" \
+    "$(js "$(readlink -f "$b/device" | sed -E 's#^/sys/devices/##; s#/(host|target|port-)[^/]*.*##')")"; done)
+
+# ---------------------------------------------------------------- USB runtime PM
+J_USB=$(first=1; for u in /sys/bus/usb/devices/*; do
+  [ -r "$u/idVendor" ] || continue
+  [ $first = 1 ] || printf ','; first=0
+  printf '{"dev":%s,"id":%s,"product":%s,"class":%s,"control":%s,"runtime_status":%s,"speed":%s}' "$(js "${u##*/}")" \
+    "$(js "$(rd "$u/idVendor"):$(rd "$u/idProduct")")" "$(js "$(rd "$u/manufacturer") $(rd "$u/product")")" "$(js "$(rd "$u/bDeviceClass")")" \
+    "$(js "$(rd "$u/power/control")")" "$(js "$(rd "$u/power/runtime_status")")" "$(jn "$(rd "$u/speed")")"
+done)
+
+# ---------------------------------------------------------------- NICs
+J_NET=$(first=1; for n in /sys/class/net/*; do
+  [ -e "$n/device" ] || continue
+  i=${n##*/}; drv=$(basename "$(readlink -f "$n/device/driver")" 2>/dev/null)
+  eee=unknown; wol=
+  if has ethtool; then
+    e=$(ethtool --show-eee "$i" 2>&1)
+    case $e in *"EEE status: enabled - active"*) eee=enabled-active ;; *"EEE status: enabled - inactive"*) eee=enabled-inactive ;;
+               *"EEE status: disabled"*) eee=disabled ;; *"not supported"*) eee=unsupported ;; esac
+    wol=$(ethtool "$i" 2>/dev/null | sed -n 's/^[[:space:]]*Wake-on: //p')
+  fi
+  [ $first = 1 ] || printf ','; first=0
+  printf '{"iface":%s,"driver":%s,"pci":%s,"speed_mbps":%s,"operstate":%s,"mtu":%s,"eee":%s,"wol":%s}' "$(js "$i")" "$(js "$drv")" \
+    "$(js "$(readlink -f "$n/device" | grep -oE '[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]$')")" "$(jn "$(rd "$n/speed" 2>/dev/null)")" "$(js "$(rd "$n/operstate")")" \
+    "$(jn "$(rd "$n/mtu")")" "$(js "$eee")" "$(js "$wol")"
+done)
+
+# ---------------------------------------------------------------- interrupts per second over the window
+J_IRQ=$(awk -F'\t' -v us="$DT_US" 'FNR==NR{a[$1]=$2; next} ($1 in a){ d=$2-a[$1]; if (d>0) { tot+=d; printf "%s\t%.1f\t%s\n", $1, d*1e6/us, $3 } }' \
+  <(printf '%s\n' "$IRQ_A") <(printf '%s\n' "$IRQ_B") | sort -t$'\t' -k2 -rn | head -12 |
+  awk -F'\t' 'function esc(s){ gsub(/\\/,"\\\\",s); gsub(/"/,"\\\"",s); return "\"" s "\"" } {printf "%s{\"irq\":%s,\"per_s\":%s,\"name\":%s}", (NR>1?",":""), esc($1), $2, esc($3)}')
+IRQ_TOT=$(awk -F'\t' -v us="$DT_US" 'FNR==NR{a[$1]=$2; next} ($1 in a){ d=$2-a[$1]; if (d>0) tot+=d } END{printf "%.1f", tot*1e6/us}' <(printf '%s\n' "$IRQ_A") <(printf '%s\n' "$IRQ_B"))
+
+# ---------------------------------------------------------------- GPU
+RC6=null; if [ -n "$G_A" ] && [ -n "$G_B" ]; then RC6=$(awk -v d=$((G_B - G_A)) -v us="$DT_US" 'BEGIN{printf "%.1f", 100*d*1000/us}'); fi
+NVPD=false; pgrep -x nvidia-persistenced >/dev/null 2>&1 && NVPD=true
+J_GPU=$(printf '{"i915_rc6_pct":%s,"nvidia_driver_loaded":%s,"nvidia_persistenced_running":%s}' "$(jn "$RC6")" \
+  "$( [ -d /proc/driver/nvidia ] && echo true || echo false)" "$NVPD")
+
+# ---------------------------------------------------------------- containers and VMs
+J_CT=$(if [ -S /var/run/docker.sock ] && has docker; then timeout 10 docker ps --format '{{.Names}}' 2>/dev/null | head -200 | while IFS= read -r c; do printf '%s,' "$(js "$c")"; done; fi)
+J_VM=$(if [ -S /var/run/libvirt/libvirt-sock ] && has virsh; then timeout 10 virsh list --name 2>/dev/null | while IFS= read -r c; do [ -n "$c" ] && printf '%s,' "$(js "$c")"; done; fi)
+
+# ---------------------------------------------------------------- UPS
+J_UPS=null
+for u in $(ups_names); do
+  o=$(timeout 5 upsc "$u" 2>/dev/null)
+  g() { sed -n "s/^$1: //p" <<<"$o" | head -1; }
+  J_UPS=$(printf '{"source":"nut","name":%s,"model":%s,"load_pct":%s,"realpower_w":%s,"realpower_nominal_w":%s,"power_nominal_va":%s,"status":%s,"power_va":%s,"driver":%s}' \
+    "$(js "$u")" "$(js "$(g device.model)$( [ -z "$(g device.model)" ] && g ups.model)")" "$(jn "$(g ups.load)")" "$(jn "$(g ups.realpower)")" \
+    "$(jn "$(g ups.realpower.nominal)")" "$(jn "$(g ups.power.nominal)")" "$(js "$(g ups.status)")" "$(jn "$(g ups.power)")" "$(js "$(g driver.name)")")
+  break
+done
+if [ "$J_UPS" = null ] && has apcaccess && pgrep -x apcupsd >/dev/null 2>&1; then
+  o=$(timeout 5 apcaccess 2>/dev/null)
+  g() { sed -n "s/^$1 *: *\([0-9.]*\).*/\1/p" <<<"$o" | head -1; }
+  [ -n "$o" ] && J_UPS=$(printf '{"source":"apcupsd","name":"apcupsd","model":%s,"load_pct":%s,"realpower_w":null,"realpower_nominal_w":%s,"power_nominal_va":null,"status":%s}' \
+    "$(js "$(sed -n 's/^MODEL *: *//p' <<<"$o")")" "$(jn "$(g LOADPCT)")" "$(jn "$(g NOMPOWER)")" "$(js "$(sed -n 's/^STATUS *: *//p' <<<"$o" | tr -d ' ')")")
+fi
+
+# ---------------------------------------------------------------- Unraid settings (flash cfg files, read only)
+# emhttpd writes /boot/config/disk.cfg and shares/*.cfg with CRLF line ends (checked on 7.3.6 and 7.4.0): strip the CR,
+# or no key matches. The live values are in /var/local/emhttp/var.ini (LF); the flash file is the fallback.
+cfg() { { tr -d '\r' <"$1"; } 2>/dev/null | sed -n "s/^$2=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" | head -1; }
+SPD=$(cfg "$R"/var/local/emhttp/var.ini spindownDelay); SPDSRC=var.ini
+[ -n "$SPD" ] || { SPD=$(cfg "$R"/boot/config/disk.cfg spindownDelay); SPDSRC=disk.cfg; }
+[ -n "$SPD" ] || SPDSRC=none
+PERDISK=$({ tr -d '\r' <"$R"/boot/config/disk.cfg; } 2>/dev/null | sed -n 's/^diskSpindownDelay\.\([0-9]*\)="\{0,1\}\([^"]*\)"\{0,1\}$/\1:\2/p' | awk -F: '$2!="-1"{printf "%s\"%s\":%s", (c++?",":""), $1, ($2 ~ /^-?[0-9]+$/ ? $2 : "null")}')
+share() { printf '{"use_cache":%s,"pool":%s,"pool2":%s}' "$(js "$(cfg "$R/boot/config/shares/$1.cfg" shareUseCache)")" "$(js "$(cfg "$R/boot/config/shares/$1.cfg" shareCachePool)")" "$(js "$(cfg "$R/boot/config/shares/$1.cfg" shareCachePool2)")"; }
+J_UNRAID=$(printf '{"md_resync":%s,"md_resync_pos":%s,"spindown_delay_default":%s,"spindown_delay_source":%s,"per_disk_spindown":{%s},"md_write_method":%s,"poll_attributes_s":%s,"spinup_groups":%s,"docker_image":%s,"libvirt_image":%s,"shares":{"system":%s,"appdata":%s,"domains":%s},"plugins":[%s]}' \
+  "$(jn "$(cfg "$R"/var/local/emhttp/var.ini mdResync)")" "$(jn "$(cfg "$R"/var/local/emhttp/var.ini mdResyncPos)")" "$(jn "$SPD")" "$(js "$SPDSRC")" "$PERDISK" "$(js "$(cfg "$R"/var/local/emhttp/var.ini md_write_method)")" \
+  "$(jn "$(cfg "$R"/boot/config/disk.cfg poll_attributes)")" "$(js "$(cfg "$R"/boot/config/disk.cfg spinupGroups)")" \
+  "$(js "$(cfg "$R"/boot/config/docker.cfg DOCKER_IMAGE_FILE)")" "$(js "$(cfg "$R"/boot/config/domain.cfg IMAGE_FILE)")" \
+  "$(share system)" "$(share appdata)" "$(share domains)" \
+  "$(for p in "$R"/boot/config/plugins/*.plg; do [ -e "$p" ] && printf '%s,' "$(js "$(basename "$p" .plg)")"; done | sed 's/,$//')")
+
+# ---------------------------------------------------------------- who set the tunables (autotweak, Tips and Tweaks, go file)
+J_WRITERS=$(printf '{"autotweak":{"installed":%s,"sata_link_pm":%s,"aspm_policy":%s},"tips_and_tweaks":{"installed":%s},"go_sets_lpm":%s,"go_sets_aspm":%s,"log":[%s],"r8125_params":{%s},"r8169_params":{%s},"modprobe_d":[%s]}' \
+  "$( [ -e /boot/config/plugins/autotweak.plg ] && echo true || echo false)" "$(js "$(cfg /boot/config/plugins/autotweak/autotweak.cfg SATA_LINK_PM)")" \
+  "$(js "$(cfg /boot/config/plugins/autotweak/autotweak.cfg ASPM_POLICY)")" "$( [ -e /boot/config/plugins/tips.and.tweaks.plg ] && echo true || echo false)" \
+  "$(grep -qE 'link_power_management_policy' /boot/config/go 2>/dev/null && echo true || echo false)" "$(grep -qE 'pcie_aspm|l1_aspm|setpci' /boot/config/go 2>/dev/null && echo true || echo false)" \
+  "$(grep -hE 'autotweak: .*(link power management|ASPM)|tips.and.tweaks' /var/log/syslog 2>/dev/null | tail -6 | while IFS= read -r l; do printf '%s,' "$(js "$l")"; done | sed 's/,$//')" \
+  "$(for f in /sys/module/r8125/parameters/*; do [ -r "$f" ] && printf '"%s":%s,' "${f##*/}" "$(js "$(rd "$f")")"; done | sed 's/,$//')" \
+  "$(for f in /sys/module/r8169/parameters/*; do [ -r "$f" ] && printf '"%s":%s,' "${f##*/}" "$(js "$(rd "$f")")"; done | sed 's/,$//')" \
+  "$(for f in /boot/config/modprobe.d/*.conf; do [ -r "$f" ] && printf '%s,' "$(js "${f##*/}: $(grep -vE '^\s*(#|$)' "$f" | tr '\n' ';')")"; done | sed 's/,$//')")
+# SATA ports the firmware flags external/hot-plug ("ataN: SATA max ... lpm-pol N ext"): unique port numbers from the
+# kernel log (dmesg and syslog repeat the same boot lines), and which of them have a drive. Empty and dummy ports are
+# noise: only populated ones can matter.
+EXTP=$( { kmsg; syslogs | grep 'kernel: ata'; } | grep -oE 'ata[0-9]+: .*lpm-pol [0-9]+ ext' | grep -oE '^ata[0-9]+' | tr -dc '0-9\n' | sort -u)
+POPP=$(for b in "$R"/sys/block/sd*; do [ -e "$b/device" ] && readlink -f "$b/device" | grep -oE '/ata[0-9]+/' | tr -dc 0-9 && echo; done | sed '/^$/d' | sort -u)
+LPMEXT=$(sed '/^$/d' <<<"$EXTP" | wc -l)
+EXTPOP=$(comm -12 <(printf '%s\n' "$EXTP") <(printf '%s\n' "$POPP") | sed '/^$/d')
+J_LPMEXT=$(printf '{"ports":%s,"populated":%s,"populated_ports":[%s],"sata_ports_with_a_drive":%s}' "$(jn "$LPMEXT")" "$(jn "$(sed '/^$/d' <<<"$EXTPOP" | wc -l)")" \
+  "$(sed '/^$/d' <<<"$EXTPOP" | paste -sd, -)" "$(jn "$(sed '/^$/d' <<<"$POPP" | wc -l)")")
+
+# ---------------------------------------------------------------- syslog counts (current file only)
+cnt() { local c; c=$(grep -cE -- "$1" "$R"/var/log/syslog 2>/dev/null | head -1); [ -r "$R"/var/log/syslog ] && printf '%s' "${c:-0}"; }   # grep -c prints 0 on no match (rc 1)
+J_LOG=$(printf '{"aer":%s,"hard_resetting_link":%s,"aspm_disabled_tx_timeout":%s,"tx_timeout":%s,"read_smart":%s,"spinning_up":%s,"spinning_down":%s,"mce":%s}' \
+  "$(jn "$(cnt 'AER: (Corrected|Uncorrected|Multiple)')")" "$(jn "$(cnt 'hard resetting link')")" "$(jn "$(cnt 'ASPM disabled on Tx timeout')")" "$(jn "$(cnt 'Tx timeout')")" \
+  "$(jn "$(cnt 'read SMART')")" "$(jn "$(cnt 'spinning up')")" "$(jn "$(cnt 'spinning down')")" "$(jn "$(cnt 'mce:')")")
+
+# ---------------------------------------------------------------- Unspin (optional; its own TSV, read only)
+UNSPIN=
+for f in /var/run/unspind.wakeups /boot/config/plugins/unspin/wakeups; do [ -r "$f" ] && { UNSPIN=$f; break; }; done
+if [ -n "$UNSPIN" ]; then
+  J_UNSPIN=$(awk -F'\t' 'function esc(s){ gsub(/\\/,"\\\\",s); gsub(/"/,"\\\"",s); gsub(/[\001-\037]/,"",s); return "\"" s "\"" }
+    $1=="C" && NF==5 { c[$3 "\t" $4]+=$5 }
+    $1=="W" && NF==8 { w[++nw]=sprintf("{\"epoch\":%s,\"disk\":%s,\"label\":%s,\"name\":%s,\"access\":%s,\"path\":%s}", ($2 ~ /^[0-9]+$/ ? $2 : "null"), esc($3), esc($4), esc($5), esc($6), esc($7)) }
+    END { printf "{\"present\":true,\"counts\":["; k=0; for (x in c) { split(x,p,"\t"); printf "%s{\"disk\":%s,\"label\":%s,\"count\":%d}", (k++?",":""), esc(p[1]), esc(p[2]), c[x] }
+          printf "],\"recent\":["; s=nw-49; if (s<1) s=1; for (i=s;i<=nw;i++) printf "%s%s", (i>s?",":""), w[i]; printf "]}" }' "$UNSPIN")
+else J_UNSPIN='{"present":false}'; fi
+
+# ---------------------------------------------------------------- own cost
+# utime stime cutime cstime of this shell (fields 14-17 of /proc/PID/stat, clock ticks); cutime covers every child waited for
+CPU_S=$(awk -v hz="$(getconf CLK_TCK 2>/dev/null || echo 100)" '{ sub(/^.*\) /, ""); printf "%.3f", ($12 + $13 + $14 + $15) / hz }' "/proc/$$/stat")
+T_END=$(date +%s%N)
+J_SELF=$(printf '{"cpu_s":%s,"wall_s":%s}' "$(jn "$CPU_S")" "$(awk -v d=$((T_END - T_START)) 'BEGIN{printf "%.2f", d/1e9}')")
+
+# ---------------------------------------------------------------- optional refinement (never needed): PSU_MODEL / PSU_CURVE
+# in the plugin's own cfg; the engine looks the model up in rules/psu-curves.json
+PSUCFG=$R/boot/config/plugins/unraid-flux-capacitor/unraid-flux-capacitor.cfg
+J_PSU=$(printf '{"model":%s,"curve":%s}' "$(js "$(cfg "$PSUCFG" PSU_MODEL)")" "$(js "$(cfg "$PSUCFG" PSU_CURVE)")")
+
+# ---------------------------------------------------------------- the document
+printf '{"schema_version":1,"collector":"flux-collect","collected_at":%s,"window_s":%s,"host":%s,"cpu":%s,"cpuidle":%s,"pkg_cstates":%s,"rapl":%s,"cpufreq":%s,' \
+  "$(js "$(date -Is)")" "$(awk -v u="$DT_US" 'BEGIN{printf "%.2f", u/1e6}')" "$J_HOST" "$J_CPU" "$J_CPUIDLE" "$J_MSR" "$J_RAPL" "$J_FREQ"
+printf '"pcie":{"aspm_policy":%s,"devices":%s},"firmware_aspm":%s,"sata":[%s],"nvme":%s,"disks":[%s],"diskstats_delta":{%s},"usb":[%s],"net":[%s],' \
+  "$(js "$POLICY")" "${J_PCI:-[]}" "$J_FWASPM" "$J_SATA" "$J_NVME" "$J_DISKS" "$J_DSTAT" "$J_USB" "$J_NET"
+printf '"interrupts":{"total_per_s":%s,"top":[%s]},"gpu":%s,"block":{%s},"writers":%s,"sata_lpm_ext_ports":%s,"sata_lpm_ext":%s,"containers":[%s],"vms":[%s],"ups":%s,"unraid":%s,"psu":%s,"syslog_counts":%s,"unspin":%s,"self_cost":%s,"notes":[%s]}\n' \
+  "$(jn "$IRQ_TOT")" "$J_IRQ" "$J_GPU" "$J_ROT" "$J_WRITERS" "$(jn "$LPMEXT")" "$J_LPMEXT" "${J_CT%,}" "${J_VM%,}" "$J_UPS" "$J_UNRAID" "$J_PSU" "$J_LOG" "$J_UNSPIN" "$J_SELF" "$(IFS=,; printf '%s' "${NOTES[*]-}")"

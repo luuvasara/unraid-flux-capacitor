@@ -1,0 +1,55 @@
+{
+  "case": {
+    "id": "E-24",
+    "url": "https://www.reddit.com/r/homelab/comments/sdv5eu/cant_get_to_lower_cstates/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: L1 enabled on bridges and NVMe, L1 substates capable but not enabled; intel_pstate disabled; nobody found the cause.",
+    "facts_from": "OP lspci: 'LnkCtl: ASPM L1 Enabled' on bridges, 'L1SubCtl1: PCI-PM_L1.2- PCI-PM_L1.1- ASPM_L1.2- ASPM_L1.1-' despite 'L1SubCap: ... ASPM_L1.2+'; 'it never goes lower the pc3'; MSI MAG B460 Torpedo, i3-10100, Unraid 6.10.0-rc2, intel_pstate disabled via syslinux."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.10.0-rc2",
+      "board": "MSI MAG B460 Torpedo",
+      "cmdline": "intel_pstate=disable"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i3-10100 CPU"
+    },
+    "cpufreq": {
+      "driver": "acpi-cpufreq"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "PCH root port",
+          "class": "PCI bridge",
+          "class_code": "0604",
+          "aspm_ctl": "L1 Enabled"
+        },
+        {
+          "name": "NVMe SSD",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "aspm_ctl": "L1 Enabled",
+          "l1ss_cap": {
+            "ASPM_L1.2": true
+          },
+          "l1ss_ctl": {
+            "PCI-PM_L1.2": false,
+            "PCI-PM_L1.1": false,
+            "ASPM_L1.2": false,
+            "ASPM_L1.1": false
+          }
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "case": {
+    "id": "E-12",
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "C3",
+      "X3"
+    ],
+    "expected_note": "Same X710-DA2: CPU x16 slot -> package C2/C3, chipset x4 slot works deeper (reader A/B). Blog comment.",
+    "facts_from": "Reader: 'my X710-da2 ... in x16 package c-state goes only to c2/c3' (works in x4 slot); ASUS Prime B760M D4."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "ASUS Prime B760M D4"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Intel X710-DA2",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "lanes": "cpu"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

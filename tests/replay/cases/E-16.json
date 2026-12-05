@@ -1,0 +1,47 @@
+{
+  "case": {
+    "id": "E-16",
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "P2",
+      "X16",
+      "B5"
+    ],
+    "expected_note": "Unconfigured onboard Realtek (enabled, not activated) held 50% C3 while the i350 was used; disabling it in BIOS fixed it. Debian router.",
+    "facts_from": "Author: 'built-in Realtek NIC was enabled in the BIOS but was NOT activated ... spend 50% of the time in C3'; ASUS H770, i3-12100, i350-T4."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "ASUS H770"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "12th Gen Intel(R) Core(TM) i3-12100"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek onboard NIC (not configured)",
+          "class": "Ethernet controller",
+          "class_code": "0200"
+        },
+        {
+          "name": "Intel I350-T4",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "8086:1521",
+          "driver": "igb"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "residency_pct": {
+        "PC3": 50
+      }
+    }
+  }
+}

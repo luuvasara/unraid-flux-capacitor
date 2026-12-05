@@ -1,0 +1,56 @@
+{
+ "case": {
+  "id": "T-02",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/48/",
+  "weight": 2,
+  "replayable": true,
+  "expected": [
+   "X1"
+  ],
+  "expected_note": "setting the two SATA hosts with HDDs to med_power_with_dipm: 17 W C6 -> 12 W C10 (bobbiverse, MSI B760M)",
+  "facts_from": "'Only once the two SATA hosts tied to my HDDs were set to med_power_with_dipm, did C10 start working'; before: C6, 17 W",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "Intel(R) Core(TM) i5-14400"
+  },
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:17.0",
+     "class": "SATA controller",
+     "class_code": "0106",
+     "vendor_device": "8086:7ae2",
+     "name": "Intel SATA Controller (AHCI)",
+     "driver": "ahci",
+     "lanes": "root-complex"
+    }
+   ]
+  },
+  "sata": [
+   {
+    "host": "host1",
+    "policy": "max_performance",
+    "controller": "00:17.0",
+    "usb": false
+   },
+   {
+    "host": "host2",
+    "policy": "max_performance",
+    "controller": "00:17.0",
+    "usb": false
+   }
+  ],
+  "pkg_cstates": {
+   "source": "powertop",
+   "deepest_reported": "PC6"
+  },
+  "wall": {
+   "watts": 17,
+   "source": "posted"
+  }
+ }
+}

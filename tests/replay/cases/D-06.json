@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "D-06",
+    "url": "https://forums.plex.tv/t/plex-not-respecting-scheduled-task-settings-keeps-spinning-up-disks-help/871848",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "No output posted (settings screenshots); same OP's Unraid-side thread D-07 carries the syslog."
+  }
+}

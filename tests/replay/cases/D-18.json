@@ -1,0 +1,27 @@
+{
+  "case": {
+    "id": "D-18",
+    "url": "https://forums.unraid.net/topic/195949-how-to-keep-windows-explorer-from-spinning-up-the-disks-in-my-array/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: staff blamed the aacraid controller/drive combination for read errors right after spin-up and advised disabling spin-down; no test. The read-error lines have no facts field.",
+    "facts_from": "Syslog: 'read SMART /dev/sdj' then 10 s later 'I/O error, dev sdj ... md: disk1 read error'; lspci: Adaptec Series 7 RAID bus controller (aacraid); 5 data disks."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "Adaptec Series 7",
+          "class": "RAID bus controller",
+          "class_code": "0104",
+          "driver": "aacraid"
+        }
+      ]
+    },
+    "syslog_counts": {
+      "read_smart": 1
+    }
+  }
+}

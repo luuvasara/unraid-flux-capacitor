@@ -1,0 +1,31 @@
+{
+  "case": {
+    "id": "B-02",
+    "url": "https://www.reddit.com/r/unRAID/comments/12tos4z/realtek_nic_preventing_lower_c_states_beyond_c3/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "P2"
+    ],
+    "expected_note": "Forcing L1 ASPM on the Realtek NIC (r8169) via sysfs took package C3 -> C8, ~10 W saved, stable a month.",
+    "facts_from": "Replier: 'echo 1 | sudo tee /sys/bus/pci/drivers/r8169/0000:02:00.0/link/l1_2_aspm' (driver and BDF) on an onboard Realtek; before: C3."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek onboard NIC (model not named)",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "bdf": "02:00.0",
+          "driver": "r8169"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

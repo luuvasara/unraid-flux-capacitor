@@ -1,0 +1,38 @@
+{
+  "case": {
+    "id": "D-01",
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "A2",
+      "S2",
+      "S1"
+    ],
+    "expected_note": "Three fixes in sequence: Windows Quick Access pins (smbd in Open Files) and a Shield client, system share on disk1, then disk15 spin-down 'Never' set back to Default -> 'immediately spun down'.",
+    "facts_from": "OP: 'lsof | grep disk15' shows shfs; Open Files: 'smbd was accessing my backup share'; Active Streams: Shield TV client; diagnostics: system share (docker.img, libvirt.img) on disk1 with cache=yes; disk15 spin-down 'Never'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "unraid": {
+      "per_disk_spindown": {
+        "disk15": 0
+      },
+      "shares": {
+        "system": {
+          "use_cache": "yes"
+        }
+      }
+    },
+    "wakers": [
+      {
+        "by": "smbd (Windows PC, Quick Access pinned folders)",
+        "kind": "smb-client"
+      },
+      {
+        "by": "NVIDIA Shield TV",
+        "kind": "smb-client"
+      }
+    ]
+  }
+}

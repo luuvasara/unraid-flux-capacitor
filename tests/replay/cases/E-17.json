@@ -1,0 +1,44 @@
+{
+  "case": {
+    "id": "E-17",
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Board swap (ASRock -> ASUS) took PC3/15 W -> PC10/7.2 W with display and USB dongle unplugged; BIOS/board difference is not OS-readable. Ubuntu.",
+    "facts_from": "Reader on ASRock: 'after force-ably enabling ASPM on the Realtek card, I couldn't get lower the PC-3 ... ~15 watts'; ASRock B760M Pro RS, i5-12600K, 980 Pro."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "ASRock B760M Pro RS"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "12th Gen Intel(R) Core(TM) i5-12600K"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek onboard NIC (ASPM forced)",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "aspm_ctl": "L1 Enabled"
+        },
+        {
+          "name": "Samsung 980 Pro",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    },
+    "wall": {
+      "watts": 15,
+      "source": "posted '~15 watts'"
+    }
+  }
+}

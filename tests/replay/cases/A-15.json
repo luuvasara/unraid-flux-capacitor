@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-15",
+    "url": "https://www.reddit.com/r/HomeServer/comments/yixk37/for_reference_x670e_and_b650_chipsets_use_the/",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Only a wall figure and an X670E-vs-B650 comparison; OP then suspects defective hardware and retracted comparison figures."
+  }
+}

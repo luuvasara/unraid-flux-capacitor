@@ -1,0 +1,23 @@
+{
+  "case": {
+    "id": "C-18",
+    "url": "https://github.com/openmediavault/openmediavault/issues/827",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "S4"
+    ],
+    "expected_note": "blktrace named smartctl reading every minute; removing smartmontools restored spin-down (A/B). OMV.",
+    "facts_from": "OP blktrace: '8,16 2 45 60.026569181 16282 D R 36 [smartctl]' repeated every minute; omv-confdbadm '\"powermode\": \"standby\"'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "wakers": [
+      {
+        "by": "smartctl (smartd)",
+        "kind": "system",
+        "period_min": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "case": {
+    "id": "P0-14",
+    "url": "https://forums.unraid.net/topic/192257-power-consumption-on-new-build-too-high/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: OP guesses the 9300-16i and the 4-port SATA card lack ASPM (lspci only as screenshots). No confirmed cause.",
+    "facts_from": "OP text: '85 W idle with all disks spun down'; 'powertop --auto-tune gave ~4 W'; platform: i3-14100, ASRock Z690 Steel Legend, 'LSI 9300-16i (16 disks) + 4-port PCIe x1 SATA card, 2x NVMe, RTL8125B, 24 HDD, Unraid 7.1.4'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "7.1.4",
+      "board": "ASRock Z690 Steel Legend"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "14th Gen Intel(R) Core(TM) i3-14100"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "LSI 9300-16i (SAS3008)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0097"
+        },
+        {
+          "name": "4-port PCIe x1 SATA card (chip not named)",
+          "class": "SATA controller",
+          "class_code": "0106"
+        },
+        {
+          "name": "Realtek RTL8125B",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "10ec:8125"
+        },
+        {
+          "name": "NVMe SSD",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        },
+        {
+          "name": "NVMe SSD",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        }
+      ]
+    },
+    "wall": {
+      "watts": 85,
+      "source": "posted, all disks spun down"
+    }
+  }
+}

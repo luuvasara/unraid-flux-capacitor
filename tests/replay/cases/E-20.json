@@ -1,0 +1,29 @@
+{
+  "case": {
+    "id": "E-20",
+    "url": "https://forums.unraid.net/topic/176866-intel-15th-gen-arrow-lake-thoughts/page/5/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved Arrow Lake case: package 'cannot get past C2' per powertop while intel_idle maps states to C3_ACPI (B4 measurement trap); microcode/kernel versions changed idle. Ubuntu.",
+    "facts_from": "OP: 'ASPM is enabled on all devices ... the CPU just cannot get past C2 ... over 20W'; Core Ultra 265K, ASUS W880-ACE / Z890M Prime, kernel 6.15."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "kernel": "6.15"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) Ultra 7 265K"
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    },
+    "wall": {
+      "watts": 20,
+      "source": "posted 'over 20W'"
+    }
+  }
+}

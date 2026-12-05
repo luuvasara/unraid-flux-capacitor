@@ -1,0 +1,348 @@
+[
+ {
+  "id": "core-deep-package-shallow",
+  "catalog": [
+   "X14"
+  ],
+  "layer": "measurement",
+  "named": false,
+  "question": "Cores show C10 but the package is shallow: which counts?",
+  "condition": {
+   "all": [
+    {
+     "fact": "d.core_deep_pct",
+     "op": "ge",
+     "value": 30
+    },
+    {
+     "fact": "d.pkg.shallow",
+     "op": "truthy"
+    },
+    {
+     "fact": "d.pkg.counters_available",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "Cores idle deep ({d.core_deep_pct} %), the package does not ({d.pkg.deepest})",
+  "evidence": [
+   "OS view: cores in C6 or deeper {d.core_deep_pct} % of the time",
+   "hardware view: package deepest {d.pkg.deepest}"
+  ],
+  "effect": {
+   "kind": "guard",
+   "text": "core C-states are not the saving; the package state is"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "powertop's core columns show what each core asked for. The saving comes from the package (Pkg(HW)), which needs all cores and all devices idle.",
+   "example": "a replier told an OP 'package won't use C states but the cores do' as if that were fine"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Core C10 shown, package stuck at C2/C3: the Pkg(HW) column is the saving, not the core columns",
+    "mark": "INF"
+   }
+  ],
+  "fix_via": [],
+  "risk": "none",
+  "inputs": [
+   "d.core_deep_pct",
+   "d.pkg.counters_available",
+   "d.pkg.shallow"
+  ]
+ },
+ {
+  "id": "ups-va-as-w",
+  "catalog": [
+   "X14"
+  ],
+  "layer": "measurement",
+  "named": false,
+  "question": "Is the UPS number real watts?",
+  "condition": {
+   "all": [
+    {
+     "fact": "ups.realpower_w",
+     "op": "gt",
+     "value": 0
+    },
+    {
+     "fact": "d.ups_va_as_w",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "The UPS reports {ups.realpower_w} \"W\", which equals its VA reading",
+  "evidence": [
+   "ups.realpower = ups.power = {ups.realpower_w} (driver {ups.driver})"
+  ],
+  "effect": {
+   "kind": "guard",
+   "text": "real watts are VA x power factor (0.90-0.99 for a modern PSU): {d.wall_w_range}"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "Some UPS firmware fills realpower with the apparent power (VA). Flux Capacitor uses the range.",
+   "example": "200 VA labelled W: real 180-198 W"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/45/",
+    "date": "2025",
+    "quote": "UPS meter showed 21 W where a plug meter showed 30 W (Napoleon)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "a wall meter",
+    "how": "one reading settles it"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "d.ups_va_as_w",
+   "ups.realpower_w"
+  ]
+ },
+ {
+  "id": "psu-unknown",
+  "catalog": [
+   "PSU1"
+  ],
+  "layer": "outside",
+  "named": false,
+  "question": "How much does the power supply lose?",
+  "condition": {
+   "all": [
+    {
+     "fact": "d.wall_w",
+     "op": "known"
+    },
+    {
+     "not": {
+      "fact": "host.virtual",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "Power supply loss: about {d.psu_loss_w} ({d.psu_basis})",
+  "evidence": [
+   "{d.psu_loss_text}",
+   "SMBIOS type 39 (power supply) is empty on desktop boards, so without your input the estimate uses one reviewed unit's low-load efficiency; setting the PSU model (optional) only narrows the range, nothing else depends on it"
+  ],
+  "effect": {
+   "kind": "outside_box",
+   "text": "an inefficient or oversized PSU at low load can lose more than every C-state fix together"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "Efficiency at 10-20 % load decides idle loss, and it differs by 10 points between units with the same 80 Plus badge. Look up the model's Cybenetics report at its low-load points.",
+   "example": "About 130 W DC through an unknown 80 Plus Gold unit loses about 15-19 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "An unnecessary high-power and/or inefficient power supply can raise the power consumption by 5 to 15W.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "optional refinement",
+    "how": "the PSU model (label on the unit) and its Cybenetics 10-20 % load efficiency narrow the range"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "d.wall_w",
+   "host.virtual"
+  ]
+ },
+ {
+  "id": "ups-own-draw",
+  "catalog": [
+   "PSU1"
+  ],
+  "layer": "outside",
+  "named": false,
+  "question": "What does the UPS itself cost?",
+  "condition": {
+   "fact": "ups.model",
+   "op": "known"
+  },
+  "title": "The UPS ({ups.model}) draws a few watts itself",
+  "evidence": [
+   "UPS {ups.model} via {ups.source}; its own draw is not in its load reading"
+  ],
+  "effect": {
+   "kind": "outside_box",
+   "text": "a line-interactive desktop UPS passes mains through and draws about 3-14 W itself; a double-conversion (online) unit loses several percent of the load more"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "Desktop units (APC Back-UPS, Eaton's desktop lines) are line-interactive: on mains they add no conversion loss, only their own electronics and charger. APC states under 3 W for a Back-UPS Pro unit; users measured 4-14 W on comparable units.",
+   "example": "an APC Back-UPS Pro: <3 W (vendor); a unit with no published figure: 4-14 W by comparison."
+  },
+  "sources": [
+   {
+    "url": "https://community.se.com/t5/APC-UPS-Data-Center-Enterprise/APC-Back-UPS-Pro-900-Idle-power-consume/td-p/297083",
+    "date": "2021-06-28",
+    "quote": "will draw <3W an hour while in an online \"idle\" condition. [APC staff answer about a Back-UPS Pro unit]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.eaton.com/sg/en-us/catalog/backup-power-ups-surge-it-power-distribution/eaton-5e-gen2-ups.html",
+    "date": "read 2026-12-05",
+    "quote": "The Eaton 5E Gen2 UPS is a single-phase line-interactive UPS, with power ratings from 700 - 2200 VA.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/homelab/comments/1064zhv/",
+    "date": "2023-01-08",
+    "quote": "APC Smart UPS 500 AVR 11 W, APC Back-UPS 650 4 W (comparable line-interactive units, measured by users)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "optional refinement",
+    "how": "a wall meter between the wall and the UPS, once with and once without the server"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "ups.model"
+  ]
+ },
+ {
+  "id": "ups-load-steps",
+  "catalog": [
+   "X14"
+  ],
+  "layer": "measurement",
+  "named": false,
+  "question": "How exact is the UPS number?",
+  "condition": {
+   "all": [
+    {
+     "fact": "ups.load_pct",
+     "op": "known"
+    },
+    {
+     "fact": "ups.realpower_w",
+     "op": "missing"
+    }
+   ]
+  },
+  "title": "The UPS gives only a load percentage ({ups.load_pct} %)",
+  "evidence": [
+   "ups.load {ups.load_pct} % of {ups.realpower_nominal_w} W nominal; one step = {d.ups_step_w} W"
+  ],
+  "effect": {
+   "kind": "guard",
+   "text": "single-watt savings are below the UPS's resolution; use it for trends"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "Some units (several APC Back-UPS models among them) report only a load percentage and the nominal watts. Without ups.realpower, watts are load % x nominal, in steps of 1 % of the nominal. It is taken as this server's draw (a switch or KVM on the same UPS would add a few W), and UPS meters can be off by a third.",
+   "example": "a UPS meter showed 21 W where a plug meter showed 30 W"
+  },
+  "sources": [
+   {
+    "url": "https://networkupstools.org/ddl/APC/Back-UPS_BX2200MI.html",
+    "date": "read 2026-12-05",
+    "quote": "ups.load 5; ups.realpower.nominal 1200 [an APC Back-UPS device report: load percentage and nominal watts, no ups.realpower]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/45/",
+    "date": "2025",
+    "quote": "UPS meter showed 21 W where a plug meter showed 30 W (Napoleon)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "a wall meter",
+    "how": "one reading"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "ups.load_pct",
+   "ups.realpower_w"
+  ]
+ },
+ {
+  "id": "vm-no-counters",
+  "catalog": [
+   "X14"
+  ],
+  "layer": "measurement",
+  "named": false,
+  "question": "Can this machine's idle be measured?",
+  "condition": {
+   "any": [
+    {
+     "fact": "host.virtual",
+     "op": "truthy"
+    },
+    {
+     "all": [
+      {
+       "fact": "cpuidle.driver",
+       "op": "in",
+       "value": [
+        "none",
+        ""
+       ]
+      },
+      {
+       "fact": "d.pkg.counters_available",
+       "op": "truthy"
+      },
+      {
+       "fact": "pkg_cstates.pkg_cst_limit_raw",
+       "op": "missing"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "This is a virtual machine: idle cannot be measured here",
+  "evidence": [
+   "CPU hypervisor flag: {host.virtual}; product: {host.product}; cpuidle driver: {cpuidle.driver}"
+  ],
+  "effect": {
+   "kind": "guard",
+   "text": "package states belong to the host, not this guest"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A guest has no real package state; run Flux Capacitor on the host.",
+   "example": "QEMU guest: cpuidle 'none', 0xE2 read I/O error"
+  },
+  "sources": [
+   {
+    "url": "https://docs.kernel.org/admin-guide/pm/intel_idle.html",
+    "date": "read 2026-12-04",
+    "quote": "If the processor model at hand is not recognized by intel_idle, but it supports MWAIT, the preliminary list of idle states coming from the ACPI tables is used",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [],
+  "risk": "none",
+  "inputs": [
+   "cpuidle.driver",
+   "d.pkg.counters_available",
+   "host.virtual",
+   "pkg_cstates.pkg_cst_limit_raw"
+  ]
+ }
+]

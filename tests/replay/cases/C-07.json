@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-07",
+    "url": "https://www.reddit.com/r/unRAID/comments/11r4ock/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Prose only (no output); the fix (SAS Spin Down plugin install order) has no catalog cause."
+  }
+}

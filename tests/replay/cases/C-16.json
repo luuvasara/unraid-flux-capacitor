@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-16",
+    "url": "https://forums.truenas.com/t/hdd-sleep-spindown-standby/13325/278",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Collection of different users' causes across a 168k-char thread (first 20k read); no single system state."
+  }
+}

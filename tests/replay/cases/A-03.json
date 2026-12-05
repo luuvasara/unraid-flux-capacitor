@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-03",
+    "url": "https://forums.unraid.net/topic/130162-ryzen-c-states-idle-power-draw/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Generic BIOS question with no posted output; the topic is idle-freeze stability (Power Supply Idle Control), not a power cause."
+  }
+}

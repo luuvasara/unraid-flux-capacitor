@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-06",
+    "url": "https://forums.unraid.net/topic/94589-unraid-on-amd-ryzen-power-states-and-stability/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Stability question (Zen1 idle freezes, RAM speed), not a power cause."
+  }
+}

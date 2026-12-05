@@ -1,0 +1,36 @@
+{
+  "case": {
+    "id": "C-01",
+    "url": "https://forums.unraid.net/topic/175322-unraid-6128-drives-won%E2%80%99t-stay-spun-down/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "S3"
+    ],
+    "expected_note": "md_write_method was left at reconstruct write; setting it to Auto stopped the hourly whole-array spin-up (OP report, no measurement).",
+    "facts_from": "File Activity: 'MODIFY => /mnt/disk9/Windows Backup/.../Config1.xml' hourly at :30; syslog 'emhttpd: read SMART /dev/sdh' / sdg / sdd on the whole array each hour; md_write_method reconstruct found in the thread; Unraid 6.12.8."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.8"
+    },
+    "unraid": {
+      "md_write_method": "1"
+    },
+    "disks": [
+      {
+        "name": "disk9",
+        "type": "Data"
+      }
+    ],
+    "wakers": [
+      {
+        "disk": "disk9",
+        "by": "Windows Backup (SMB client)",
+        "kind": "smb-client",
+        "period_min": 60
+      }
+    ]
+  }
+}

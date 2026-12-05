@@ -1,0 +1,33 @@
+{
+  "case": {
+    "id": "B-01",
+    "url": "https://www.reddit.com/r/unRAID/comments/12tos4z/realtek_nic_preventing_lower_c_states_beyond_c3/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "P2"
+    ],
+    "expected_note": "OP disabled the onboard RTL8111 in BIOS and used an Intel i350: package C3 -> C7 (powertop).",
+    "facts_from": "OP: lspci ASPM one-liner 'shows ASPM enabled on the Realtek NIC' (exact LnkCtl text not posted) plus 'pcilib: sysfs_read_vpd: read failed: No such device'; 'powertop stuck at pkg C3'; Gigabyte GA-H270M-DS3H."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Gigabyte GA-H270M-DS3H"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek RTL8111 (onboard)",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "10ec:8168"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

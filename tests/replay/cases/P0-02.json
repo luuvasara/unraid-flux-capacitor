@@ -1,0 +1,31 @@
+{
+  "case": {
+    "id": "P0-02",
+    "url": "https://www.reddit.com/r/unRAID/comments/13mkdql/hba_card_and_low_power_c_states/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "P3",
+      "X2"
+    ],
+    "expected_note": "OP removed the H220 (SAS2308) AND swapped Silicon Power SSDs for Samsung EVO at once -> C10 (powertop); the two causes were not separated.",
+    "facts_from": "OP text: with card 'lowest state C2 incl. spun-down drives'; 'HP H220 = LSI 9207-8i (SAS2308) P20 fw, 4x6TB SAS'. No lspci or watts posted."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "HP H220 (LSI 9207-8i, SAS2308)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0087"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-14",
+    "url": "https://www.reddit.com/r/unRAID/comments/1wx47rn/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "UI state desync (drives were in standby per smartctl), not an idle-power cause."
+  }
+}

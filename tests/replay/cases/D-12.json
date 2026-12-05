@@ -1,0 +1,19 @@
+{
+  "case": {
+    "id": "D-12",
+    "url": "https://www.reddit.com/r/unRAID/comments/1dtkwcs/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "A1"
+    ],
+    "expected_note": "Disabling dockers one at a time pinned it on qBittorrent seeding 850 torrents from disk1 (removal test); no fix applied yet.",
+    "facts_from": "OP: 'disk 1 is always on ... disabling dockers I've discovered its QBittorrent'; 'emhttpd: read SMART /dev/sdc'; 3x12TB (1 parity), NVMe cache, appdata on cache."
+  },
+  "facts": {
+    "schema_version": 1,
+    "containers": [
+      "qBittorrent"
+    ]
+  }
+}

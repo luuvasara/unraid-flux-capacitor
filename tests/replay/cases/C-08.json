@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-08",
+    "url": "https://www.reddit.com/r/unRAID/comments/1i67y6k/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Hardware fault (bay/cable) localised by swap; the only observation (no spin-down line for one disk, lsof empty) has no per-disk facts field."
+  }
+}

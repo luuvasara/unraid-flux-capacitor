@@ -1,0 +1,32 @@
+{
+ "case": {
+  "id": "T-08",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/33/",
+  "weight": 2,
+  "replayable": true,
+  "expected": [
+   "P3"
+  ],
+  "expected_note": "LSI HBA replaced with an ASM1166: about 111 W -> 95 W (1471, ASRock Z790M-ITX)",
+  "facts_from": "'HBA -> ASM1166: ~111 W -> 95 W'",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "01:00.0",
+     "class": "Serial Attached SCSI controller",
+     "class_code": "0107",
+     "name": "LSI SAS HBA (model not named)",
+     "driver": "mpt3sas"
+    }
+   ]
+  },
+  "wall": {
+   "watts": 111,
+   "source": "posted"
+  }
+ }
+}

@@ -1,0 +1,32 @@
+{
+  "case": {
+    "id": "E-21",
+    "url": "https://forums.unraid.net/topic/148317-system-cant-reach-deep-c-states-c2/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved, no replies; stripped build (HBA unplugged) still ~95% C2 at 77 W.",
+    "facts_from": "OP: 'on powertop even after auto-tune, I'm about 95% on C2 ... even with [HBA] unplugged'; 'current idle load is 77W'; i5-12500, MSI MAG B660M Bazooka DDR4."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "MSI MAG B660M Bazooka DDR4"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "12th Gen Intel(R) Core(TM) i5-12500"
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2",
+      "residency_pct": {
+        "PC2": 95
+      }
+    },
+    "wall": {
+      "watts": 77,
+      "source": "posted"
+    }
+  }
+}

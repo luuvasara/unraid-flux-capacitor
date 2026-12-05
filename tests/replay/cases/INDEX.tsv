@@ -1,0 +1,120 @@
+id	replayable	expected	weight	reason
+P0-01	true	P3	2	OP pulled the LSI 9211-8i (SAS2008): C2/40 W -> C7/13 W at the wall (removal test).
+P0-02	true	P3,X2	1	OP removed the H220 (SAS2308) AND swapped Silicon Power SSDs for Samsung EVO at once -> C10 (powertop); the two causes were not separated.
+P0-03	true	not_determinable	0.5	Counter-example: SAS2008-class HBAs coexisted with the deepest package state (PC6) on a Xeon E5 TrueNAS box; the engine must NOT blame the HBA.
+P0-04	true	P3	2	OP: wall 25 W without vs 45 W with the LSI 9207-8i (A/B by adding/removing the card).
+P0-05	true	not_determinable	1	Unresolved: repliers blamed the HBA, 14 HDDs and BIOS; OP never reported back. No confirmed cause.
+P0-06	true	not_determinable	1	Healthy reference box (package mostly C9, 20 W with drives down): nothing to fix; the engine must not name a blocker.
+P0-07	true	not_determinable	1	No cause confirmed: user accepts ~10% PC2 residency; savings came from spin-down (UPS 20 W vs 60 W spun up).
+P0-08	true	not_determinable	1	OP's only confirmed change was BIOS C-state 'auto' -> C10 (package none -> C2): a BIOS-only setting whose MSR limit was not posted. The HA/Zigbee VM remark came
+P0-09	true	P4,P1,C3	2	OP disabled the ASM1061 (all HDDs to Intel SATA) -> C6, 3-5 W less; then NVMe moved to a chipset slot -> C8, ~22 W lows (from 30 W). Two sequential measured cha
+P0-10	true	P2	2	User forced l1_aspm on the RTL8111H (r8169) via sysfs -> package C3 -> C7/C8, ~16 W, stable a year. Counter-report in the same thread: forcing it cut 2.5G throu
+P0-11	true	X17,U1,X7	2	VM stop -> C8 'pretty much immediately'; HA moved from VM to Docker 30 -> 25 W; then the Zigbee/Z-Wave USB-stick apps alone still held C2 and were moved to anot
+P0-12	true	not_determinable	1	Unresolved, contradictory Windows-vs-Linux VM claims; no cause confirmed.
+P0-13	true	P2	1	A/B by cable pull shows the link-up I226-V (igc) holds C2-C3 (confirmed cause; no fix found). Expected revised 2026-12-04 by the engine builder from not_determi
+P0-14	true	not_determinable	1	Unresolved: OP guesses the 9300-16i and the 4-port SATA card lack ASPM (lspci only as screenshots). No confirmed cause.
+P0-15	true	X2,P5	0.5	Fixed by installing on a NEW NVMe drive: package C2 -> C8 (powertop); old SN740 / P41 (or USB controller) blocked; culprit not isolated. Proxmox.
+P0-16	true	not_determinable	0.5	~200 -> 112 W came from BIOS ASPM + powersave governor + BIOS update + ASPM policy + WoL off etc. at once; none of their before-states were posted. The posted S
+A-01	false	not_determinable	1	No engine-readable output: BIOS settings in prose and a CoreFreq 'idle limit is C2' screenshot (a core limit, not package residency); unresolved.
+A-02	true	not_determinable	1	Unresolved: repliers' watt estimates (HBA, GPU, drives, PSU) were never measured; no strip-down test.
+A-03	false	not_determinable	1	Generic BIOS question with no posted output; the topic is idle-freeze stability (Power Supply Idle Control), not a power cause.
+A-04	false	not_determinable	1	Prose only ('idling 100w higher' than a 2700X, device list); no output the engine could read, no confirmed cause.
+A-05	false	not_determinable	1	Stability question (MCE at idle), not a power cause.
+A-06	false	not_determinable	1	Stability question (Zen1 idle freezes, RAM speed), not a power cause.
+A-07	true	not_determinable	1	Driver switch to amd_pstate was verified by scaling_driver read-back, but the power gain is only recalled ('10-15%'), never measured: not a confirmed cause.
+A-08	false	not_determinable	1	Recipe gist with an after-state claim only (screenshot); no problem-state output and no baseline.
+A-09	true	P3	0.5	Incremental wall-meter removal on TrueNAS: PSU swap ~15 W, 12 HDD ~15 W, 9400-16i ~10 W, ECO 45 W ~15 W. Only the HBA is an OS-visible cause (PSU and ECO mode a
+A-10	true	X11	0.5	Swapping the chiplet 5600X for a monolithic 5650G Pro (plus 35 W BIOS mode, same time) cut the wall 90-95 -> 60-65 W, everything else unchanged. Facts describe 
+A-11	false	not_determinable	0.5	Stability question (Zen idle hard-freezes, Typical Current Idle), not a power cause.
+A-12	true	not_determinable	1	75 -> 60 -> 50-55 W over several changes at once (PBO limits, Curve Optimizer, ASPM); not attributed per step.
+A-13	true	not_determinable	0.5	Unresolved sensor dispute (amdgpu 'PPT' read as CPU package power); no controlled measurement.
+A-14	true	not_determinable	0.5	Build log with itemised wall deltas (RAM speed/voltage, JMB585 +2.2 W, powertop <0.6 W); no single limiting cause to name.
+A-15	false	not_determinable	0.5	Only a wall figure and an X670E-vs-B650 comparison; OP then suspects defective hardware and retracted comparison figures.
+A-16	false	not_determinable	0.5	Generic advice thread, no outputs posted.
+A-17	false	not_determinable	0.5	Stability question (Zen+/EPYC C6 idle crash), not a power cause.
+A-18	false	not_determinable	0.5	Idle tables read only via excerpts (about 8k of 41k chars); no single system state or resolution read.
+B-01	true	P2	2	OP disabled the onboard RTL8111 in BIOS and used an Intel i350: package C3 -> C7 (powertop).
+B-02	true	P2	2	Forcing L1 ASPM on the Realtek NIC (r8169) via sysfs took package C3 -> C8, ~10 W saved, stable a month.
+B-03	true	P2	2	Installing the Realtek R8168 driver plugin removed the C3 cap (C8; C10 headless). Attached USB HID/BT dongle still pulled the package back to C3 (secondary).
+B-04	false	P4,P1,C3	1	Duplicate of P0-09 (same thread 170001, same ASM1061 lspci and fix); P0-09 is kept as the replayable case.
+B-05	false	not_determinable	1	Duplicate of P0-09 (same thread and box; Native-ASPM follow-up with C3 unchanged).
+B-06	false	P2	1	Duplicate of P0-10 (same thread, same forced l1_aspm report); P0-10 is kept.
+B-07	true	not_determinable	1	Unresolved: same _OSC/FADT lines appear on working and non-working boxes; J5005 stays ASPM Disabled under pcie_aspm=force and policy powersave.
+B-08	false	not_determinable	1	Stability question (silent hangs after enabling all BIOS ASPM options); no syslog or lspci of the failing state.
+B-09	true	not_determinable	1	OP's fix was a non-Unraid kernel (6.5.11) -> C6/C7; firmware advice untested on OP's box. The ASM1166 shows L1 Enabled, so the engine should not confidently bla
+B-10	true	C3,P4,X3	1	OP's own A/B: without the ASM1166 card C10, with it never below C2; card sits in the only (CPU-connected) slot of the ITX board. The slot explanation was a repl
+B-11	false	not_determinable	0.5	Blog table across several configurations (no single system state); 224 comments only partly read.
+B-12	true	C3,X3	0.5	Moving the X710-DA2 from the CPU x16 slot to a chipset x4 slot: package C2/C3 -> C6 (A/B). Multi-VC off helped an ASM1166 but not the X710. Intel community, OS 
+B-13	true	P2	0.5	Blog author (10th gen): disabling the onboard Realtek 8125 took the package C3/31 W -> C8/21 W.
+B-14	true	P1,P6,P3	0.5	Wall A/B: 16 W/C8 with no cards; ConnectX-3 back in 25 W; LSI 9211 26 W. Both lack L1 and keep their root port Disabled.
+B-15	false	P7	0.5	Stability side of forced ASPM (HBA fault_state resets); the fault_state lines have no facts field, and the DevSlp fix is BIOS-only. Same blog as B-14.
+B-16	true	X2,P5,C3	2	Adding the Samsung 980 in the CPU M.2 slot moved the box C3/17 W -> C2/24 W (OP measured); whether the drive model/quirk or the CPU lanes is the mechanism was n
+B-17	true	G1	2	Running nvidia-persistenced at boot dropped the P2000 P0 ~20 W -> P8 7-8 W (several users).
+B-18	true	not_determinable	1	VM start/stop leaves the host at C2 until reboot (C6 after reboot); unresolved, no fix besides reboot.
+B-19	true	not_determinable	1	Unresolved: whether the RTX 4060's ~50 W plugin reading is real was never settled; persistenced did not change it.
+B-20	true	not_determinable	0.5	A/B: link-up onboard NIC -> C2-C3 12-13 W, cable out -> C10 4-5 W; board returned, no fix; no ethtool/lspci posted, NIC model unknown, so no OS reading names it
+B-21	false	not_determinable	1	Duplicate of E-24 (same thread sdv5eu, same lspci); E-24 is kept.
+B-22	false	not_determinable	0.5	Duplicate of P0-15 (same STH thread 53305, same powertop/lspci output); P0-15 is kept.
+C-01	true	S3	1	md_write_method was left at reconstruct write; setting it to Auto stopped the hourly whole-array spin-up (OP report, no measurement).
+C-02	true	S6	2	Clearing the stale diskUUID in the pool cfg stopped the wakes; a manual run of the same btrfs command woke a spun-down disk (A/B).
+C-03	false	S4,A9	1	Duplicate of D-10 (same thread 193084, Home Assistant API poller); D-10 is kept.
+C-04	true	S3	1	Setting md_write_method to Auto 'definitely solved' the all-disk reads every ~15 s (OP, no numbers). The setting value is implied by the fix, not read from conf
+C-05	true	not_determinable	1	Unresolved: rollback 7.3.1 -> 7.3.0 helped some users, not others; staff: read SMART only shows the disk was up.
+C-06	true	S5	1	Card swap is the discriminating test: SAS drives get read errors/disabled on spin-down behind the 9305-24i, spin down fine on the old 9201-16i.
+C-07	false	not_determinable	1	Prose only (no output); the fix (SAS Spin Down plugin install order) has no catalog cause.
+C-08	false	not_determinable	1	Hardware fault (bay/cable) localised by swap; the only observation (no spin-down line for one disk, lsof empty) has no per-disk facts field.
+C-09	true	S2,A8	1	appdata and system (docker/libvirt images) lived on array disks; moving them to a new cache pool let disks stay spun down (OP, no numbers).
+C-10	true	not_determinable	1	One Seagate IronWolf model on both controllers; went away with a later Unraid version, unattributed.
+C-11	false	A2,S2,S1	1	Duplicate of D-01 (same thread 79994); D-01 is kept.
+C-12	false	not_determinable	1	No output posted (Open Files screenshot not transcribed); Cache Dirs fix vs appdata placement never separated.
+C-13	false	not_determinable	1	Prose only; the fix (SAS Spin Down plugin) has no catalog cause.
+C-14	false	not_determinable	1	UI state desync (drives were in standby per smartctl), not an idle-power cause.
+C-15	true	S4,A9	0.5	Traced: middlewared runs 'smartctl -x -jc' without -n standby every 90 min; manual '-n standby' left the drive asleep. TrueNAS.
+C-16	false	not_determinable	0.5	Collection of different users' causes across a 168k-char thread (first 20k read); no single system state.
+C-17	false	not_determinable	0.5	Posted smartctl -n standby/-n sleep demonstration has no facts field; the fix flipped without a known change.
+C-18	true	S4	0.5	blktrace named smartctl reading every minute; removing smartmontools restored spin-down (A/B). OMV.
+C-19	false	not_determinable	0.5	Prose only; firmware explanation is a guess, first page only.
+C-20	false	not_determinable	0.5	Only the first post was retrievable (prose); outcome not read.
+D-01	true	A2,S2,S1	1	Three fixes in sequence: Windows Quick Access pins (smbd in Open Files) and a Shield client, system share on disk1, then disk15 spin-down 'Never' set back to De
+D-02	true	A8,S2	1	Open Files exposed a container DB file left on disk1 (and, for a second user, syslog mirrored to an array share); moving them let disks sleep.
+D-03	true	A6,A7	1	File Activity showed Frigate's hourly retention offload and Sonarr/Radarr scheduled refreshes on the array; OP changed them, no later confirmation posted. Friga
+D-04	true	S4,A9	1	Disabling the SMART pollers (Telegraf hddtemp, Autofan) fixed individual users on 6.9.0; one safe-mode user needed the 6.9.1 OS fix (X13).
+D-05	true	not_determinable	1	Unresolved: Plex opens the same MKVs every 6 h even with scans/tasks off, and the disk's start/stop count did not rise (the open may not even spin it up).
+D-06	false	not_determinable	1	No output posted (settings screenshots); same OP's Unraid-side thread D-07 carries the syslog.
+D-07	true	A5	1	Moving the Plex scheduled-task window moved the all-disk spin-up (time correlation, vendor-acknowledged thumbnail bug); no fix exists.
+D-08	false	A5	1	Prose only ('narrowed the issue to Plex'); fix stated without any posted output.
+D-09	false	S4,A9	1	Prose only (screenshot not transcribed; File Activity empty); the HA poller was found by disabling it, not by a tool.
+D-10	true	S4,A9	1	A Home Assistant integration polling the Unraid API (SMART/temp) kept disks up; found by elimination after weeks; staff confirmed HA SMART reads spin drives.
+D-11	true	A7,A8	1	Nextcloud DEBUG log on an array share written every 15 min, and Transmission config/log on the array; moving them stopped it.
+D-12	true	A1	1	Disabling dockers one at a time pinned it on qBittorrent seeding 850 torrents from disk1 (removal test); no fix applied yet.
+D-13	true	A6	1	Bazarr's scheduled subtitle sync/search was the culprit; weekly/manual schedule gave ~70% HDD idle time.
+D-14	true	S3,A2,A10	1	Windows File History hourly backup to an SMB share woke ALL disks because reconstruct write was on; marked solved (which change OP kept is not stated).
+D-15	true	not_determinable	1	Unresolved: Scrutiny, reconstruct write, Plex scans all suspected; maintenance-mode test kept disks down.
+D-16	false	not_determinable	1	The posted reads (~3.4 KB/s, not in Open Files/File Activity) carry no disk names or window; the fix (consolidating leftover share directories) has no catalog c
+D-17	false	not_determinable	1	Prose only; the staff explanation was not applied (OP had not rebuilt).
+D-18	true	not_determinable	1	Unresolved: staff blamed the aacraid controller/drive combination for read errors right after spin-up and advised disabling spin-down; no test. The read-error l
+E-01	true	X2,P5	2	Lexar NM620 held the package at C2 on two platforms; Samsung 970 EVO Plus -> C6 (T20) / C8 (M900, 7 -> 4.6 W).
+E-02	true	not_determinable	0.5	Unresolved; powertop lists package rows to C10 but everything above C3 stays 0%. Ubuntu.
+E-03	true	not_determinable	1	Unresolved: same board Proxmox ~PC10 90%+ vs Unraid rc4 40% C10; kernel guessed, untested.
+E-04	false	not_determinable	1	Generalisation across many users' boards, no single system state.
+E-05	true	not_determinable	1	No cause: OP notes powertop package rows do not sum to 100% (tool cannot read the CPU); 13 W idle is already low.
+E-06	true	not_determinable	1	OP never reported back; the loadline/PSU fix was on a replier's different box.
+E-07	true	B1,B5	1	Enabling BIOS 'Platform Power Management' plus disabling onboard audio gave 25-28 W (before value not posted).
+E-08	true	G1	2	nvidia persistence brought the GPU 25 W -> 12 W (measured). The BIOS C-state 'auto' -> enabled change (none -> C3) is BIOS-only and not encoded.
+E-09	true	not_determinable	1	BIOS F21 update made idle ~70 W worse (governor options gone, CPU stuck at 4.5 GHz); unresolved. The earlier 25-45 -> 6-12 W came from several changes at once.
+E-10	true	P4	0.5	Measured matrix: with the JMB585 the package only reaches C3 ('lspci -vvv confirms that ASPM is not supported'); removing cards 11.6 W. Facts are the JMB585 con
+E-11	true	G1,G2	2	Unbinding the RTX 3070 from vfio and running nvidia-persistenced while the VM is off: 66 W -> 42 W.
+E-12	true	C3,X3	0.5	Same X710-DA2: CPU x16 slot -> package C2/C3, chipset x4 slot works deeper (reader A/B). Blog comment.
+E-13	true	C3,X3	0.5	Moving the dGPU from the CPU-lane slot to a chipset slot: C2 99% <26 W -> C2/C3 mix <22 W (measured). Blog comment.
+E-14	true	not_determinable	0.5	Unresolved: any device on onboard PCH SATA held C2; LPM/hotplug BIOS changes did not help. Linux live USB.
+E-15	true	P2	0.5	Without the RTL8125: pc10 55.8% -> 97.8%, 6.7-8.1 W -> 6.4-6.7 W (measured). Arch Linux.
+E-16	true	P2,X16,B5	0.5	Unconfigured onboard Realtek (enabled, not activated) held 50% C3 while the i350 was used; disabling it in BIOS fixed it. Debian router.
+E-17	true	not_determinable	0.5	Board swap (ASRock -> ASUS) took PC3/15 W -> PC10/7.2 W with display and USB dongle unplugged; BIOS/board difference is not OS-readable. Ubuntu.
+E-18	true	X4,X5	0.5	Ignoring LTR for SATA and SOUTHPORT_G (the AST1150 BMC bridge) gave PC10 (without CPU-attached NVMe/Arc); C2 52-57 W vs C6/C10 32-35 W at the wall. Policy power
+E-19	true	B1,P2,X11	0.5	Hidden BIOS 'Low Power S0 Idle Capability' + RTL8125B disabled + RAM locked 2100 MHz at once: PC3/15 W -> PC6/9 W.
+E-20	true	not_determinable	0.5	Unresolved Arrow Lake case: package 'cannot get past C2' per powertop while intel_idle maps states to C3_ACPI (B4 measurement trap); microcode/kernel versions c
+E-21	true	not_determinable	1	Unresolved, no replies; stripped build (HBA unplugged) still ~95% C2 at 77 W.
+E-22	true	not_determinable	1	Bug report with no replies: C10 on 6.12.4, only C2 on later versions; X13 needs history the fixture does not have.
+E-23	false	not_determinable	1	Duplicate of P0-08 (same reddit thread 11mfsl5); P0-08 is kept.
+E-24	true	not_determinable	1	Unresolved: L1 enabled on bridges and NVMe, L1 substates capable but not enabled; intel_pstate disabled; nobody found the cause.
+E-25	false	not_determinable	1	Duplicate of P0-13 (same Intel community thread; only a search snippet was read).

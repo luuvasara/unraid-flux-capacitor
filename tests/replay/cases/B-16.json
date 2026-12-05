@@ -1,0 +1,57 @@
+{
+  "case": {
+    "id": "B-16",
+    "url": "https://forums.unraid.net/topic/196561-nvme-prevents-higher-c-states-due-to-wrong-kernel-settings-power-saving-settings/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "X2",
+      "P5",
+      "C3"
+    ],
+    "expected_note": "Adding the Samsung 980 in the CPU M.2 slot moved the box C3/17 W -> C2/24 W (OP measured); whether the drive model/quirk or the CPU lanes is the mechanism was never tested.",
+    "facts_from": "OP dmesg: 'nvme 0000:02:00.0: platform quirk: setting simple suspend', 'nvme nvme1: D3 entry latency set to 8 seconds'; power_state D0; 'APSTE Enabled'; 'Pkg C2, ~24 W'; Samsung 980 in CPU M.2, ASM1166, I225-V, Unraid 6.12.54."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.54"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Samsung 980 (DRAM-less)",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "lanes": "cpu"
+        },
+        {
+          "name": "WD SN720-class NVMe",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        },
+        {
+          "name": "ASMedia ASM1166",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "1b21:1166"
+        },
+        {
+          "name": "Intel I225-V",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "8086:15f3",
+          "driver": "igc"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    },
+    "wall": {
+      "watts": 24,
+      "source": "posted '~24 W' after adding the Samsung 980"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "case": {
+    "id": "P0-13",
+    "url": "https://community.intel.com/t5/Ethernet-Products/Linux-Power-reduction-Intel-NIC-I226-V-blocking-higher-C-States/m-p/1604960",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "P2"
+    ],
+    "expected_note": "A/B by cable pull shows the link-up I226-V (igc) holds C2-C3 (confirmed cause; no fix found). Expected revised 2026-12-04 by the engine builder from not_determinable to P2: the catalog's P2 pass-2 update covers 'i226-v prevents higher C-states' (powertop p32), and a cable-pull A/B is a confirmation.",
+    "facts_from": "OP lspci -v: '04:00.0 Ethernet controller: Intel Corporation Ethernet Controller I226-V (rev 06) ... Capabilities: [1e0] L1 PM Substates ... Kernel driver in use: igc'; 'Cable plugged: stuck C2-C3'; Unraid 6.12.10 kernel 6.1.79; i3-12100, Asus ROG Strix B760-I."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.10",
+      "kernel": "6.1.79",
+      "board": "Asus ROG Strix B760-I"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "12th Gen Intel(R) Core(TM) i3-12100"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Intel Corporation Ethernet Controller I226-V (rev 06)",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "8086:125c",
+          "bdf": "04:00.0",
+          "driver": "igc"
+        }
+      ]
+    },
+    "net": [
+      {
+        "driver": "igc",
+        "pci": "04:00.0",
+        "operstate": "up"
+      }
+    ],
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

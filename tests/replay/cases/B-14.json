@@ -1,0 +1,56 @@
+{
+  "case": {
+    "id": "B-14",
+    "url": "https://z8.re/blog/aspm.html",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "P1",
+      "P6",
+      "P3"
+    ],
+    "expected_note": "Wall A/B: 16 W/C8 with no cards; ConnectX-3 back in 25 W; LSI 9211 26 W. Both lack L1 and keep their root port Disabled.",
+    "facts_from": "Author lspci: ConnectX-3 'LnkCap: ... ASPM L0s, Exit Latency L0s unlimited' / 'LnkCtl: ASPM Disabled', root port '00:1c.4' 'ASPM Disabled'; 'Package stuck at C2/C3'; i3-10100T, Gigabyte Z590 D, LSI 9211-8i."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Gigabyte Z590 D"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i3-10100T CPU"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Mellanox ConnectX-3",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "15b3:1003",
+          "root_port": "00:1c.4",
+          "aspm_cap": "L0s",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "PCH root port",
+          "class": "PCI bridge",
+          "class_code": "0604",
+          "bdf": "00:1c.4",
+          "lanes": "chipset",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "LSI 9211-8i (SAS2008)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0072"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

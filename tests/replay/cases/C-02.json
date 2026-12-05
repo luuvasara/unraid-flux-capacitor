@@ -1,0 +1,36 @@
+{
+  "case": {
+    "id": "C-02",
+    "url": "https://forums.unraid.net/topic/151782-disk-spinning-up-after-less-than-a-minute-even-with-docker-completely-disabled/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "S6"
+    ],
+    "expected_note": "Clearing the stale diskUUID in the pool cfg stopped the wakes; a manual run of the same btrfs command woke a spun-down disk (A/B).",
+    "facts_from": "iotop: 'btrfs filesystem show 32f96308-...' reading 12-75 MB/s every minute; pstree 'crond-sh-monitor-sh-btrfs'; syslog 'spinning down /dev/sdd' then 'read SMART /dev/sdd' ~65 s later; LSI SAS2308 + onboard SATA; Unraid 6.12.8."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.8"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "LSI SAS2308",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0087"
+        }
+      ]
+    },
+    "wakers": [
+      {
+        "by": "btrfs filesystem show <uuid> (Dynamix monitor via crond)",
+        "kind": "system",
+        "period_min": 1
+      }
+    ]
+  }
+}

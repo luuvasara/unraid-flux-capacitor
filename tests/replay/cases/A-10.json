@@ -1,0 +1,36 @@
+{
+  "case": {
+    "id": "A-10",
+    "url": "https://forums.truenas.com/t/truenas-idle-power-savings-zen-3-ryzen-cpus-ecc-ram-and-kill-a-watt-an-adventure-begins/11848",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "X11"
+    ],
+    "expected_note": "Swapping the chiplet 5600X for a monolithic 5650G Pro (plus 35 W BIOS mode, same time) cut the wall 90-95 -> 60-65 W, everything else unchanged. Facts describe the 5600X state.",
+    "facts_from": "OP: 5600X system with drives+HBA '90-95w' (same PSU) vs 'B550 + 5650G Pro ... + 35w BIOS mode Idle Power 60-65w'; LSI 9400-16i, 12 HDD."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "MSI B550 Pro-VDH"
+    },
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD Ryzen 5 5600X 6-Core Processor"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "LSI 9400-16i",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107"
+        }
+      ]
+    },
+    "wall": {
+      "watts": 90,
+      "source": "posted Kill-A-Watt '90-95w', new PSU, 5600X"
+    }
+  }
+}

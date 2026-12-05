@@ -1,0 +1,2 @@
+Dec  5 08:00:00 host emhttpd: spinning down /dev/sdd
+Dec  5 08:00:01 host kernel: ata9: SATA max UDMA/133 abar m8192@0x84a00000 port 0x84a00100 irq 155 lpm-pol 0 ext

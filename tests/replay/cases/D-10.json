@@ -1,0 +1,31 @@
+{
+  "case": {
+    "id": "D-10",
+    "url": "https://forums.unraid.net/topic/193084-drives-immediately-spin-up-after-spinning-down-714/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "S4",
+      "A9"
+    ],
+    "expected_note": "A Home Assistant integration polling the Unraid API (SMART/temp) kept disks up; found by elimination after weeks; staff confirmed HA SMART reads spin drives.",
+    "facts_from": "Syslog: 'spinning down /dev/sdd' then 'read SMART /dev/sdd' 1 s later (also sde); OP: 'Docker and VM completely disabled and it still happens'; Open Files/File Activity empty; Unraid 7.1.4, MSI H610M-E, i5-14600."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "7.1.4",
+      "board": "MSI H610M-E"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "14th Gen Intel(R) Core(TM) i5-14600"
+    },
+    "containers": [],
+    "vms": [],
+    "syslog_counts": {
+      "spinning_down": 2,
+      "read_smart": 2
+    }
+  }
+}

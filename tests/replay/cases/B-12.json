@@ -1,0 +1,35 @@
+{
+  "case": {
+    "id": "B-12",
+    "url": "https://community.intel.com/t/using-x16-pcie-slot-disables-low-package-c-states-aspm-alderlake-and-raptorlake/119722",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "C3",
+      "X3"
+    ],
+    "expected_note": "Moving the X710-DA2 from the CPU x16 slot to a chipset x4 slot: package C2/C3 -> C6 (A/B). Multi-VC off helped an ASM1166 but not the X710. Intel community, OS not given.",
+    "facts_from": "OP text: 'X710-DA2 in CPU x16 slot -> pkg C3 (C2 later); same card in chipset x4 slot -> C6'; i3-13100 on ASUS B760."
+  },
+  "facts": {
+    "schema_version": 1,
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i3-13100"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Intel X710-DA2",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "lanes": "cpu"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "B-08",
+    "url": "https://forums.unraid.net/topic/111921-why-is-aspm-disabled-in-unraid-while-its-enabled-in-ubuntu/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Stability question (silent hangs after enabling all BIOS ASPM options); no syslog or lspci of the failing state."
+  }
+}

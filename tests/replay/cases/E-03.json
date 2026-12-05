@@ -1,0 +1,40 @@
+{
+  "case": {
+    "id": "E-03",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/14/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: same board Proxmox ~PC10 90%+ vs Unraid rc4 40% C10; kernel guessed, untested.",
+    "facts_from": "OP: 'unraid is 40% at C10 20% at C8 and random stuff in other states', '12W idle with X710'; Unraid 6.12.0-rc4.1 (kernel 6.1.26), Asus Prime Z790M-Plus D4, X710-DA2."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.0-rc4.1",
+      "kernel": "6.1.26",
+      "board": "Asus Prime Z790M-Plus D4"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Intel X710-DA2",
+          "class": "Ethernet controller",
+          "class_code": "0200"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC10",
+      "residency_pct": {
+        "PC8": 20,
+        "PC10": 40
+      }
+    },
+    "wall": {
+      "watts": 12,
+      "source": "posted '12W idle with X710'"
+    }
+  }
+}

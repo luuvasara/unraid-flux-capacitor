@@ -1,0 +1,59 @@
+{
+ "_note": "What flux-collect 2026.12.05a reads from the same files that 2026.12.04b missed: var.ini spindownDelay (disk.cfg is CRLF), drive models from sysfs, the FADT/_OSC boot lines from the syslog (dmesg had wrapped), writes since boot.",
+ "unraid": {
+  "spindown_delay_default": 0,
+  "spindown_delay_source": "var.ini",
+  "per_disk_spindown": {}
+ },
+ "firmware_aspm": {
+  "source": "dmesg+syslog",
+  "fadt_unsupported": true,
+  "os_controls_pcie": true,
+  "lines": [
+   "r8125 0000:0a:00.0: can't disable ASPM; OS doesn't have ASPM control",
+   "acpi PNP0A08:00: _OSC: OS now controls [AER PCIeCapability LTR]",
+   "acpi PNP0A08:00: FADT indicates ASPM is unsupported, using BIOS configuration"
+  ]
+ },
+ "block": {
+  "sdb": {
+   "model": "WDC WD80EFZZ-68B"
+  },
+  "sdc": {
+   "model": "WDC WD80EFZZ-68B",
+   "writes_since_boot": 0
+  },
+  "sdd": {
+   "model": "TOSHIBA HDWD120",
+   "writes_since_boot": 0
+  },
+  "sde": {
+   "model": "WDC WD20EZBX-00A",
+   "writes_since_boot": 0
+  },
+  "sdk": {
+   "model": "TOSHIBA HDWD120",
+   "writes_since_boot": 0
+  },
+  "sdn": {
+   "model": "WDC WD20EZBX-00A",
+   "writes_since_boot": 0
+  },
+  "sdp": {
+   "model": "ST4000VN006-3CW1",
+   "writes_since_boot": 0
+  },
+  "sdh": {
+   "model": "CT500MX500SSD1",
+   "writes_since_boot": 0
+  },
+  "sdi": {
+   "model": "KINGSTON SA400S3",
+   "writes_since_boot": 0
+  },
+  "sdj": {
+   "model": "SanDisk SDSSDA12",
+   "writes_since_boot": 0
+  }
+ }
+}

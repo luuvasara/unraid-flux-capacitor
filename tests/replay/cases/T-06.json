@@ -1,0 +1,40 @@
+{
+ "case": {
+  "id": "T-06",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/30/",
+  "weight": 2,
+  "replayable": true,
+  "expected": [
+   "C3",
+   "X3",
+   "P4"
+  ],
+  "expected_note": "ASM1166 in the CPU x16 slot: 27-28 W C3; removed: 24-25 W C6 (bigup)",
+  "facts_from": "'ASM1166 in CPU x16 slot removed: 27-28 W C3 -> 24-25 W C6'",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "01:00.0",
+     "class": "SATA controller",
+     "class_code": "0106",
+     "vendor_device": "1b21:1166",
+     "name": "ASMedia ASM1166 Serial ATA Controller",
+     "lanes": "cpu",
+     "root_port": "00:01.0"
+    }
+   ]
+  },
+  "pkg_cstates": {
+   "source": "powertop",
+   "deepest_reported": "PC3"
+  },
+  "wall": {
+   "watts": 27.5,
+   "source": "posted"
+  }
+ }
+}

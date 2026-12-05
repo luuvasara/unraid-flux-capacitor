@@ -1,0 +1,38 @@
+{
+  "case": {
+    "id": "B-13",
+    "url": "https://www.michaelstinkerings.org/the-curse-of-intel-12th-gen-c-states/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "P2"
+    ],
+    "expected_note": "Blog author (10th gen): disabling the onboard Realtek 8125 took the package C3/31 W -> C8/21 W.",
+    "facts_from": "Author table: 'NIC Off, NVMe at CPU: C8 21 W' vs C3 31 W with the onboard Realtek 8125 on; i9-10850K."
+  },
+  "facts": {
+    "schema_version": 1,
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i9-10850K CPU"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek RTL8125 (onboard)",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "10ec:8125"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    },
+    "wall": {
+      "watts": 31,
+      "source": "posted, onboard NIC enabled"
+    }
+  }
+}

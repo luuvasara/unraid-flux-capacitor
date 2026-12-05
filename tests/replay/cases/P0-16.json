@@ -1,0 +1,56 @@
+{
+  "case": {
+    "id": "P0-16",
+    "url": "https://forums.servethehome.com/index.php?threads/is-aspm-working.45359/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "~200 -> 112 W came from BIOS ASPM + powersave governor + BIOS update + ASPM policy + WoL off etc. at once; none of their before-states were posted. The posted SAS3008 'ASPM not supported' coexisted with >95% C6, so the HBA is not the answer either.",
+    "facts_from": "OP lspci: '51:00.0 Serial Attached SCSI controller: Broadcom / LSI SAS3008 ... LnkCap: ... ASPM not supported / LnkCtl: ASPM Disabled', X520 'LnkCap: ... ASPM L0s ... LnkCtl: ASPM Disabled'; 'powertop: >95% C6'; Supermicro X12SPL, Xeon 4310, Proxmox."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Supermicro X12SPL"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) Silver 4310"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Broadcom / LSI SAS3008 (9300-8i)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0097",
+          "bdf": "51:00.0",
+          "aspm_cap": "not supported",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "Broadcom / LSI SAS3008 (9300-8i)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0097"
+        },
+        {
+          "name": "Intel X520 (82599)",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "aspm_cap": "L0s",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "Intel X520 (82599)",
+          "class": "Ethernet controller",
+          "class_code": "0200"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC6"
+    }
+  }
+}

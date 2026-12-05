@@ -1,0 +1,29 @@
+{
+  "case": {
+    "id": "P0-12",
+    "url": "https://forums.unraid.net/topic/142501-no-package-c-states-reached-after-starting-vm/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved, contradictory Windows-vs-Linux VM claims; no cause confirmed.",
+    "facts_from": "User text: 'Linux/HA VM: idle C3, 35 W wall. Windows VM: no C3, 55 W'; i5-13500."
+  },
+  "facts": {
+    "schema_version": 1,
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i5-13500"
+    },
+    "vms": [
+      "Windows VM"
+    ],
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "C0"
+    },
+    "wall": {
+      "watts": 55,
+      "source": "posted wall, Windows VM running"
+    }
+  }
+}

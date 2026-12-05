@@ -1,0 +1,4 @@
+.build.*
+tests/.work/
+__pycache__/
+*.pyc

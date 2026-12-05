@@ -1,0 +1,49 @@
+{
+  "case": {
+    "id": "E-07",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "B1",
+      "B5"
+    ],
+    "expected_note": "Enabling BIOS 'Platform Power Management' plus disabling onboard audio gave 25-28 W (before value not posted).",
+    "facts_from": "lspci: 'LnkCtl: ASPM Disabled' on LSI SAS2008 and TBS tuner, 'ASPM L1 Enabled' only on NVMe; dmesg 'ACPI FADT declares the system doesn't support PCIe ASPM, so disable it', 'mpt3sas 0000:01:00.0: can't disable ASPM; OS doesn't have ASPM control'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "firmware_aspm": {
+      "fadt_unsupported": true,
+      "lines": [
+        "ACPI FADT declares the system doesn't support PCIe ASPM, so disable it",
+        "mpt3sas 0000:01:00.0: can't disable ASPM; OS doesn't have ASPM control"
+      ]
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "LSI SAS2008",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0072",
+          "bdf": "01:00.0",
+          "driver": "mpt3sas",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "TBS DVB tuner",
+          "class": "Multimedia video controller",
+          "class_code": "0400",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "Toshiba NVMe",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "aspm_ctl": "L1 Enabled"
+        }
+      ]
+    }
+  }
+}

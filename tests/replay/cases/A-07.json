@@ -1,0 +1,30 @@
+{
+  "case": {
+    "id": "A-07",
+    "url": "https://forums.unraid.net/topic/134103-solved-modprobe-blacklisting-and-amd-p-state/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Driver switch to amd_pstate was verified by scaling_driver read-back, but the power gain is only recalled ('10-15%'), never measured: not a confirmed cause.",
+    "facts_from": "OP: 'cat .../cpu0/cpufreq/scaling_driver' -> 'acpi-cpufreq' after adding 'modprobe.blacklist=acpi_cpufreq amd_pstate.shared_mem=1'; Unraid 6.11.5 (kernel 5.19); '60-65W idle with 2 spinning disks'; Ryzen 9 3900X."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.11.5",
+      "kernel": "5.19",
+      "cmdline": "modprobe.blacklist=acpi_cpufreq amd_pstate.shared_mem=1"
+    },
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD Ryzen 9 3900X 12-Core Processor"
+    },
+    "cpufreq": {
+      "driver": "acpi-cpufreq"
+    },
+    "wall": {
+      "watts": 60,
+      "source": "posted '60-65W idle with 2 spinning disks'"
+    }
+  }
+}

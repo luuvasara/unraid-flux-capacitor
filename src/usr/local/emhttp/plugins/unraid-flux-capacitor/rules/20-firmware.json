@@ -1,0 +1,147 @@
+[
+ {
+  "id": "bios-owns-aspm",
+  "catalog": [
+   "B1",
+   "B3"
+  ],
+  "layer": "bios",
+  "question": "Why is ASPM off everywhere?",
+  "condition": {
+   "all": [
+    {
+     "fact": "d.firmware_owns_aspm",
+     "op": "truthy"
+    },
+    {
+     "count": {
+      "in": "d.endpoints",
+      "where": {
+       "fact": "item.d.aspm_state",
+       "op": "in",
+       "value": [
+        "l1_off",
+        "no_l1_hw"
+       ]
+      }
+     },
+     "op": "ge",
+     "value": 1
+    }
+   ]
+  },
+  "title": "The firmware keeps ASPM to itself and left the links off",
+  "evidence": [
+   "{d.firmware_aspm_evidence}",
+   "links capable of L1 but off: see the devices below"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "with links held in L0 the package stays at PC2/PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "When the FADT says ASPM is unsupported, Linux leaves ASPM to the firmware and cannot turn it on; policy writes fail. The FADT line alone proves nothing (it appears on working boxes too); the LnkCtl values of the devices do.",
+   "example": "every NVMe and the NIC at 'ASPM Disabled' although LnkCap lists L1."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/111921-why-is-aspm-disabled-in-unraid-while-its-enabled-in-ubuntu/",
+    "date": "2021-08",
+    "quote": "FADT indicates ASPM is unsupported, using BIOS configuration [posted boot log]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.reddit.com/r/homelab/comments/1998oh8/how_to_get_higher_pkg_cstates_on_asrock/",
+    "date": "2024-01-17",
+    "quote": "As we all know, ASRock is notorious for limiting C-States on their boards which is not very good for low power consumption.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/182122-road-to-low-idle-consumption-build-asrock-z690-extreme-13th-gen-intel/",
+    "date": "2025-01-21",
+    "quote": "After enabling the hidden \"Lower Power S0 Idle Capability\" option an idle power consumption dropped from **20W** to **14W**",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/111921-why-is-aspm-disabled-in-unraid-while-its-enabled-in-ubuntu/",
+    "date": "2021-08",
+    "quote": "the FADT/_OSC lines appear on working and non-working systems alike; check LnkCtl instead",
+    "mark": "INF"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "PCIe / chipset: enable ASPM (PEG, PCH, DMI) and 'Native ASPM'; ASRock hides some as 'Low Power S0 Idle Capability'"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "d.endpoints",
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state"
+  ]
+ },
+ {
+  "id": "acpi-idle-fallback",
+  "catalog": [
+   "B4",
+   "X14"
+  ],
+  "layer": "measurement",
+  "question": "powertop shows only C3 / C3_ACPI: is that real?",
+  "condition": {
+   "all": [
+    {
+     "fact": "d.acpi_fallback",
+     "op": "truthy"
+    },
+    {
+     "fact": "d.is_intel",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "Idle states come from ACPI tables (intel_idle does not know this CPU)",
+  "evidence": [
+   "cpuidle driver: {cpuidle.driver}; state names end in _ACPI"
+  ],
+  "effect": {
+   "kind": "measurement_trap",
+   "text": "the state names undercount what the hardware reaches; package residency comes from the MSR counters instead"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "On CPUs intel_idle has no table for, the kernel uses the ACPI _CST list; 'C3_ACPI' can be a deeper hardware state. powertop then shows only C1-C3. It is a display artefact, not a cap.",
+   "example": "Raptor/Arrow Lake: powertop shows C3, the package still reaches C8-C10."
+  },
+  "sources": [
+   {
+    "url": "https://docs.kernel.org/admin-guide/pm/intel_idle.html",
+    "date": "read 2026-12-04",
+    "quote": "If the processor model at hand is not recognized by intel_idle, but it supports MWAIT, the preliminary list of idle states coming from the ACPI tables is used",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/182122-road-to-low-idle-consumption-build-asrock-z690-extreme-13th-gen-intel/",
+    "date": "2025-03-01",
+    "quote": "This means RaptorLake CPUs won't get direct c-state control from Linux intel_idle driver and ACPI fallback will be always used.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "none",
+    "how": "nothing to fix; read the package counters"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "d.acpi_fallback",
+   "d.is_intel"
+  ]
+ }
+]

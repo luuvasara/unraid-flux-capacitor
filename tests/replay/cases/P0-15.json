@@ -1,0 +1,67 @@
+{
+  "case": {
+    "id": "P0-15",
+    "url": "https://forums.servethehome.com/index.php?threads/problems-with-c-package-states-and-energy-saving.53305/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "X2",
+      "P5"
+    ],
+    "expected_note": "Fixed by installing on a NEW NVMe drive: package C2 -> C8 (powertop); old SN740 / P41 (or USB controller) blocked; culprit not isolated. Proxmox.",
+    "facts_from": "OP powertop: 'C2 (pc2) 84.8%  C3 (pc3) 0.0% ... C10 (pc10) 0.0%' with cores C7 92-97% and 'C3_ACPI ~98%'; OP: all lspci ASPM 'L1 Enabled'; M90q Gen4 i5-13500, X710-DA2, WD SN740 256G, SK hynix P41 Pro 1T."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Lenovo ThinkCentre M90q Gen4"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i5-13500"
+    },
+    "cpuidle": {
+      "states": [
+        {
+          "name": "C3_ACPI",
+          "residency_pct": 98
+        }
+      ]
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Intel X710-DA2",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "aspm_ctl": "L1 Enabled"
+        },
+        {
+          "name": "WD SN740 256GB",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "aspm_ctl": "L1 Enabled"
+        },
+        {
+          "name": "SK hynix Platinum P41 Pro 1TB",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "aspm_ctl": "L1 Enabled"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2",
+      "residency_pct": {
+        "PC2": 84.8,
+        "PC3": 0,
+        "PC6": 0,
+        "PC7": 0,
+        "PC8": 0,
+        "PC9": 0,
+        "PC10": 0
+      }
+    }
+  }
+}

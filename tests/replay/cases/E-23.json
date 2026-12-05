@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "E-23",
+    "url": "https://www.reddit.com/r/unRAID/comments/11mfsl5/how_do_i_get_my_package_c_state_to_work/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Duplicate of P0-08 (same reddit thread 11mfsl5); P0-08 is kept."
+  }
+}

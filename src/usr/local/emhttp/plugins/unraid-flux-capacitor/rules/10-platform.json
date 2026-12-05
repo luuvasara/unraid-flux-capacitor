@@ -1,0 +1,594 @@
+[
+ {
+  "id": "bios-pkg-limit",
+  "catalog": [
+   "B2"
+  ],
+  "layer": "bios",
+  "question": "Why does the package never go deeper than this?",
+  "inputs": [
+   "pkg_cstates.pkg_cst_limit_raw"
+  ],
+  "condition": {
+   "fact": "d.pkg.limit_idx",
+   "op": "lt",
+   "value": 5
+  },
+  "title": "The BIOS limits the package to {d.pkg.limit_state}",
+  "evidence": [
+   "MSR 0xE2 (package C-state limit) bits 3:0 = {pkg_cstates.pkg_cst_limit_raw} -> {d.pkg.limit_state}; locked: {pkg_cstates.pkg_cst_locked}",
+   "measured deepest package state in the window: {d.pkg.deepest}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap_fact": "d.pkg.limit_state",
+   "text": "no package state deeper than {d.pkg.limit_state}, whatever the devices do"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "The firmware writes a package C-state limit into the CPU at boot. The CPU never goes deeper, so every device or setting below this line saves nothing until the limit is raised.",
+   "example": "Limit 0 (C0/C1): cores idle in C10 but the package never sleeps; a board's 'Package C State Limit: Auto' often means this (mgutt)."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "enable all C-States like C7/C9/C10 in the CPU settings (\"auto\" usually means \"disabled\", so select \"enable\")",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html",
+    "date": "Intel SDM vol. 4",
+    "quote": "MSR_PKG_CST_CONFIG_CONTROL (0xE2) bits 3:0: Package C-State Limit; bit 15: CFG Lock",
+    "mark": "INF"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "CPU configuration: Package C State Limit = C10 (or the deepest offered); 'Auto' often means limited"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change"
+ },
+ {
+  "id": "workload-holds-package",
+  "catalog": [
+   "X7"
+  ],
+  "layer": "workload",
+  "question": "Why does the package stay in C0 although the cores are mostly idle?",
+  "inputs": [
+   "pkg_cstates.residency_pct",
+   "interrupts.total_per_s"
+  ],
+  "condition": {
+   "all": [
+    {
+     "fact": "d.pkg.deepest",
+     "op": "eq",
+     "value": "C0"
+    },
+    {
+     "not": {
+      "fact": "d.pkg.limit_state",
+      "op": "eq",
+      "value": "C0"
+     }
+    },
+    {
+     "fact": "interrupts.total_per_s",
+     "op": "ge",
+     "value": 3000
+    }
+   ]
+  },
+  "title": "The workload keeps the package awake: {interrupts.total_per_s} interrupts per second",
+  "evidence": [
+   "package residency in the window: none deeper than C0 (MSR counters)",
+   "interrupts per second: {interrupts.total_per_s}; busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s, {interrupts.top.1.name} {interrupts.top.1.per_s}/s",
+   "cores asked for C6 or deeper {d.core_deep_pct} % of the time (OS view): idle cores alone do not let the package sleep",
+   "containers running: {containers}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "C0",
+   "text": "the package needs every core idle at the same moment; a steady stream of wake-ups never gives it that"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "A package C-state needs all cores idle together for long enough. Network traffic, timers and busy containers wake some core thousands of times a second, so the package never gets a quiet moment. Hardware fixes below this line save 0 W while this workload runs.",
+   "example": "A seeding torrent client over a VPN tunnel: about 23,000 timer and 22,000 NIC interrupts per second, cores 90 % idle, package 0 % in any C-state."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/183743-struggling-with-c-states-barely-getting-low-c2/",
+    "date": "2024-12-31",
+    "quote": "Powertop shows 1000+ wakeups for tick_sched_timer",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.servethehome.com/index.php?threads/is-aspm-working.45359/",
+    "date": "2024-09",
+    "quote": "the power consumption of the entire server drops by around 7 Watts [when the WAN-facing NIC with about 1500 IRQ per 5 s is unplugged]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Core C10 shown, package stuck at C2/C3: the Pkg(HW) column is the saving, not the core columns",
+    "mark": "INF"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the workload",
+    "how": "stop, move or schedule the busy container/VM; nothing to configure if the work is wanted"
+   }
+  ],
+  "discriminating_test": "stop the busiest containers for 10 minutes and collect again: if the package reaches PC2 or deeper, the workload was the cap",
+  "risk": "none",
+  "effort": "unraid_setting"
+ },
+ {
+  "id": "workload-residue",
+  "catalog": [
+   "X7"
+  ],
+  "layer": "workload",
+  "named": false,
+  "question": "Will the package sleep once the cap above is gone?",
+  "condition": {
+   "all": [
+    {
+     "fact": "d.pkg.limit_state",
+     "op": "eq",
+     "value": "C0"
+    },
+    {
+     "fact": "interrupts.total_per_s",
+     "op": "ge",
+     "value": 3000
+    }
+   ]
+  },
+  "title": "Busy workload behind the BIOS limit: {interrupts.total_per_s} interrupts per second",
+  "evidence": [
+   "busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s",
+   "containers: {containers}; VMs: {vms}"
+  ],
+  "effect": {
+   "kind": "cpu_busy",
+   "text": "even with the BIOS limit raised, package residency will be partial while this runs"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "The BIOS limit hides how much the workload itself would allow.",
+   "example": "a QEMU guest driving 8,000 timer interrupts per second"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/183743-struggling-with-c-states-barely-getting-low-c2/",
+    "date": "2024-12-31",
+    "quote": "Powertop shows 1000+ wakeups for tick_sched_timer",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "the workload",
+    "how": "none needed if the work is wanted"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "d.pkg.limit_state",
+   "interrupts.total_per_s"
+  ]
+ },
+ {
+  "id": "vm-running",
+  "catalog": [
+   "X7",
+   "G3"
+  ],
+  "layer": "workload",
+  "question": "Does a running VM cost idle power?",
+  "condition": {
+   "all": [
+    {
+     "count": {
+      "in": "vms",
+      "where": {
+       "fact": "item.value",
+       "op": "known"
+      }
+     },
+     "op": "ge",
+     "value": 1
+    },
+    {
+     "any": [
+      {
+       "fact": "d.pkg.shallow",
+       "op": "truthy"
+      },
+      {
+       "fact": "d.pkg.measured",
+       "op": "falsy"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "Running VMs: {vms}",
+  "evidence": [
+   "VMs running: {vms}",
+   "deepest package state: {d.pkg.deepest}"
+  ],
+  "effect": {
+   "kind": "cpu_busy",
+   "watts": [
+    4,
+    20
+   ],
+   "text": "a running VM keeps cores and its virtual devices busy; Windows guests most"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "A guest has its own timers and polled virtual devices (USB tablet, xHCI). Users measured 4-14 W for a Home Assistant VM against the same thing in Docker, and 20 W for a Windows VM.",
+   "example": "Windows VM stopped: 95 W -> 75 W; HA VM vs Docker HA: 30-36 W -> 20-22 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/34/",
+    "date": "2024",
+    "quote": "Windows VM stopped: 95 W -> 75 W (1471); HA VM vs Docker HA 30-36 W -> 20-22 W (Nemu, p45)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "VM Manager",
+    "how": "stop the VM when unused, or move the service into a container"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "d.pkg.measured",
+   "d.pkg.shallow",
+   "item.value"
+  ]
+ },
+ {
+  "id": "wakeup-rate-high",
+  "catalog": [
+   "X7"
+  ],
+  "layer": "workload",
+  "named": false,
+  "question": "Is the idle wake-up rate unusually high?",
+  "condition": {
+   "all": [
+    {
+     "fact": "interrupts.total_per_s",
+     "op": "ge",
+     "value": 500
+    },
+    {
+     "fact": "interrupts.total_per_s",
+     "op": "lt",
+     "value": 3000
+    },
+    {
+     "fact": "d.pkg.shallow",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{interrupts.total_per_s} interrupts per second at idle",
+  "evidence": [
+   "busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s"
+  ],
+  "effect": {
+   "kind": "cpu_busy",
+   "watts": [
+    1,
+    3
+   ],
+   "text": "frequent wake-ups shorten every idle period"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "Reported baselines on one small box: Unraid 195-531 wake-ups/s, Debian 29/s, TrueNAS 126/s, with 1.6 W more at the wall on Unraid. Unresolved upstream.",
+   "example": "Odroid H4+: Unraid 4.5 W vs Debian 2.9 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/43/",
+    "date": "2025",
+    "quote": "Unraid idle wakeups 195-531/s vs Debian 29/s and TrueNAS 126/s on the same box (Odroid H4+: 4.5 W vs 2.9-3.4 W)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "none",
+    "how": "no setting known; report upstream"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "d.pkg.shallow",
+   "interrupts.total_per_s"
+  ]
+ },
+ {
+  "id": "governor-performance",
+  "catalog": [
+   "C2"
+  ],
+  "layer": "cpu",
+  "question": "Is my governor/turbo costing idle watts?",
+  "condition": {
+   "any": [
+    {
+     "fact": "cpufreq.governor",
+     "op": "eq",
+     "value": "performance"
+    },
+    {
+     "fact": "cpufreq.epp",
+     "op": "eq",
+     "value": "performance"
+    },
+    {
+     "fact": "cpufreq.driver",
+     "op": "eq",
+     "value": "acpi-cpufreq"
+    }
+   ]
+  },
+  "title": "CPU frequency policy: driver {cpufreq.driver}, governor {cpufreq.governor}, EPP {cpufreq.epp}",
+  "evidence": [
+   "scaling_driver {cpufreq.driver}, governor {cpufreq.governor}, energy_performance_preference {cpufreq.epp}, no_turbo {cpufreq.no_turbo}"
+  ],
+  "effect": {
+   "kind": "cpu_busy",
+   "watts": [
+    0,
+    10
+   ],
+   "text": "clocks and voltage stay higher while cores work; at true idle the effect is small and disputed"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "The performance policy holds high clocks; acpi-cpufreq on AMD lacks the amd-pstate driver's finer control. Users report large drops with powersave, others none at idle (contradiction C-6).",
+   "example": "'turning off turbo on my 10700 cut my power draw in half' vs 'they don't affect power draw under idle conditions'."
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1p4oowj/",
+    "date": "2025-11-23",
+    "quote": "turning off turbo on my 10700 cut my power draw in half",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Don't turn of any of the advanced cpu features off (turboboost etc), they don't affect power draw under idle conditions. [counter-claim in the same thread; contradictions C-6]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Settings > Power Mode (Unraid 7): Best power efficiency"
+   },
+   {
+    "tool": "Tips and Tweaks",
+    "how": "CPU governor"
+   },
+   {
+    "tool": "autotweak",
+    "how": "governor / turbo"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "cpufreq.driver",
+   "cpufreq.epp",
+   "cpufreq.governor"
+  ]
+ },
+ {
+  "id": "idle-states-disabled",
+  "catalog": [
+   "X6"
+  ],
+  "layer": "cpu",
+  "question": "Are idle states disabled by firmware or a boot parameter?",
+  "condition": {
+   "any": [
+    {
+     "count": {
+      "in": "cpuidle.states",
+      "where": {
+       "all": [
+        {
+         "fact": "item.disabled_cpus",
+         "op": "gt",
+         "value": 0
+        },
+        {
+         "fact": "item.name",
+         "op": "re",
+         "value": "^C([6-9]|10)"
+        }
+       ]
+      }
+     },
+     "op": "ge",
+     "value": 1
+    },
+    {
+     "fact": "host.cmdline",
+     "op": "re",
+     "value": "(intel_idle\\.max_cstate|processor\\.max_cstate)=[0-3]\\b"
+    },
+    {
+     "fact": "cpuidle.intel_idle_max_cstate",
+     "op": "lt",
+     "value": 3
+    }
+   ]
+  },
+  "title": "Deep core idle states are switched off",
+  "evidence": [
+   "cmdline: {host.cmdline}",
+   "intel_idle max_cstate: {cpuidle.intel_idle_max_cstate}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC2",
+   "text": "cores cannot request C6 or deeper, so the package cannot go deep either"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "A boot parameter or the firmware disabled the deep core states. The package follows the shallowest core.",
+   "example": "intel_idle.max_cstate=1 in the syslinux append line"
+  },
+  "sources": [
+   {
+    "url": "https://docs.kernel.org/admin-guide/pm/intel_idle.html",
+    "date": "read 2026-12-04",
+    "quote": "may not be enabled by default if they have not been exposed by the platform firmware (through the ACPI tables)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Main > Flash > Syslinux configuration",
+    "how": "remove max_cstate parameters"
+   },
+   {
+    "tool": "BIOS",
+    "how": "enable C-states"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "boot_param_or_go",
+  "inputs": [
+   "cpuidle.intel_idle_max_cstate",
+   "cpuidle.states",
+   "host.cmdline",
+   "item.disabled_cpus",
+   "item.name"
+  ]
+ },
+ {
+  "id": "amd-no-counters",
+  "catalog": [
+   "X14"
+  ],
+  "layer": "measurement",
+  "named": false,
+  "question": "Can the package state be measured on this CPU?",
+  "condition": {
+   "fact": "d.is_amd",
+   "op": "truthy"
+  },
+  "title": "AMD CPU: package C-states cannot be measured",
+  "evidence": [
+   "CPU: {cpu.model}"
+  ],
+  "effect": {
+   "kind": "guard",
+   "text": "only core idle (C1/C2) and RAPL package watts are readable"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "AMD documents no package C-state residency counters for Linux; Flux Capacitor falls back to package watts and wall watts.",
+   "example": "cpuidle shows only C1 and C2 (=CC6)."
+  },
+  "sources": [
+   {
+    "url": "https://docs.kernel.org/admin-guide/pm/intel_idle.html",
+    "date": "read 2026-12-04",
+    "quote": "If the processor model at hand is not recognized by intel_idle, but it supports MWAIT, the preliminary list of idle states coming from the ACPI tables is used",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [],
+  "risk": "none",
+  "inputs": [
+   "d.is_amd"
+  ]
+ },
+ {
+  "id": "amd-chiplet-floor",
+  "catalog": [
+   "X11"
+  ],
+  "layer": "platform",
+  "question": "Is my CPU platform the floor?",
+  "condition": {
+   "all": [
+    {
+     "fact": "d.is_amd",
+     "op": "truthy"
+    },
+    {
+     "fact": "cpu.model",
+     "op": "re",
+     "value": "Ryzen.*\\b(3[6-9]|5[6-9]|7[6-9]|9[0-9])\\d\\dX?3?D?\\b"
+    },
+    {
+     "fact": "cpu.model",
+     "op": "nre",
+     "value": "\\d{4}G"
+    }
+   ]
+  },
+  "title": "Chiplet Ryzen: higher idle floor than a monolithic APU",
+  "evidence": [
+   "CPU: {cpu.model}"
+  ],
+  "effect": {
+   "kind": "device_draw",
+   "watts": [
+    10,
+    30
+   ],
+   "text": "the I/O die keeps a floor of 20-30 W package at idle on chiplet parts (reports)"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Chiplet Ryzen CPUs have a separate I/O die that does not idle as deep as a monolithic APU.",
+   "example": "chiplet -> 5650G APU: 90-95 W -> 60-65 W at the wall (two changes at once)"
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/unRAID/comments/1p4oowj/",
+    "date": "2025-11-23",
+    "quote": "turning off turbo on my 10700 cut my power draw in half",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   }
+  ],
+  "risk": "none",
+  "effort": "hardware_swap",
+  "inputs": [
+   "cpu.model",
+   "d.is_amd"
+  ]
+ }
+]

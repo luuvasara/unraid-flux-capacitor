@@ -1,0 +1,37 @@
+{
+  "case": {
+    "id": "D-03",
+    "url": "https://forums.unraid.net/topic/150594-solved-array-disks-keep-spinning-up/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "A6",
+      "A7"
+    ],
+    "expected_note": "File Activity showed Frigate's hourly retention offload and Sonarr/Radarr scheduled refreshes on the array; OP changed them, no later confirmation posted. Frigate has no own catalog ID (nearest A7).",
+    "facts_from": "Syslog: 'read SMART /dev/sdg' / 'spinning down /dev/sdg' ~every 40-60 min; OP from File Activity: 'Frigate was offloading files every hour', 'Radarr/Sonarr has scheduled tasks running more than every hour'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "containers": [
+      "Frigate",
+      "Radarr",
+      "Sonarr"
+    ],
+    "wakers": [
+      {
+        "by": "Frigate",
+        "kind": "container",
+        "period_min": 60
+      },
+      {
+        "by": "Radarr",
+        "kind": "container"
+      },
+      {
+        "by": "Sonarr",
+        "kind": "container"
+      }
+    ]
+  }
+}

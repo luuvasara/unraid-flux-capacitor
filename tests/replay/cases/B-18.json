@@ -1,0 +1,34 @@
+{
+  "case": {
+    "id": "B-18",
+    "url": "https://forums.unraid.net/topic/109548-solved-nvidia-p2000-power-state-idle/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "VM start/stop leaves the host at C2 until reboot (C6 after reboot); unresolved, no fix besides reboot.",
+    "facts_from": "User text: 'GPU goes back to P8 when the VM is stopped ... CPU can drop to C6 after reboot; after start/stopping a VM, CPU only drops to C2'; Unraid 7, RTX 4060 passthrough, MSI MAG B760M Mortar WiFi II."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "7",
+      "board": "MSI MAG B760M Mortar WiFi II"
+    },
+    "gpu": {
+      "nvidia_pstate": "P8"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "NVIDIA GeForce RTX 4060",
+          "class": "VGA compatible controller",
+          "class_code": "0300"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "case": {
+    "id": "B-10",
+    "url": "https://www.reddit.com/r/unRAID/comments/19enhoc/unable_to_reach_low_power_states_with_pci_card/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "C3",
+      "P4",
+      "X3"
+    ],
+    "expected_note": "OP's own A/B: without the ASM1166 card C10, with it never below C2; card sits in the only (CPU-connected) slot of the ITX board. The slot explanation was a replier's, never tested; card returned.",
+    "facts_from": "OP text: 'without the ASM1166 card pkg C10; with it never below C2', ASPM shown active (prose), tunables Good; i3-12100, Gigabyte H610I, Crucial P3 Plus, 'ASM1166 card in the (CPU-connected) PCIe slot'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Gigabyte H610I"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "12th Gen Intel(R) Core(TM) i3-12100"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "ASMedia ASM1166",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "1b21:1166",
+          "lanes": "cpu"
+        },
+        {
+          "name": "Crucial P3 Plus",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    }
+  }
+}

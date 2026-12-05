@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "P0-08",
+    "url": "https://www.reddit.com/r/unRAID/comments/11mfsl5/how_do_i_get_my_package_c_state_to_work/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "OP's only confirmed change was BIOS C-state 'auto' -> C10 (package none -> C2): a BIOS-only setting whose MSR limit was not posted. The HA/Zigbee VM remark came from another user's box.",
+    "facts_from": "OP text: powertop 'package column empty, cores ~80% C7'; i5-7600K, Asus Z270-AR, '3 HDD + 2 SSD on mobo SATA', 'powertop --auto-tune done'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Asus Z270-AR"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i5-7600K"
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "C0"
+    }
+  }
+}

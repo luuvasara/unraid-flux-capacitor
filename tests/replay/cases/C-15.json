@@ -1,0 +1,24 @@
+{
+  "case": {
+    "id": "C-15",
+    "url": "https://forums.truenas.com/t/25-10-middleware-smart-alert-poll-wakes-sleeping-hdds-every-90-minutes-smartctl-x-without-n-standby/69086",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": [
+      "S4",
+      "A9"
+    ],
+    "expected_note": "Traced: middlewared runs 'smartctl -x -jc' without -n standby every 90 min; manual '-n standby' left the drive asleep. TrueNAS.",
+    "facts_from": "OP trace: wakes '17:14:12 and 18:44:14 (gap 5402 s)', 'smartctl -x /dev/sdX -jc' with parent middlewared."
+  },
+  "facts": {
+    "schema_version": 1,
+    "wakers": [
+      {
+        "by": "smartctl -x -jc (parent middlewared)",
+        "kind": "system",
+        "period_min": 90
+      }
+    ]
+  }
+}

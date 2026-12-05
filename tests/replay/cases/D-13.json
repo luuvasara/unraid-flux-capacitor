@@ -1,0 +1,24 @@
+{
+  "case": {
+    "id": "D-13",
+    "url": "https://www.reddit.com/r/unRAID/comments/1iizqsv/disk_keeps_spinning_up_i_think_its_my/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "A6"
+    ],
+    "expected_note": "Bazarr's scheduled subtitle sync/search was the culprit; weekly/manual schedule gave ~70% HDD idle time.",
+    "facts_from": "OP text: 'spin-down schedule ... set to an hour'; File Activity screenshot (not transcribed); containers Sonarr/Radarr/Bazarr."
+  },
+  "facts": {
+    "schema_version": 1,
+    "unraid": {
+      "spindown_delay_default": 60
+    },
+    "containers": [
+      "Sonarr",
+      "Radarr",
+      "Bazarr"
+    ]
+  }
+}

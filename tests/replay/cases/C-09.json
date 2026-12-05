@@ -1,0 +1,30 @@
+{
+  "case": {
+    "id": "C-09",
+    "url": "https://forums.unraid.net/topic/145749-drives-not-spinning-down-6124/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "S2",
+      "A8"
+    ],
+    "expected_note": "appdata and system (docker/libvirt images) lived on array disks; moving them to a new cache pool let disks stay spun down (OP, no numbers).",
+    "facts_from": "OP: manual spin-down lasts ~30 s; replier from diagnostics: 'appdata is on the array and system share'; no cache pool initially; Unraid 6.12.4."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.4"
+    },
+    "unraid": {
+      "shares": {
+        "appdata": {
+          "use_cache": "no"
+        },
+        "system": {
+          "use_cache": "no"
+        }
+      }
+    }
+  }
+}

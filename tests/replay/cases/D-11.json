@@ -1,0 +1,35 @@
+{
+  "case": {
+    "id": "D-11",
+    "url": "https://forums.unraid.net/topic/80254-solved-i-found-that-my-hard-drives-ate-not-spinning-down-anymore/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "A7",
+      "A8"
+    ],
+    "expected_note": "Nextcloud DEBUG log on an array share written every 15 min, and Transmission config/log on the array; moving them stopped it.",
+    "facts_from": "OP: 'Every 15 minutes does nextcloud write to this file [nextcloud.log]'; 'transmission docker container constantly reading the transmission.log and blocklist.bin from the array'; Unraid 6.7.0."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.7.0"
+    },
+    "containers": [
+      "Nextcloud",
+      "Transmission"
+    ],
+    "wakers": [
+      {
+        "by": "Nextcloud",
+        "kind": "container",
+        "period_min": 15
+      },
+      {
+        "by": "Transmission",
+        "kind": "container"
+      }
+    ]
+  }
+}

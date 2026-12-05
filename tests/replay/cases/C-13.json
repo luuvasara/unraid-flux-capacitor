@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "C-13",
+    "url": "https://www.reddit.com/r/unRAID/comments/w2p9on/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Prose only; the fix (SAS Spin Down plugin) has no catalog cause."
+  }
+}

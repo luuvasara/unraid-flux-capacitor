@@ -1,0 +1,14 @@
+{
+  "case": {
+    "id": "C-11",
+    "url": "https://forums.unraid.net/topic/79994-solved-drive-not-spinning-down/",
+    "weight": 1,
+    "replayable": false,
+    "expected": [
+      "A2",
+      "S2",
+      "S1"
+    ],
+    "not_replayable_reason": "Duplicate of D-01 (same thread 79994); D-01 is kept."
+  }
+}

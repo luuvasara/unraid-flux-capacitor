@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-08",
+    "url": "https://gist.github.com/nonkronk/59f96e7e941d30735c2e101cfba4f1fe",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Recipe gist with an after-state claim only (screenshot); no problem-state output and no baseline."
+  }
+}

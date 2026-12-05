@@ -1,0 +1,68 @@
+{
+  "case": {
+    "id": "P0-09",
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "P4",
+      "P1",
+      "C3"
+    ],
+    "expected_note": "OP disabled the ASM1061 (all HDDs to Intel SATA) -> C6, 3-5 W less; then NVMe moved to a chipset slot -> C8, ~22 W lows (from 30 W). Two sequential measured changes.",
+    "facts_from": "Posted lspci: '02:00.0 SATA controller: ASMedia ASM1061/ASM1062 ... LnkCap: ... ASPM not supported / LnkCtl: ASPM Disabled', '00:1c.0 PCI bridge: Intel Alder Lake-S PCH PCIe Root Port #6 ... LnkCap: ASPM L1 ... LnkCtl: ASPM Disabled'; 'Stuck at C3, ~30 W'; platform lists R8125, NVMe in CPU slot, Unraid 6.12.10."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.12.10",
+      "board": "ASRock B660M Steel Legend"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "14th Gen Intel(R) Core(TM) i5-14600"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "ASMedia ASM1061/ASM1062 Serial ATA Controller",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "1b21:0612",
+          "bdf": "02:00.0",
+          "aspm_cap": "not supported",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "Intel Alder Lake-S PCH PCIe Root Port #6",
+          "class": "PCI bridge",
+          "class_code": "0604",
+          "bdf": "00:1c.0",
+          "lanes": "chipset",
+          "aspm_cap": "L1",
+          "aspm_ctl": "Disabled"
+        },
+        {
+          "name": "Realtek RTL8125 2.5GbE",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "10ec:8125"
+        },
+        {
+          "name": "NVMe SSD (model not named)",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108",
+          "lanes": "cpu"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    },
+    "wall": {
+      "watts": 30,
+      "source": "posted '~30 W'"
+    }
+  }
+}

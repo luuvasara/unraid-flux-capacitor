@@ -1,0 +1,43 @@
+{
+  "case": {
+    "id": "P0-05",
+    "url": "https://www.reddit.com/r/unRAID/comments/1920v8b/power_management_can_only_achieve_100w_is_this/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: repliers blamed the HBA, 14 HDDs and BIOS; OP never reported back. No confirmed cause.",
+    "facts_from": "OP text: 'powertop Pkg(HW) C2 max, Core(HW) C7 max'; 'Wall 97-100 W'; i3-12100, Asus Z690M-Plus, 'Dell HBA (8 SATA) + 4-port SATA card, 14 HDD + 3 SSD'. HBA/card chips not named."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Asus Z690M-Plus"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "12th Gen Intel(R) Core(TM) i3-12100"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Dell HBA (8 SATA ports, chip not named)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107"
+        },
+        {
+          "name": "4-port SATA card (chip not named)",
+          "class": "SATA controller",
+          "class_code": "0106"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    },
+    "wall": {
+      "watts": 97,
+      "source": "posted wall meter '97-100 W'"
+    }
+  }
+}

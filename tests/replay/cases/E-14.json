@@ -1,0 +1,28 @@
+{
+  "case": {
+    "id": "E-14",
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: any device on onboard PCH SATA held C2; LPM/hotplug BIOS changes did not help. Linux live USB.",
+    "facts_from": "OP: 'as soon as I connect a devices over SATA onboard C2 is maximum'; unplugging 'will go to pc6 immediately'; ASUS Prime B560M-A-class, ASM1166 in M.2_2."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "ASMedia ASM1166 (M.2)",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "1b21:1166"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    }
+  }
+}

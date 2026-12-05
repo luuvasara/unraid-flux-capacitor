@@ -1,0 +1,13 @@
+{
+  "case": {
+    "id": "C-03",
+    "url": "https://forums.unraid.net/topic/193084-drives-immediately-spin-up-after-spinning-down-714/",
+    "weight": 1,
+    "replayable": false,
+    "expected": [
+      "S4",
+      "A9"
+    ],
+    "not_replayable_reason": "Duplicate of D-10 (same thread 193084, Home Assistant API poller); D-10 is kept."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-16",
+    "url": "https://forum.level1techs.com/t/amd-am5-low-power-know-how-tread/260581",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Generic advice thread, no outputs posted."
+  }
+}

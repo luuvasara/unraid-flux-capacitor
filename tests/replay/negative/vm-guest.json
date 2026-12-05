@@ -1,0 +1,34 @@
+{
+ "note": "virtual machine (the 7.4.0 test VM shape): MSR counters read 0, no idle driver, 0xE2 unreadable: must not invent a blocker",
+ "facts": {
+  "schema_version": 1,
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "Intel(R) Core(TM) i7-4700MQ CPU @ 2.40GHz",
+   "threads": 4
+  },
+  "cpuidle": {
+   "driver": "none",
+   "states": []
+  },
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "residency_pct": {
+    "PC2": 0,
+    "PC3": 0,
+    "PC6": 0,
+    "PC7": 0,
+    "PC8": 0,
+    "PC9": 0,
+    "PC10": 0
+   }
+  },
+  "pcie": {
+   "devices": []
+  },
+  "interrupts": {
+   "total_per_s": 900
+  }
+ }
+}

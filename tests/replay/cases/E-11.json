@@ -1,0 +1,39 @@
+{
+  "case": {
+    "id": "E-11",
+    "url": "https://forums.unraid.net/topic/118161-unraid-power-usage-higher-than-windows/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "G1",
+      "G2"
+    ],
+    "expected_note": "Unbinding the RTX 3070 from vfio and running nvidia-persistenced while the VM is off: 66 W -> 42 W.",
+    "facts_from": "OP: 'Unraid (bare metal) + drive spin down + VMs OFF: 66 Watts'; powertop shows only 'C1, C2 and C3'; RTX 3070 passthrough (vfio); i5-11600K."
+  },
+  "facts": {
+    "schema_version": 1,
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "11th Gen Intel(R) Core(TM) i5-11600K"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "NVIDIA GeForce RTX 3070",
+          "class": "VGA compatible controller",
+          "class_code": "0300",
+          "driver": "vfio-pci"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    },
+    "wall": {
+      "watts": 66,
+      "source": "posted, drives spun down, VMs off"
+    }
+  }
+}

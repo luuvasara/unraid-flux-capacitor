@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "E-04",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/14/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Generalisation across many users' boards, no single system state."
+  }
+}

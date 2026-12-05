@@ -1,0 +1,21 @@
+{
+  "case": {
+    "id": "C-05",
+    "url": "https://forums.unraid.net/topic/199233-disk-not-spinning-down-after-upgrade-730-to-731/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: rollback 7.3.1 -> 7.3.0 helped some users, not others; staff: read SMART only shows the disk was up.",
+    "facts_from": "Syslog: 'spinning down /dev/sdj' / 'read SMART /dev/sdj' 2 s later, 'spinning down /dev/sdc' / 'read SMART /dev/sdc' 5 min later; Unraid 7.3.1."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "7.3.1"
+    },
+    "syslog_counts": {
+      "spinning_down": 2,
+      "read_smart": 2
+    }
+  }
+}

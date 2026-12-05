@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>Flux Capacitor for Unraid explains why a server does not idle lower and what each fix is worth, with sources. It reads only. Support and questions: the GitHub issues of this repository.</Profile>
+  <Icon>https://raw.githubusercontent.com/luuvasara/unraid-flux-capacitor/main/icon.png</Icon>
+  <WebPage>https://github.com/luuvasara/unraid-flux-capacitor</WebPage>
+</CommunityApplications>

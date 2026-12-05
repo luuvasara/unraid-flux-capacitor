@@ -1,0 +1,14 @@
+{
+  "case": {
+    "id": "B-04",
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "weight": 1,
+    "replayable": false,
+    "expected": [
+      "P4",
+      "P1",
+      "C3"
+    ],
+    "not_replayable_reason": "Duplicate of P0-09 (same thread 170001, same ASM1061 lspci and fix); P0-09 is kept as the replayable case."
+  }
+}

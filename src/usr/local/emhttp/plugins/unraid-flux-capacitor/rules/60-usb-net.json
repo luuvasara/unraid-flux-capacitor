@@ -1,0 +1,241 @@
+[
+ {
+  "id": "usb-serial-dongle",
+  "catalog": [
+   "U1",
+   "X17"
+  ],
+  "layer": "usb",
+  "question": "Is a USB device keeping the SoC busy?",
+  "foreach": "usb",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.product",
+     "op": "re",
+     "value": "zigbee|z-wave|zwave|conbee|sonoff|skyconnect|cp210|ch34|ftdi|uart|serial|aeotec|nortek|emu-2|kvm|bluetooth"
+    },
+    {
+     "fact": "item.class",
+     "op": "nre",
+     "value": "^09$"
+    }
+   ]
+  },
+  "title": "USB device {item.product} ({item.id})",
+  "subject": "{item.product}",
+  "evidence": [
+   "USB {item.dev}: {item.product}, {item.speed} Mbit/s, runtime PM {item.control}/{item.runtime_status}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "a polled full-speed USB device (serial/radio dongle, KVM) keeps the controller and the package awake"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "Serial and radio dongles are polled constantly, so the USB controller never suspends; passed through to a VM it is worse.",
+   "example": "Zigbee dongle passed to the HA VM: +9-10 W, C6/7 -> C2; EMU-2 removed: -5-6 W."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/22/",
+    "date": "2023-12-16",
+    "quote": "as soon as I plug in and pass through to the HA VM, I got a 9/10w increase in power consumption.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "hardware",
+    "how": "physical change; no software setting does this"
+   },
+   {
+    "tool": "hardware",
+    "how": "move the dongle to a small separate device (network coordinator)"
+   }
+  ],
+  "risk": "none",
+  "effort": "hardware_swap",
+  "inputs": [
+   "item.class",
+   "item.product"
+  ]
+ },
+ {
+  "id": "nic-10g-link",
+  "catalog": [
+   "P6",
+   "N2"
+  ],
+  "layer": "network",
+  "question": "Does 10G/MTU 9000 block C-states?",
+  "foreach": "net",
+  "condition": {
+   "any": [
+    {
+     "fact": "item.speed_mbps",
+     "op": "ge",
+     "value": 10000
+    },
+    {
+     "fact": "item.mtu",
+     "op": "ge",
+     "value": 9000
+    }
+   ]
+  },
+  "title": "{item.iface}: {item.speed_mbps} Mbit/s link, MTU {item.mtu}",
+  "subject": "{item.iface}",
+  "evidence": [
+   "{item.iface} ({item.driver}): {item.speed_mbps} Mbit/s, MTU {item.mtu}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "an active 10G link (or jumbo frames, one report) keeps the package at C3"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "mgutt: 'an active connection to a 10G switch never allows sleep states'; one user only reached C1E with MTU 9000 (second-hand).",
+   "example": "10G switch link up: C3 only"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "an active connection to a 10G switch never allows sleep states",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Settings > Network Settings",
+    "how": "MTU 1500 for a test; 2.5G/1G link"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.mtu",
+   "item.speed_mbps"
+  ]
+ },
+ {
+  "id": "eee-off",
+  "catalog": [
+   "N1"
+  ],
+  "layer": "network",
+  "question": "Is EEE on, and is it hurting?",
+  "named": false,
+  "foreach": "net",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.eee",
+     "op": "eq",
+     "value": "disabled"
+    },
+    {
+     "fact": "item.operstate",
+     "op": "eq",
+     "value": "up"
+    }
+   ]
+  },
+  "title": "{item.iface}: Energy-Efficient Ethernet is off",
+  "subject": "{item.iface}",
+  "evidence": [
+   "ethtool --show-eee {item.iface}: disabled"
+  ],
+  "effect": {
+   "kind": "device_draw",
+   "watts": [
+    0,
+    1
+   ],
+   "text": "the PHY stays fully powered between packets"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "EEE lets the link idle between packets; no read source gives its watts, and it can break 2.5G Intel links and LACP.",
+   "example": "mgutt turns it on in his go script, with a warning"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2021-11-14",
+    "quote": "EEE can cause problems with 2.5G Intel Ethernet [mgutt's go-script note; no watt figure in any source read]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "User Scripts / go file",
+    "how": "ethtool --set-eee (none in the Unraid UI)"
+   }
+  ],
+  "risk": "recoverable",
+  "inputs": [
+   "item.eee",
+   "item.operstate"
+  ]
+ },
+ {
+  "id": "wol-on",
+  "catalog": [
+   "N3",
+   "X16"
+  ],
+  "layer": "network",
+  "question": "Is WoL on?",
+  "named": false,
+  "foreach": "net",
+  "condition": {
+   "fact": "item.wol",
+   "op": "re",
+   "value": "g"
+  },
+  "title": "{item.iface}: Wake-on-LAN is on",
+  "subject": "{item.iface}",
+  "evidence": [
+   "Wake-on: {item.wol}"
+  ],
+  "effect": {
+   "kind": "device_draw",
+   "watts": [
+    0,
+    2
+   ],
+   "text": "small; matters mostly in suspend"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "Users report 'a couple Watts' after turning WoL off, without a measurement.",
+   "example": "STH: WoL off 'saved me another couple Watts'"
+  },
+  "sources": [
+   {
+    "url": "https://forums.servethehome.com/index.php?threads/is-aspm-working.45359/",
+    "date": "2024-09",
+    "quote": "the power consumption of the entire server drops by around 7 Watts [when the WAN-facing NIC with about 1500 IRQ per 5 s is unplugged]",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "Wake on LAN off"
+   },
+   {
+    "tool": "go file",
+    "how": "ethtool -s <if> wol d"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "item.wol"
+  ]
+ }
+]

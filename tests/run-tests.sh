@@ -1,0 +1,90 @@
+#!/bin/bash
+# run-tests.sh - the whole suite. Runs anywhere with bash, php, python3 and jq (shellcheck and php8.2 when present).
+# Exit 0 only when every step passed. Each step prints its own result line.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 2
+P=src/usr/local/emhttp/plugins/unraid-flux-capacitor
+W=tests/.work; mkdir -p "$W"
+fails=0
+step() { local name=$1; shift; echo "== $name"; if "$@"; then echo "PASS $name"; else echo "FAIL $name"; fails=$((fails + 1)); fi; }
+
+lint_shell() {
+  local f ok=0
+  for f in "$P/scripts/flux-collect" tests/*.sh build.sh; do bash -n "$f" || ok=1; done
+  if command -v shellcheck >/dev/null; then shellcheck -S warning -x "$P/scripts/flux-collect" tests/*.sh build.sh || ok=1; else echo "shellcheck not installed: skipped"; fi
+  return $ok
+}
+lint_php() {
+  local f ok=0 out
+  while IFS= read -r -d '' f; do
+    out=$(php -d short_open_tag=1 -l "$f" 2>&1) || { echo "$out"; ok=1; }
+    if command -v php8.2 >/dev/null; then out=$(php8.2 -n -d short_open_tag=1 -l "$f" 2>&1) || { echo "php8.2: $out"; ok=1; }; fi
+  done < <(find "$P" tests \( -name '*.php' -o -name '*.page' \) -print0; printf '%s\0' "$P/scripts/flux-capacitor")
+  command -v php8.2 >/dev/null && echo "php 8.2 lint: done" || echo "php8.2 not installed here: 8.2 lint skipped (install it to lint for the oldest supported PHP)"
+  return $ok
+}
+json_valid() {
+  local f ok=0
+  for f in "$P"/rules/*.json tests/replay/cases/*.json tests/replay/negative/*.json tests/rules/positive.json tests/hosts/*.json tests/hosts/run/*.json tests/sim/vectors.json; do
+    jq -e . "$f" >/dev/null || { echo "invalid JSON: $f"; ok=1; }
+  done
+  return $ok
+}
+rules_match_source() {
+  rm -rf "$W/rules"; python3 tools/gen_rules.py "$W/rules" >/dev/null || return 1
+  diff -r -x psu-curves.json "$W/rules" "$P/rules" && echo "rules/*.json = tools/gen_rules.py output"
+}
+sim_port() {
+  python3 tests/sim/sim.py test | tail -1 || return 1
+  python3 tests/sim/make-vectors.py >"$W/vectors.json" || return 1
+  diff -q "$W/vectors.json" tests/sim/vectors.json || { echo "tests/sim/vectors.json is stale"; return 1; }
+  php tests/sim-test.php
+}
+cli() {
+  local out rc
+  out=$(php "$P/scripts/flux-capacitor" analyze tests/hosts/example-a.facts.json --text) || return 1
+  grep -q 'LIMITING The workload keeps the package awake' <<<"$out" || { echo "example-a text lacks the limiting workload line"; return 1; }
+  php "$P/scripts/flux-capacitor" analyze tests/hosts/example-b.facts.json --json | jq -e '.stack.blockers[0].rule == "bios-pkg-limit"' >/dev/null || return 1
+  php "$P/scripts/flux-capacitor" analyze tests/replay/cases/P0-01.json >/dev/null || return 1   # a fixture is accepted as input
+  echo '{"schema_version":2}' | php "$P/scripts/flux-capacitor" analyze - >/dev/null 2>&1; rc=$?
+  [ $rc = 2 ] || { echo "bad schema not refused (rc $rc)"; return 1; }
+  echo "cli: text, json, fixture input and bad input behave"
+}
+scores() {
+  local s c
+  s=$(php tests/replay/score.php) || return 1; echo "$s" | sed -n '1,6p'
+  c=$(php tests/replay/coverage.php) || return 1; echo "$c" | sed -n 1p
+  # floors = the scores recorded in STATE.md; a change that lowers them fails the suite
+  php tests/replay/score.php --json | jq -e --slurpfile f tests/replay/floor.json \
+    '([.rows[] | select(.id | startswith("T-") | not)] as $r | (($r | map(select(.ok)) | length) / ($r | length))) >= $f[0].forum_unweighted' >/dev/null \
+    || { echo "forum replay score fell below the floor in tests/replay/floor.json"; return 1; }
+  php tests/replay/score.php --json | jq -e '[.negatives[] | select(.ok | not)] | length == 0' >/dev/null || { echo "a negative fixture names a cause"; return 1; }
+}
+no_writes() {
+  # v1 configures nothing: no write to sysfs/procfs/config, no disk or tuning commands anywhere in the package
+  local hits
+  hits=$(grep -rnE '>\s*/(sys|proc|boot)/|tee\s+/(sys|proc|boot)|\b(setpci|wrmsr|hdparm|smartctl|blkid|sdparm|modprobe|insmod|emcmd|sdspin)\b|nvme (set|get)-feature|ethtool +(-s|--set|-K|-C)|cpupower .*set' --include='*' "$P/scripts" "$P/include" "$P"/*.page \
+    | grep -vE '^\S+:[0-9]+:\s*(#|\*|//)|grep -[a-zA-Z]*[qcv]E? |preg_match\(|the APST table is only readable' || true)
+  # rules/*.json are data (quotes, regexes, "how to" texts for other tools) and are not executed
+  [ -z "$hits" ] && echo "no write or disk command in $P" || { echo "$hits"; return 1; }
+}
+# control for no_writes: the pattern must catch a planted write
+no_writes_control() { grep -qE '>\s*/(sys|proc|boot)/' <<<'echo 1 > /sys/bus/pci/devices/x/link/l1_aspm' && echo "control: a planted sysfs write is caught"; }
+
+step "shell lint" lint_shell
+step "php lint (8.x and 8.2)" lint_php
+step "JSON files" json_valid
+step "rules match their source" rules_match_source
+step "sim.py port (vectors from sim.py)" sim_port
+step "lspci parser on real captures + collector robustness" bash tests/parser-test.sh
+step "rules: positive fires, negatives silent" php tests/rules/rule-test.php
+step "example server stacks (metric 3)" php tests/host-stack-test.php
+step "collector-run stacks (metric 3)" php tests/run-stack-test.php
+step "optional PSU refinement (with, without, wrong-model control)" php tests/psu-test.php
+step "page: links, escaping, PSU input, stale marker" php tests/page-test.php
+step "CLI" cli
+step "replay score + catalog coverage" scores
+step "no write paths" no_writes
+step "no-write check can fail" no_writes_control
+echo; [ $fails = 0 ] && echo "ALL PASSED" || echo "FAILED: $fails step(s)"
+exit $(( fails > 0 ))

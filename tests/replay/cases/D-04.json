@@ -1,0 +1,29 @@
+{
+  "case": {
+    "id": "D-04",
+    "url": "https://forums.unraid.net/topic/103309-solved-spinning-down/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "S4",
+      "A9"
+    ],
+    "expected_note": "Disabling the SMART pollers (Telegraf hddtemp, Autofan) fixed individual users on 6.9.0; one safe-mode user needed the 6.9.1 OS fix (X13).",
+    "facts_from": "Syslog: 'read SMART /dev/sdk' / 'spinning down /dev/sdl'; user: 'every hour. A SMART query fires'; telegraf.conf '[inputs.hddtemp] enabled'; Autofan plugin; telegraf/varken containers; Unraid 6.9.0."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.9.0"
+    },
+    "containers": [
+      "telegraf",
+      "varken"
+    ],
+    "unraid": {
+      "plugins": [
+        "Dynamix Auto Fan Control"
+      ]
+    }
+  }
+}

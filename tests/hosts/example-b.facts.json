@@ -1,0 +1,2053 @@
+{
+ "schema_version": 1,
+ "collector": "from-collect.py (case-study capture)",
+ "window_s": 60.0,
+ "cpu": {
+  "vendor": "GenuineIntel",
+  "model": "12th Gen Intel(R) Core(TM) i5-12400",
+  "threads": 12
+ },
+ "host": {
+  "unraid_version": "7.3.6",
+  "cmdline": "BOOT_IMAGE=/bzimage nmi_watchdog=0 initrd=/bzroot"
+ },
+ "pcie": {
+  "aspm_policy": null,
+  "devices": [
+   {
+    "bdf": "00:00.0",
+    "class": "Host bridge",
+    "class_code": "0600",
+    "vendor_device": "8086:4648",
+    "name": "Intel Corporation Device",
+    "driver": null,
+    "root_port": "00:00.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:01.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:460d",
+    "name": "Intel Corporation 12th Gen Core Processor PCI Express x16 Controller #1",
+    "driver": "pcieport",
+    "root_port": "00:01.0",
+    "upstream": [],
+    "lanes": "cpu",
+    "aspm_cap": "not supported",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "32GT/s",
+    "width_cap": 16,
+    "speed": "8GT/s",
+    "width": 8,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:02.0",
+    "class": "VGA compatible controller",
+    "class_code": "0300",
+    "vendor_device": "8086:4680",
+    "name": "Intel Corporation Alder Lake-S GT1 [UHD Graphics 770]",
+    "driver": "i915",
+    "root_port": "00:02.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:06.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:464d",
+    "name": "Intel Corporation 12th Gen Core Processor PCI Express x4 Controller #0",
+    "driver": "pcieport",
+    "root_port": "00:06.0",
+    "upstream": [],
+    "lanes": "cpu",
+    "aspm_cap": "not supported",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:14.0",
+    "class": "USB controller",
+    "class_code": "0c03",
+    "vendor_device": "8086:7a60",
+    "name": "Intel Corporation 700 Series Chipset Family USB 3.2 Gen 2x2 (20 Gbs) xHCI Host Controller",
+    "driver": "xhci_hcd",
+    "root_port": "00:14.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:14.2",
+    "class": "RAM memory",
+    "class_code": "0500",
+    "vendor_device": "8086:7a27",
+    "name": "Intel Corporation 700 Series Chipset Family Shared SRAM",
+    "driver": null,
+    "root_port": "00:14.2",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:15.0",
+    "class": "Serial bus controller",
+    "class_code": "0c80",
+    "vendor_device": "8086:7a4c",
+    "name": "Intel Corporation 700 Series Chipset Family I2C Controller #0",
+    "driver": "intel-lpss",
+    "root_port": "00:15.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:16.0",
+    "class": "Communication controller",
+    "class_code": "0780",
+    "vendor_device": "8086:7a68",
+    "name": "Intel Corporation 700 Series Chipset Family CSME HECI #1",
+    "driver": "mei_me",
+    "root_port": "00:16.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:17.0",
+    "class": "SATA controller",
+    "class_code": "0106",
+    "vendor_device": "8086:7a62",
+    "name": "Intel Corporation 700 Series Chipset Family SATA Controller (AHCI)",
+    "driver": "ahci",
+    "root_port": "00:17.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1a.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7a48",
+    "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #25",
+    "driver": "pcieport",
+    "root_port": "00:1a.0",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "not supported",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1b.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7a44",
+    "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #21",
+    "driver": "pcieport",
+    "root_port": "00:1b.0",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "not supported",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1c.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7a3a",
+    "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #3",
+    "driver": "pcieport",
+    "root_port": "00:1c.0",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "not supported",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 1,
+    "speed": "5GT/s",
+    "width": 1,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1c.4",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7a3c",
+    "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #5",
+    "driver": "pcieport",
+    "root_port": "00:1c.4",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "not supported",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1f.0",
+    "class": "ISA bridge",
+    "class_code": "0601",
+    "vendor_device": "8086:7a04",
+    "name": "Intel Corporation Z790 Chipset eSPI Controller",
+    "driver": null,
+    "root_port": "00:1f.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1f.3",
+    "class": "Audio device",
+    "class_code": "0403",
+    "vendor_device": "8086:7a50",
+    "name": "Intel Corporation 700 Series Chipset Family HD Audio",
+    "driver": null,
+    "root_port": "00:1f.3",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1f.4",
+    "class": "SMBus",
+    "class_code": "0c05",
+    "vendor_device": "8086:7a23",
+    "name": "Intel Corporation 700 Series Chipset Family SMBus",
+    "driver": "i801_smbus",
+    "root_port": "00:1f.4",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "00:1f.5",
+    "class": "Serial bus controller",
+    "class_code": "0c80",
+    "vendor_device": "8086:7a24",
+    "name": "Intel Corporation 700 Series Chipset Family SPI (flash) Controller",
+    "driver": null,
+    "root_port": "00:1f.5",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "01:00.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "1b21:2824",
+    "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+    "driver": "pcieport",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 8,
+    "speed": "8GT/s",
+    "width": 8,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "02:00.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "1b21:2824",
+    "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+    "driver": "pcieport",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "02:04.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "1b21:2824",
+    "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+    "driver": "pcieport",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "02:08.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "1b21:2824",
+    "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+    "driver": "pcieport",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "02:0c.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "1b21:2824",
+    "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+    "driver": "pcieport",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "03:00.0",
+    "class": "SATA controller",
+    "class_code": "0106",
+    "vendor_device": "1b21:1164",
+    "name": "ASMedia Technology Inc. ASM1164 Serial ATA AHCI Controller",
+    "driver": "ahci",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0",
+     "02:00.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 2,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "04:00.0",
+    "class": "SATA controller",
+    "class_code": "0106",
+    "vendor_device": "1b21:1164",
+    "name": "ASMedia Technology Inc. ASM1164 Serial ATA AHCI Controller",
+    "driver": "ahci",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0",
+     "02:04.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 2,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "05:00.0",
+    "class": "SATA controller",
+    "class_code": "0106",
+    "vendor_device": "1b21:1164",
+    "name": "ASMedia Technology Inc. ASM1164 Serial ATA AHCI Controller",
+    "driver": "ahci",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0",
+     "02:08.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 2,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "06:00.0",
+    "class": "SATA controller",
+    "class_code": "0106",
+    "vendor_device": "1b21:1164",
+    "name": "ASMedia Technology Inc. ASM1164 Serial ATA AHCI Controller",
+    "driver": "ahci",
+    "root_port": "00:01.0",
+    "upstream": [
+     "00:01.0",
+     "01:00.0",
+     "02:0c.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 2,
+    "speed": "8GT/s",
+    "width": 2,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "07:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "144d:a808",
+    "name": "Samsung Electronics Co Ltd NVMe SSD Controller SM981/PM981/PM983",
+    "driver": "nvme",
+    "root_port": "00:06.0",
+    "upstream": [
+     "00:06.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "08:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "8086:f1aa",
+    "name": "Intel Corporation SSD 670P Series [Keystone Harbor]",
+    "driver": "nvme",
+    "root_port": "00:1a.0",
+    "upstream": [
+     "00:1a.0"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "09:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "8086:f1aa",
+    "name": "Intel Corporation SSD 670P Series [Keystone Harbor]",
+    "driver": "nvme",
+    "root_port": "00:1b.0",
+    "upstream": [
+     "00:1b.0"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "0a:00.0",
+    "class": "Ethernet controller",
+    "class_code": "0200",
+    "vendor_device": "10ec:8125",
+    "name": "Realtek Semiconductor Co., Ltd. RTL8125 2.5GbE Controller",
+    "driver": "r8125",
+    "root_port": "00:1c.0",
+    "upstream": [
+     "00:1c.0"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "5GT/s",
+    "width_cap": 1,
+    "speed": "5GT/s",
+    "width": 1,
+    "runtime_control": null,
+    "runtime_status": null
+   },
+   {
+    "bdf": "0b:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "144d:a808",
+    "name": "Samsung Electronics Co Ltd NVMe SSD Controller SM981/PM981/PM983",
+    "driver": "nvme",
+    "root_port": "00:1c.4",
+    "upstream": [
+     "00:1c.4"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": null,
+    "runtime_status": null
+   }
+  ]
+ },
+ "firmware_aspm": {
+  "source": "syslog",
+  "fadt_unsupported": true,
+  "os_controls_pcie": true,
+  "lines": []
+ },
+ "pkg_cstates": {
+  "available": true,
+  "source": "msr",
+  "pkg_cst_limit_raw": 0,
+  "pkg_cst_locked": false,
+  "residency_pct": {
+   "PC2": 0.0,
+   "PC3": 0.0,
+   "PC6": 0.0,
+   "PC7": 0.0,
+   "PC8": 0.0,
+   "PC9": 0.0,
+   "PC10": 0.0
+  }
+ },
+ "rapl": {
+  "available": true,
+  "package_w": 6.05,
+  "core_w": 4.62
+ },
+ "cpuidle": {
+  "driver": "intel_idle",
+  "states": [
+   {
+    "index": 0,
+    "name": "POLL",
+    "residency_pct": 0.06,
+    "disabled_cpus": 0
+   },
+   {
+    "index": 1,
+    "name": "C1E",
+    "residency_pct": 9.09,
+    "disabled_cpus": 0
+   },
+   {
+    "index": 2,
+    "name": "C6",
+    "residency_pct": 11.59,
+    "disabled_cpus": 0
+   },
+   {
+    "index": 3,
+    "name": "C8",
+    "residency_pct": 1.16,
+    "disabled_cpus": 0
+   },
+   {
+    "index": 4,
+    "name": "C10",
+    "residency_pct": 72.49,
+    "disabled_cpus": 0
+   }
+  ]
+ },
+ "interrupts": {
+  "total_per_s": 8252.5,
+  "top": [
+   {
+    "irq": "LOC",
+    "per_s": 8252.5,
+    "name": "Local timer interrupts (LOC only; the capture summed nothing else)"
+   }
+  ]
+ },
+ "disks": [
+  {
+   "section": "flash",
+   "source": "array",
+   "name": "flash",
+   "device": "sda",
+   "size": 62652544,
+   "transport": "usb",
+   "rotational": 1,
+   "spundown": 0,
+   "status": "DISK_OK",
+   "temp": "*",
+   "numReads": 2613,
+   "numWrites": 2775,
+   "numErrors": 0,
+   "type": "Flash",
+   "color": "green-on",
+   "fsType": "vfat",
+   "fsSize": 62621936,
+   "fsUsed": 2517680
+  },
+  {
+   "section": "single",
+   "source": "array",
+   "name": "single",
+   "device": "sdb",
+   "size": 7812500000,
+   "transport": "ata",
+   "rotational": 1,
+   "spundown": 0,
+   "status": "DISK_OK",
+   "temp": 39,
+   "numReads": 40190,
+   "numWrites": 15758797,
+   "numErrors": 0,
+   "type": "Cache",
+   "color": "green-on",
+   "spindownDelay": -1,
+   "fsType": "zfs",
+   "fsSize": 7540923535,
+   "fsUsed": 6780221254
+  },
+  {
+   "section": "nvmepool",
+   "source": "array",
+   "name": "nvmepool",
+   "device": "nvme1n1",
+   "size": 500106584,
+   "transport": "nvme",
+   "rotational": 0,
+   "spundown": 0,
+   "status": "DISK_OK",
+   "temp": 28,
+   "numReads": 362,
+   "numWrites": 802,
+   "numErrors": 0,
+   "type": "Cache",
+   "color": "green-on",
+   "spindownDelay": -1,
+   "fsType": "zfs",
+   "fsSize": 483655680,
+   "fsUsed": 220803572
+  },
+  {
+   "section": "nvmepool2",
+   "source": "array",
+   "name": "nvmepool2",
+   "device": "nvme2n1",
+   "size": 500106584,
+   "transport": "nvme",
+   "rotational": 0,
+   "spundown": 0,
+   "status": "DISK_OK",
+   "temp": 30,
+   "numReads": 335,
+   "numWrites": 792,
+   "numErrors": 0,
+   "type": "Cache",
+   "color": "green-on",
+   "spindownDelay": -1
+  },
+  {
+   "section": "nvme",
+   "source": "array",
+   "name": "nvme",
+   "device": "nvme3n1",
+   "size": 976761560,
+   "transport": "nvme",
+   "rotational": 0,
+   "spundown": 0,
+   "status": "DISK_OK",
+   "temp": 32,
+   "numReads": 440279,
+   "numWrites": 17392831,
+   "numErrors": 0,
+   "type": "Cache",
+   "color": "green-on",
+   "spindownDelay": -1,
+   "fsType": "btrfs",
+   "fsSize": 976761560,
+   "fsUsed": 617771856
+  },
+  {
+   "section": "nvme2",
+   "source": "array",
+   "name": "nvme2",
+   "device": "nvme0n1",
+   "size": 976761560,
+   "transport": "nvme",
+   "rotational": 0,
+   "spundown": 0,
+   "status": "DISK_OK",
+   "temp": 34,
+   "numReads": 18371,
+   "numWrites": 17394964,
+   "numErrors": 0,
+   "type": "Cache",
+   "color": "green-on",
+   "spindownDelay": -1
+  },
+  {
+   "section": "parity",
+   "source": "array",
+   "name": "parity",
+   "device": "",
+   "size": 0,
+   "transport": "",
+   "rotational": "",
+   "spundown": 0,
+   "status": "DISK_NP",
+   "temp": "*",
+   "numReads": 0,
+   "numWrites": 0,
+   "numErrors": 0,
+   "type": "Parity",
+   "color": "grey-off",
+   "spindownDelay": -1
+  },
+  {
+   "section": "parity2",
+   "source": "array",
+   "name": "parity2",
+   "device": "",
+   "size": 0,
+   "transport": "",
+   "rotational": "",
+   "spundown": 0,
+   "status": "DISK_NP",
+   "temp": "*",
+   "numReads": 0,
+   "numWrites": 0,
+   "numErrors": 0,
+   "type": "Parity",
+   "color": "grey-off",
+   "spindownDelay": -1
+  },
+  {
+   "section": "dev1",
+   "source": "unassigned",
+   "name": "dev1",
+   "device": "sdm",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": "*"
+  },
+  {
+   "section": "dev10",
+   "source": "unassigned",
+   "name": "dev10",
+   "device": "sdn",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 34
+  },
+  {
+   "section": "dev11",
+   "source": "unassigned",
+   "name": "dev11",
+   "device": "sdo",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": "*"
+  },
+  {
+   "section": "dev13",
+   "source": "unassigned",
+   "name": "dev13",
+   "device": "sdi",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 27
+  },
+  {
+   "section": "dev14",
+   "source": "unassigned",
+   "name": "dev14",
+   "device": "sdp",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 32
+  },
+  {
+   "section": "dev2",
+   "source": "unassigned",
+   "name": "dev2",
+   "device": "sdj",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": "*"
+  },
+  {
+   "section": "dev3",
+   "source": "unassigned",
+   "name": "dev3",
+   "device": "sdk",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 39
+  },
+  {
+   "section": "dev4",
+   "source": "unassigned",
+   "name": "dev4",
+   "device": "sdh",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 31
+  },
+  {
+   "section": "dev5",
+   "source": "unassigned",
+   "name": "dev5",
+   "device": "sdg",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": "*"
+  },
+  {
+   "section": "dev6",
+   "source": "unassigned",
+   "name": "dev6",
+   "device": "sdd",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 43
+  },
+  {
+   "section": "dev7",
+   "source": "unassigned",
+   "name": "dev7",
+   "device": "sde",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 44
+  },
+  {
+   "section": "dev8",
+   "source": "unassigned",
+   "name": "dev8",
+   "device": "sdf",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": "*"
+  },
+  {
+   "section": "dev9",
+   "source": "unassigned",
+   "name": "dev9",
+   "device": "sdc",
+   "transport": "ata",
+   "spundown": 0,
+   "temp": 36
+  }
+ ],
+ "block": {
+  "sda": {
+   "rotational": 1
+  },
+  "sdb": {
+   "rotational": 1
+  },
+  "sdc": {
+   "rotational": 1
+  },
+  "sdd": {
+   "rotational": 1
+  },
+  "sde": {
+   "rotational": 1
+  },
+  "sdh": {
+   "rotational": 0
+  },
+  "sdi": {
+   "rotational": 0
+  },
+  "sdj": {
+   "rotational": 0
+  },
+  "sdk": {
+   "rotational": 1
+  },
+  "sdn": {
+   "rotational": 1
+  },
+  "sdp": {
+   "rotational": 1
+  },
+  "nvme0n1": {
+   "rotational": 0
+  },
+  "nvme1n1": {
+   "rotational": 0
+  },
+  "nvme2n1": {
+   "rotational": 0
+  },
+  "nvme3n1": {
+   "rotational": 0
+  }
+ },
+ "diskstats_delta": {
+  "nvme1n1": {
+   "reads": 0,
+   "writes": 0
+  },
+  "nvme2n1": {
+   "reads": 0,
+   "writes": 0
+  },
+  "nvme0n1": {
+   "reads": 0,
+   "writes": 534
+  },
+  "nvme3n1": {
+   "reads": 0,
+   "writes": 534
+  },
+  "sda": {
+   "reads": 0,
+   "writes": 2
+  },
+  "sdd": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sdb": {
+   "reads": 0,
+   "writes": 592
+  },
+  "sdc": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sde": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sdh": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sdi": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sdj": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sdk": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sdn": {
+   "reads": 0,
+   "writes": 0
+  },
+  "sdp": {
+   "reads": 0,
+   "writes": 0
+  }
+ },
+ "sata": [
+  {
+   "host": "host0",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host1",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host10",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host100",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host101",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host102",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host103",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host11",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host12",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host13",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host14",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host15",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host16",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host17",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host18",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host19",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host2",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host20",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host21",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host22",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host23",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host24",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host25",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host26",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host27",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host28",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host29",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host3",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host30",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host31",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host32",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host33",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host34",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host35",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host36",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host37",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host38",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host39",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host4",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host40",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host41",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host42",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host43",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host44",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host45",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host46",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host47",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host48",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host49",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host5",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host50",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host51",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host52",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host53",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host54",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host55",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "04:00.0",
+   "usb": false
+  },
+  {
+   "host": "host56",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host57",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host58",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host59",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host6",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host60",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host61",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host62",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host63",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host64",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host65",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host66",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host67",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host68",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host69",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host7",
+   "proc_name": "ahci",
+   "policy": "med_power_with_dipm",
+   "controller": "00:17.0",
+   "usb": false
+  },
+  {
+   "host": "host70",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host71",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host72",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host73",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host74",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host75",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host76",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host77",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host78",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host79",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "05:00.0",
+   "usb": false
+  },
+  {
+   "host": "host8",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host80",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host81",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host82",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host83",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host84",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host85",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host86",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host87",
+   "proc_name": "ahci",
+   "policy": "keep_firmware_settings",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host88",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host89",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host9",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "03:00.0",
+   "usb": false
+  },
+  {
+   "host": "host90",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host91",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host92",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host93",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host94",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host95",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host96",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host97",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host98",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  },
+  {
+   "host": "host99",
+   "proc_name": "ahci",
+   "policy": "max_performance",
+   "controller": "06:00.0",
+   "usb": false
+  }
+ ],
+ "unraid": {
+  "spindown_delay_default": 0,
+  "md_write_method": "auto",
+  "poll_attributes_s": 30,
+  "md_resync": 0,
+  "per_disk_spindown": {}
+ },
+ "writers": {
+  "autotweak": {
+   "installed": true,
+   "sata_link_pm": "med_power_with_dipm"
+  },
+  "tips_and_tweaks": {
+   "installed": false
+  },
+  "go_sets_lpm": false
+ },
+ "ups": {
+  "source": "nut",
+  "model": "5E",
+  "driver": "usbhid-ups",
+  "load_pct": 17,
+  "realpower_w": 200,
+  "power_va": 200,
+  "realpower_nominal_w": null,
+  "power_nominal_va": 1200
+ },
+ "containers": [
+  "scrutiny",
+  "nextcloud"
+ ],
+ "vms": [],
+ "syslog_counts": {
+  "aer": 0,
+  "read_smart": 20,
+  "spinning_up": 0,
+  "spinning_down": 0,
+  "hard_resetting_link": 0,
+  "_note": "aer set to 0: the capture's raw 'AER:' count was boot 'enabled' lines"
+ },
+ "net": [
+  {
+   "iface": "eth0",
+   "speed_mbps": 1000,
+   "mtu": 1500,
+   "operstate": "up",
+   "driver": "r8125"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "case": {
+    "id": "P0-10",
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "P2"
+    ],
+    "expected_note": "User forced l1_aspm on the RTL8111H (r8169) via sysfs -> package C3 -> C7/C8, ~16 W, stable a year. Counter-report in the same thread: forcing it cut 2.5G throughput 5x on another board.",
+    "facts_from": "User text: lspci ASPM filter 'showed the Realtek NIC with LnkCtl ASPM Disabled'; sysfs path '/sys/bus/pci/drivers/r8169/0000:02:00.0/link/l1_aspm' gives driver and BDF; ASUS Prime B360M-A, i7-8700K, Unraid 7, '4 HDD + 2 SATA SSD + NVMe'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "7",
+      "board": "ASUS Prime B360M-A"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Core(TM) i7-8700K"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Realtek RTL8111H",
+          "class": "Ethernet controller",
+          "class_code": "0200",
+          "vendor_device": "10ec:8168",
+          "bdf": "02:00.0",
+          "driver": "r8169",
+          "aspm_ctl": "Disabled"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    }
+  }
+}

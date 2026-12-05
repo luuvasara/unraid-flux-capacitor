@@ -1,0 +1,38 @@
+{
+ "case": {
+  "id": "T-01",
+  "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/47/",
+  "weight": 1,
+  "replayable": true,
+  "expected": [
+   "C3",
+   "X3"
+  ],
+  "expected_note": "adding an NVMe on CPU lanes took the box from 17 W to 25-29 W at package C2 (W0nderW0lf)",
+  "facts_from": "'CPU-lane NVMe added: 17 W -> 25-29 W C2'",
+  "origin": "powertop megathread before/after pair (research/power-lens/causes/powertop-thread.md), added by the engine builder 2026-12-04"
+ },
+ "facts": {
+  "schema_version": 1,
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "01:00.0",
+     "class": "Non-Volatile memory controller",
+     "class_code": "0108",
+     "name": "NVMe SSD in the CPU-attached M.2 slot",
+     "lanes": "cpu",
+     "root_port": "00:06.0"
+    }
+   ]
+  },
+  "pkg_cstates": {
+   "source": "powertop",
+   "deepest_reported": "PC2"
+  },
+  "wall": {
+   "watts": 27,
+   "source": "posted 25-29 W"
+  }
+ }
+}

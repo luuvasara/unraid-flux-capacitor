@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "A-13",
+    "url": "https://forum.level1techs.com/t/ryzen-7000-linux-idle-power-whats-normal-high-cpu-ppt/190273",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved sensor dispute (amdgpu 'PPT' read as CPU package power); no controlled measurement.",
+    "facts_from": "OP: '~100W full system idle'; lm_sensors 'amdgpu-pci-6e00 ... PPT: 58.08 W' (no facts field for it); Ryzen 9 7950X, 2 GPUs, X670E, NixOS kernel 6.0.2."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "kernel": "6.0.2"
+    },
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD Ryzen 9 7950X 16-Core Processor"
+    },
+    "wall": {
+      "watts": 100,
+      "source": "posted '~100W full system idle'"
+    }
+  }
+}

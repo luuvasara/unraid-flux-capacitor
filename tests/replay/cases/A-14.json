@@ -1,0 +1,35 @@
+{
+  "case": {
+    "id": "A-14",
+    "url": "https://www.reddit.com/r/HomeServer/comments/pus673/b550_and_ryzen_5700g_idle_power_consumption/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Build log with itemised wall deltas (RAM speed/voltage, JMB585 +2.2 W, powertop <0.6 W); no single limiting cause to name.",
+    "facts_from": "OP: 'base system ... 14.8W idle'; 'JMB585: +2.2W with no disks attached'; totals ~19.1 W barebone, ~39 W with 5x4TB; Ryzen 7 5700G, MSI B550M Pro-VDH WiFi, Ubuntu live."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "MSI B550M Pro-VDH WiFi"
+    },
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD Ryzen 7 5700G with Radeon Graphics"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "JMicron JMB585 (M.2 to 5x SATA)",
+          "class": "SATA controller",
+          "class_code": "0106",
+          "vendor_device": "197b:0585"
+        }
+      ]
+    },
+    "wall": {
+      "watts": 39,
+      "source": "posted ~39 W with 5 HDD"
+    }
+  }
+}

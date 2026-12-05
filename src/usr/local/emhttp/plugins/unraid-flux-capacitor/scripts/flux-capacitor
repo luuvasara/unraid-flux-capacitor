@@ -1,0 +1,58 @@
+#!/usr/bin/php
+<?php
+/* flux-capacitor analyze FACTS.json [--text|--json] - the cause -> effect stack for a facts document from flux-collect.
+ *   flux-capacitor analyze facts.json          # text (default)
+ *   flux-capacitor analyze facts.json --json   # findings + stack as JSON
+ *   flux-collect | flux-capacitor analyze -    # from stdin
+ * Reads only the facts file and the plugin's own rules. Exit 0 on success, 2 on bad input. */
+declare(strict_types=1);
+$root = dirname(__DIR__);
+require_once "$root/include/Engine.php";
+require_once "$root/include/Render.php";
+
+function usage(string $msg = ''): never
+{
+    if ($msg !== '') {
+        fwrite(STDERR, "flux-capacitor: $msg\n");
+    }
+    fwrite(STDERR, "usage: flux-capacitor analyze FACTS.json|- [--text|--json] [--rules DIR]\n");
+    exit(2);
+}
+$args = array_slice($argv, 1);
+if (($args[0] ?? '') !== 'analyze' || !isset($args[1])) {
+    usage();
+}
+$fmt = 'text';
+$rulesDir = "$root/rules";
+for ($i = 2; $i < count($args); $i++) {
+    if ($args[$i] === '--json') {
+        $fmt = 'json';
+    } elseif ($args[$i] === '--text') {
+        $fmt = 'text';
+    } elseif ($args[$i] === '--rules' && isset($args[$i + 1])) {
+        $rulesDir = $args[++$i];
+    } else {
+        usage("unknown argument {$args[$i]}");
+    }
+}
+$raw = $args[1] === '-' ? stream_get_contents(STDIN) : @file_get_contents($args[1]);
+if ($raw === false || $raw === '') {
+    usage("cannot read {$args[1]}");
+}
+$facts = json_decode((string)$raw, true);
+if (!is_array($facts)) {
+    usage('the input is not a JSON object: ' . json_last_error_msg());
+}
+if (isset($facts['facts']) && is_array($facts['facts'])) {   // a replay fixture: {case, facts}
+    $facts = $facts['facts'];
+}
+if ((int)($facts['schema_version'] ?? 0) !== 1) {
+    usage('schema_version must be 1');
+}
+$eng = new FluxEngine($facts, FluxEngine::loadRules($rulesDir));
+$st = $eng->stack();
+if ($fmt === 'json') {
+    echo json_encode(['schema_version' => 1, 'stack' => $st], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR), "\n";
+} else {
+    echo FluxRender::text($facts, $st);
+}

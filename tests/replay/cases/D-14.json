@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "D-14",
+    "url": "https://forums.unraid.net/topic/138493-solved-something-is-reading-smart-data-on-all-drives-every-half-hour/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "S3",
+      "A2",
+      "A10"
+    ],
+    "expected_note": "Windows File History hourly backup to an SMB share woke ALL disks because reconstruct write was on; marked solved (which change OP kept is not stated).",
+    "facts_from": "Syslog: 'read SMART /dev/sdk' ... all drives together every ~30 min; spin-down 15 min; regular: 'reconstruct writes' enabled; Scrutiny docker stopped first; Unraid 6.11.5."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.11.5"
+    },
+    "unraid": {
+      "md_write_method": "1",
+      "spindown_delay_default": 15
+    }
+  }
+}

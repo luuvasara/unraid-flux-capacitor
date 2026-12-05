@@ -1,0 +1,12 @@
+{
+  "case": {
+    "id": "B-15",
+    "url": "https://z8.re/blog/aspm.html",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": [
+      "P7"
+    ],
+    "not_replayable_reason": "Stability side of forced ASPM (HBA fault_state resets); the fault_state lines have no facts field, and the DevSlp fix is BIOS-only. Same blog as B-14."
+  }
+}

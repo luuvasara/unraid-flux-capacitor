@@ -1,0 +1,34 @@
+{
+  "case": {
+    "id": "P0-01",
+    "url": "https://forums.unraid.net/topic/138036-lsi-sas-hba-card-is-preventing-reaching-a-lower-c-state/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "P3"
+    ],
+    "expected_note": "OP pulled the LSI 9211-8i (SAS2008): C2/40 W -> C7/13 W at the wall (removal test).",
+    "facts_from": "OP text: 'powertop: CPU only reaches C2; wall 40 W'; card named 'Inspur 9211-8i (LSI SAS2008)'. No lspci posted."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "Inspur 9211-8i (LSI SAS2008)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0072"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    },
+    "wall": {
+      "watts": 40,
+      "source": "posted wall meter, card installed"
+    }
+  }
+}

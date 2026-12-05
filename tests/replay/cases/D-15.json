@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "D-15",
+    "url": "https://www.reddit.com/r/unRAID/comments/q3ewhb/drives_spin_down_and_then_spin_up_shortly_after/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: Scrutiny, reconstruct write, Plex scans all suspected; maintenance-mode test kept disks down.",
+    "facts_from": "OP: 'spin up again with the SMART' 10-15 min after spin-down; 'I have reconstruct write turned on'; 2 h spin-down; Cache Dirs; Plex every 2 h; Scrutiny docker."
+  },
+  "facts": {
+    "schema_version": 1,
+    "unraid": {
+      "md_write_method": "1",
+      "spindown_delay_default": 120,
+      "plugins": [
+        "Dynamix Cache Directories"
+      ]
+    },
+    "containers": [
+      "Scrutiny",
+      "Plex"
+    ]
+  }
+}

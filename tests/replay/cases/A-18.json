@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "A-18",
+    "url": "https://forums.servethehome.com/index.php?threads/amd-epyc-milan-idle-power-consumption.34118/",
+    "weight": 0.5,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "Idle tables read only via excerpts (about 8k of 41k chars); no single system state or resolution read."
+  }
+}

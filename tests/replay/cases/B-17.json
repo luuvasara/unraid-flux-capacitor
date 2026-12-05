@@ -1,0 +1,29 @@
+{
+  "case": {
+    "id": "B-17",
+    "url": "https://forums.unraid.net/topic/109548-solved-nvidia-p2000-power-state-idle/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "G1"
+    ],
+    "expected_note": "Running nvidia-persistenced at boot dropped the P2000 P0 ~20 W -> P8 7-8 W (several users).",
+    "facts_from": "nvidia-smi: 'P0 at ~20 W idle'; Quadro P2000, Nvidia driver plugin (nvidia-smi available)."
+  },
+  "facts": {
+    "schema_version": 1,
+    "gpu": {
+      "nvidia_pstate": "P0",
+      "nvidia_driver_loaded": true
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "NVIDIA Quadro P2000",
+          "class": "VGA compatible controller",
+          "class_code": "0300"
+        }
+      ]
+    }
+  }
+}

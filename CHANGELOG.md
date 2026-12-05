@@ -1,0 +1,34 @@
+# Changelog
+
+Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
+
+## 2026.12.05c
+- First public release, on GitHub. Install: Plugins, Install Plugin, with the address in the README; updates arrive through Plugins, Check for updates.
+- A check that was stopped part-way (ex. its process was killed) no longer keeps "Run a check" disabled: after about 12 minutes the button is offered again.
+- Source links open only web addresses (http and https); any other address is shown as text.
+- A check that ends without a result now says so on the page, with the start of its error output, instead of showing only the earlier result.
+
+## 2026.12.05b
+- Optional: give your power supply model (or its efficiency points) and the power supply loss is read from that unit's measured efficiency at your real load, instead of the 13-20 % estimate. It only narrows the number: with nothing entered, or a model that is not in rules/psu-curves.json, the automatic estimate stays and no other finding changes. The list holds measured efficiency points from lab tests.
+
+## 2026.12.05a
+- Spin-down set to Never is found again: Unraid writes disk.cfg with Windows line ends, which the reader missed; the live value in var.ini is now read first.
+- Idle drives are priced per drive from its datasheet: kWh and EUR a year, the share of the start/stop rating used, and drives that wrote nothing since boot. The real cost of spin-down is wear, not the spin-up surge, and the check now says so.
+- Per disk, the check tests whether spin-down would only spin the disk up again: accessed in the window, untested, or unused since boot, with what spin-down would save for that disk. When access gaps over hours are supplied, it gives the median and p90 gap, spin-ups per day at the delay, and whether spin-down pays against the drive's start/stop rating.
+- A BIOS that keeps ASPM is found even when the boot line has scrolled out of dmesg: the syslog files are read, and every root port reporting "ASPM not supported" counts as the same sign.
+- SATA ports flagged hot-plug count only when a drive is on them; empty and dummy ports are no longer reported.
+- Pulled drives that Unraid still lists as unassigned are no longer counted.
+- A SAS HBA finding shows the payback of a swap to a low-power SATA card on its own draw alone.
+- New notes outside the box: the power supply loss (estimated automatically; the model only narrows it) and the UPS's own draw.
+- The UPS load is taken as this server's draw; a switch or KVM on the same UPS is mentioned as a small possibility.
+- With spin-down Never, the running containers that would wake the disks once it is on are listed (low confidence).
+- The parts budget uses each drive's datasheet idle and counts SATA SSDs.
+
+## 2026.12.04b
+- On a virtual machine the check says so and names no hardware blocker (the package state and the devices there are not real hardware).
+- A rule pattern containing "/" no longer raises a PHP warning; a gawk warning in the disk reader is gone.
+
+## 2026.12.04a
+- First version. Settings, Flux Capacitor, "Why not lower?" samples the server for 10-120 s and shows, in order: what holds the CPU package out of deep sleep (the limiting blocker first, then the ones hidden behind it, which save 0 W until it is fixed), what keeps the disks spinning, what a fix is worth, and the watts no reading explains.
+- Every finding gives the evidence it read, the effect, the reason in plain words with an example, the existing setting or tool that makes the change, and its sources.
+- Reads only: no setting is changed, no SMART or other disk command is sent, and no kernel module is loaded. The result is kept in RAM until the next check or a reboot.

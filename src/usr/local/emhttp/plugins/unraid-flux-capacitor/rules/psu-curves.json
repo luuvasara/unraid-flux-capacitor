@@ -1,0 +1,32 @@
+{
+  "_about": "Measured PSU efficiency points for the optional PSU_MODEL refinement. Not a rules file: the engine reads it only when a PSU model is set. Written 2026-12-05. To add a model: copy an entry, give it aliases (the strings a user may type: the label, the part number), points as [dc_watts, efficiency 0-1] taken from one lab report at one input voltage, and a source with url, quoted line and date. Points are DC output watts, not percent load, so a different rating of the same series needs its own entry.",
+  "models": {
+    "fractal-ion-plus-2-platinum-860": {
+      "name": "Fractal Design Ion+ 2 Platinum 860 W (FD-P-IA2P-860-EU)",
+      "aliases": ["fd-p-ia2p-860", "fd-p-ia2p-860-eu", "ion+ 2 platinum 860", "ion+ 2 platinum 860w", "fractal ion+ 2 platinum 860w", "fractal design ion+ 2 platinum 860w"],
+      "rated_w": 860,
+      "input": "230 V",
+      "points": [[19.63, 0.61733], [40.05, 0.80388], [59.534, 0.85109], [79.937, 0.88215], [85.758, 0.88890], [171.831, 0.92788], [257.747, 0.93769], [343.745, 0.93824], [429.885, 0.93747], [515.98, 0.93315], [602.126, 0.92911], [688.262, 0.92423], [773.988, 0.92000], [860.011, 0.91427]],
+      "source_short": "Cybenetics report of the sister model ION+ 860P, 230 V",
+      "source": "Cybenetics report of the sister model ION+ 860P (same OEM, High Power; NikkTech finds the Ion+ 2 'almost identical'): 230 V tests, DC/AC efficiency",
+      "source_url": "https://www.cybenetics.com/evaluations/psus/764/",
+      "report_pdf": "https://gzhls.at/blob/ldb/d/8/9/9/9a29383229990232bbb6c17f3434827bbf0e.pdf",
+      "report_date": "2019-07-18",
+      "read": "2026-12-05",
+      "caveat": "The Ion+ 2 Platinum 860 W itself has no Cybenetics report (the database lists only ION+ 560P/660P/760P/860P and ION SFX); the points are the 860P's. Treat as inference that the Ion+ 2 behaves alike."
+    },
+    "corsair-rm750": {
+      "name": "Corsair RM750 (the unit the automatic estimate is based on)",
+      "aliases": ["rm750", "corsair rm750"],
+      "rated_w": 750,
+      "input": "115 V",
+      "points": [[19.51, 0.80103], [39.96, 0.85039], [59.447, 0.86615], [79.841, 0.86791]],
+      "source_short": "RM750 20-80 W test points kept in the engine constants",
+      "source": "RM750 20-80 W test points kept in the engine constants (Econ.php psu_rm750_eff_*); the original report URL was not recorded",
+      "source_url": "",
+      "report_date": "",
+      "read": "2026-12-05",
+      "caveat": "Only four points up to 80 W; above that the last point is held, which flatters the unit."
+    }
+  }
+}

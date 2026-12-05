@@ -1,0 +1,58 @@
+<?php
+/* action.php - POST action=run [window=10..120]: start one read-only check in the background; POST action=status:
+ * whether a check runs; POST action=psu model=.. curve=..: save the optional PSU refinement. Unraid's request prologue
+ * checks the csrf token before this runs. Writes only the plugin's own files: the check's results in
+ * /var/run/unraid-flux-capacitor (RAM) and, for action=psu, its settings file on the flash drive. */
+declare(strict_types=1);
+require_once __DIR__ . '/Page.php';
+header('Content-Type: application/json');
+$dir = '/var/run/unraid-flux-capacitor';
+$root = dirname(__DIR__);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['error' => 'POST only']);
+    exit;
+}
+@mkdir($dir, 0755, true);
+$running = FluxPage::running($dir);
+$act = (string)($_POST['action'] ?? '');
+if ($act === 'status') {
+    echo json_encode(['running' => $running, 'last' => is_file("$dir/facts.json") ? (int)filemtime("$dir/facts.json") : null]);
+    exit;
+}
+if ($act === 'psu') {   // the optional refinement: the plugin's own cfg on the flash; nothing else is written
+    $model = trim((string)($_POST['model'] ?? ''));
+    $curve = trim((string)($_POST['curve'] ?? ''));
+    $err = FluxPage::psuInputError($model, $curve);
+    if ($err !== null) {
+        http_response_code(400);
+        echo json_encode(['error' => $err]);
+        exit;
+    }
+    $cfgDir = '/boot/config/plugins/unraid-flux-capacitor';
+    @mkdir($cfgDir, 0755, true);
+    $ok = file_put_contents("$cfgDir/unraid-flux-capacitor.cfg", "PSU_MODEL=\"$model\"\nPSU_CURVE=\"$curve\"\n") !== false;
+    echo json_encode(['saved' => $ok, 'note' => 'applies from the next check']);
+    exit;
+}
+if ($act !== 'run') {
+    http_response_code(400);
+    echo json_encode(['error' => 'unknown action']);
+    exit;
+}
+if ($running) {
+    echo json_encode(['started' => false, 'running' => true]);
+    exit;
+}
+$w = (int)($_POST['window'] ?? 30);
+if ($w < 10 || $w > 120) {
+    http_response_code(400);
+    echo json_encode(['error' => 'window is 10-120 seconds']);
+    exit;
+}
+touch("$dir/running");
+$cmd = sprintf('nohup setsid bash -c %s >/dev/null 2>&1 </dev/null &', escapeshellarg(sprintf(
+    '%s --window %d > %s.tmp 2> %s; if [ -s %s.tmp ]; then mv %s.tmp %s; fi; rm -f %s',
+    escapeshellarg("$root/scripts/flux-collect"), $w, "$dir/facts.json", "$dir/collect.err", "$dir/facts.json", "$dir/facts.json", "$dir/facts.json", "$dir/running")));
+exec($cmd);
+echo json_encode(['started' => true, 'window' => $w]);

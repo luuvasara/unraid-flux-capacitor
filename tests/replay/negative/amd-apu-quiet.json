@@ -1,0 +1,45 @@
+{
+ "note": "quiet AMD APU box: package not measurable, nothing wrong in the readings: no cause may be named (only measurement notes)",
+ "facts": {
+  "schema_version": 1,
+  "cpu": {
+   "vendor": "AuthenticAMD",
+   "model": "AMD Ryzen 5 5600G with Radeon Graphics",
+   "threads": 12
+  },
+  "pkg_cstates": {
+   "available": false,
+   "reason": "AMD"
+  },
+  "cpufreq": {
+   "driver": "amd-pstate-epp",
+   "governor": "powersave",
+   "epp": "power"
+  },
+  "cpuidle": {
+   "driver": "acpi_idle",
+   "states": [
+    {
+     "name": "C1",
+     "residency_pct": 3
+    },
+    {
+     "name": "C2",
+     "residency_pct": 94
+    }
+   ]
+  },
+  "pcie": {
+   "devices": []
+  },
+  "unraid": {
+   "spindown_delay_default": 15,
+   "md_write_method": "0"
+  },
+  "interrupts": {
+   "total_per_s": 300
+  },
+  "containers": [],
+  "vms": []
+ }
+}

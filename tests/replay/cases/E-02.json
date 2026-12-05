@@ -1,0 +1,34 @@
+{
+  "case": {
+    "id": "E-02",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/14/",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved; powertop lists package rows to C10 but everything above C3 stays 0%. Ubuntu.",
+    "facts_from": "OP: 'as low as to C10. However everything greater than C3 remains at 0%'; i3-13400f-class, ASUS Prime H610I-Plus / ASRock B660M-ITX/ac, Lexar NM620, powertop 2.15."
+  },
+  "facts": {
+    "schema_version": 1,
+    "pcie": {
+      "devices": [
+        {
+          "name": "Lexar NM620",
+          "class": "Non-Volatile memory controller",
+          "class_code": "0108"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3",
+      "residency_pct": {
+        "PC6": 0,
+        "PC7": 0,
+        "PC8": 0,
+        "PC9": 0,
+        "PC10": 0
+      }
+    }
+  }
+}

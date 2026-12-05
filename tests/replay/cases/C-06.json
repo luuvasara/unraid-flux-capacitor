@@ -1,0 +1,34 @@
+{
+  "case": {
+    "id": "C-06",
+    "url": "https://www.reddit.com/r/unRAID/comments/1xk4bsb/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "S5"
+    ],
+    "expected_note": "Card swap is the discriminating test: SAS drives get read errors/disabled on spin-down behind the 9305-24i, spin down fine on the old 9201-16i.",
+    "facts_from": "OP: 'storcli /c0 set smartpollinterval=65535 ... Un-supported Command'; 'If disks are spinned down manually ... read errors or just becomes disabled'; LSI 9305-24i (mpt3sas), kernel 6.18.58, SAS Spindown plugin, 9 SAS drives."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "kernel": "6.18.58"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "LSI 9305-24i",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "driver": "mpt3sas"
+        }
+      ]
+    },
+    "unraid": {
+      "plugins": [
+        "SAS Spin Down"
+      ]
+    }
+  }
+}

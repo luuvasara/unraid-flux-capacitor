@@ -1,0 +1,22 @@
+{
+  "case": {
+    "id": "E-22",
+    "url": "https://forums.unraid.net/bug-reports/stable-releases/c-state-only-reaches-c2-r2870/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Bug report with no replies: C10 on 6.12.4, only C2 on later versions; X13 needs history the fixture does not have.",
+    "facts_from": "OP: '6.12.4 is the last version where I can reach C10 with my I5 13500. All versions above only allow C2'."
+  },
+  "facts": {
+    "schema_version": 1,
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i5-13500"
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC2"
+    }
+  }
+}

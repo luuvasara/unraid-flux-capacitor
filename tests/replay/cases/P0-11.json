@@ -1,0 +1,41 @@
+{
+  "case": {
+    "id": "P0-11",
+    "url": "https://forums.unraid.net/topic/142501-no-package-c-states-reached-after-starting-vm/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "X17",
+      "U1",
+      "X7"
+    ],
+    "expected_note": "VM stop -> C8 'pretty much immediately'; HA moved from VM to Docker 30 -> 25 W; then the Zigbee/Z-Wave USB-stick apps alone still held C2 and were moved to another host (~7 W lower).",
+    "facts_from": "OP powertop screenshots summarised: 'VM running: no package C-state; VM stopped: C8'; wall '24-26 W with HA VM'; Zigbee and Z-Wave USB sticks present; i5-13500."
+  },
+  "facts": {
+    "schema_version": 1,
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i5-13500"
+    },
+    "vms": [
+      "Home Assistant VM"
+    ],
+    "usb": [
+      {
+        "product": "Zigbee USB stick"
+      },
+      {
+        "product": "Z-Wave USB stick"
+      }
+    ],
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "C0"
+    },
+    "wall": {
+      "watts": 24,
+      "source": "posted wall '24-26 W with HA VM'"
+    }
+  }
+}

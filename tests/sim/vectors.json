@@ -1,0 +1,2492 @@
+{
+ "budget_gap_50k_5y": 52.56,
+ "chains": [
+  {
+   "blockers": {
+    "a": "PC2"
+   },
+   "cap": "PC10",
+   "out": {
+    "ladder": [
+     {
+      "fix_set": [
+       "a"
+      ],
+      "saving_w": 4.0,
+      "target": "PC3"
+     },
+     {
+      "fix_set": [
+       "a"
+      ],
+      "saving_w": 11.9,
+      "target": "PC6"
+     },
+     {
+      "fix_set": [
+       "a"
+      ],
+      "saving_w": 12.5,
+      "target": "PC8"
+     },
+     {
+      "fix_set": [
+       "a"
+      ],
+      "saving_w": 12.5,
+      "target": "PC10"
+     }
+    ],
+    "marginal": {
+     "a": {
+      "reach_if_fixed_alone": "PC10",
+      "saving_w": 12.5
+     }
+    },
+    "power_w": 22.0,
+    "state": "PC2"
+   }
+  },
+  {
+   "blockers": {
+    "a": "PC2",
+    "b": "PC3"
+   },
+   "cap": "PC10",
+   "out": {
+    "ladder": [
+     {
+      "fix_set": [
+       "a"
+      ],
+      "saving_w": 4.0,
+      "target": "PC3"
+     },
+     {
+      "fix_set": [
+       "a",
+       "b"
+      ],
+      "saving_w": 11.9,
+      "target": "PC6"
+     },
+     {
+      "fix_set": [
+       "a",
+       "b"
+      ],
+      "saving_w": 12.5,
+      "target": "PC8"
+     },
+     {
+      "fix_set": [
+       "a",
+       "b"
+      ],
+      "saving_w": 12.5,
+      "target": "PC10"
+     }
+    ],
+    "marginal": {
+     "a": {
+      "reach_if_fixed_alone": "PC3",
+      "saving_w": 4.0
+     },
+     "b": {
+      "reach_if_fixed_alone": "PC2",
+      "saving_w": 0.0
+     }
+    },
+    "power_w": 22.0,
+    "state": "PC2"
+   }
+  },
+  {
+   "blockers": {
+    "a": "PC3",
+    "b": "PC3"
+   },
+   "cap": "PC10",
+   "out": {
+    "ladder": [
+     {
+      "fix_set": [
+       "a",
+       "b"
+      ],
+      "saving_w": 7.9,
+      "target": "PC6"
+     },
+     {
+      "fix_set": [
+       "a",
+       "b"
+      ],
+      "saving_w": 8.5,
+      "target": "PC8"
+     },
+     {
+      "fix_set": [
+       "a",
+       "b"
+      ],
+      "saving_w": 8.5,
+      "target": "PC10"
+     }
+    ],
+    "marginal": {
+     "a": {
+      "reach_if_fixed_alone": "PC3",
+      "saving_w": 0.0
+     },
+     "b": {
+      "reach_if_fixed_alone": "PC3",
+      "saving_w": 0.0
+     }
+    },
+    "power_w": 18.0,
+    "state": "PC3"
+   }
+  },
+  {
+   "blockers": {
+    "a": "PC10"
+   },
+   "cap": "PC3",
+   "out": {
+    "ladder": [],
+    "marginal": {
+     "a": {
+      "reach_if_fixed_alone": "PC3",
+      "saving_w": 0.0
+     }
+    },
+    "power_w": 18.0,
+    "state": "PC3"
+   }
+  },
+  {
+   "blockers": {
+    "a": "PC6",
+    "b": "PC8"
+   },
+   "cap": "PC10",
+   "out": {
+    "ladder": [
+     {
+      "fix_set": [
+       "a"
+      ],
+      "saving_w": 0.6,
+      "target": "PC8"
+     },
+     {
+      "fix_set": [
+       "a",
+       "b"
+      ],
+      "saving_w": 0.6,
+      "target": "PC10"
+     }
+    ],
+    "marginal": {
+     "a": {
+      "reach_if_fixed_alone": "PC8",
+      "saving_w": 0.6
+     },
+     "b": {
+      "reach_if_fixed_alone": "PC6",
+      "saving_w": 0.0
+     }
+    },
+    "power_w": 10.1,
+    "state": "PC6"
+   }
+  },
+  {
+   "blockers": {},
+   "cap": "PC6",
+   "out": {
+    "ladder": [],
+    "marginal": {},
+    "power_w": 10.1,
+    "state": "PC6"
+   }
+  },
+  {
+   "blockers": {
+    "x": "PC2"
+   },
+   "cap": "PC8",
+   "out": {
+    "ladder": [
+     {
+      "fix_set": [
+       "x"
+      ],
+      "saving_w": 4.0,
+      "target": "PC3"
+     },
+     {
+      "fix_set": [
+       "x"
+      ],
+      "saving_w": 11.9,
+      "target": "PC6"
+     },
+     {
+      "fix_set": [
+       "x"
+      ],
+      "saving_w": 12.5,
+      "target": "PC8"
+     }
+    ],
+    "marginal": {
+     "x": {
+      "reach_if_fixed_alone": "PC8",
+      "saving_w": 12.5
+     }
+    },
+    "power_w": 22.0,
+    "state": "PC2"
+   }
+  }
+ ],
+ "examples": {
+  "E1_break_even_s": {
+   "default_300J": 55.14705882352942,
+   "measured_2008_37J": 6.801470588235294,
+   "upper_640J": 117.64705882352942
+  },
+  "E2_30_45_idleA": {
+   "break_even_standby_s": 55.14705882352942,
+   "kwh_per_day": 0.04085333333333333,
+   "kwh_per_year": 14.911466666666666,
+   "lu_rating_used_pct": 9.733333333333333,
+   "money_per_year": 4.3183607466666665,
+   "spins_per_day": 32.0,
+   "spins_per_year": 11680.0,
+   "spun_down": true,
+   "ss_rating_used_pct": 116.8,
+   "standby_fraction": 0.3333333333333333,
+   "years_to_ss_rating": 4.280821917808219
+  },
+  "E2_30_45_idleC": {
+   "break_even_standby_s": 157.89473684210526,
+   "kwh_per_day": 0.012533333333333336,
+   "kwh_per_year": 4.574666666666667,
+   "lu_rating_used_pct": 9.733333333333333,
+   "money_per_year": 1.324823466666667,
+   "spins_per_day": 32.0,
+   "spins_per_year": 11680.0,
+   "spun_down": true,
+   "ss_rating_used_pct": 116.8,
+   "standby_fraction": 0.3333333333333333,
+   "years_to_ss_rating": 4.280821917808219
+  },
+  "E3_30_then_45_down": {
+   "break_even_standby_s": 55.14705882352942,
+   "kwh_per_day": 0.07673599999999998,
+   "kwh_per_year": 28.008639999999996,
+   "lu_rating_used_pct": 5.84,
+   "money_per_year": 8.111302144,
+   "spins_per_day": 19.2,
+   "spins_per_year": 7008.0,
+   "spun_down": true,
+   "ss_rating_used_pct": 70.08,
+   "standby_fraction": 0.6,
+   "years_to_ss_rating": 7.134703196347032
+  },
+  "E4_fixed_waker_8h": {
+   "break_even_standby_s": 55.14705882352942,
+   "kwh_per_day": 0.12214999999999998,
+   "kwh_per_year": 44.58474999999999,
+   "lu_rating_used_pct": 0.9125,
+   "money_per_year": 12.9117436,
+   "spins_per_day": 3.0,
+   "spins_per_year": 1095.0,
+   "spun_down": true,
+   "ss_rating_used_pct": 10.95,
+   "standby_fraction": 0.9375,
+   "years_to_ss_rating": 45.662100456621005
+  },
+  "E5_min_gap_for_50k_5y_min": 52.56,
+  "E6_chain": {
+   "ladder": [
+    {
+     "fix_set": [
+      "hba_no_aspm"
+     ],
+     "saving_w": 4.0,
+     "target": "PC3"
+    },
+    {
+     "fix_set": [
+      "hba_no_aspm",
+      "realtek_l1_off"
+     ],
+     "saving_w": 11.9,
+     "target": "PC6"
+    },
+    {
+     "fix_set": [
+      "hba_no_aspm",
+      "realtek_l1_off"
+     ],
+     "saving_w": 12.5,
+     "target": "PC8"
+    },
+    {
+     "fix_set": [
+      "hba_no_aspm",
+      "realtek_l1_off"
+     ],
+     "saving_w": 12.5,
+     "target": "PC10"
+    }
+   ],
+   "marginal": {
+    "hba_no_aspm": {
+     "reach_if_fixed_alone": "PC3",
+     "saving_w": 4.0
+    },
+    "realtek_l1_off": {
+     "reach_if_fixed_alone": "PC2",
+     "saving_w": 0.0
+    }
+   },
+   "power_w": 22.0,
+   "state": "PC2"
+  },
+  "E7_psu": {
+   "delta_w": 4.919702700707166,
+   "kwh_year": 43.09659565819477,
+   "money_year": 12.480774102613207,
+   "payback_100eur_years": 8.01232352879956,
+   "wall_bad_w": 29.850746268656714,
+   "wall_good_w": 24.931043567949548
+  },
+  "E8_hba_swap": {
+   "card_gain_w": 11.0,
+   "chain_gain_w": 12.5,
+   "money_year": 59.61705600000001,
+   "payback_40eur_years": 0.6709489311246767,
+   "priority": {
+    "annual_money": 59.61705600000001,
+    "payback_years": 0.8386861639058459,
+    "score": 23.81618688000001,
+    "value_horizon": 119.08093440000005
+   },
+   "total_w": 23.5
+  }
+ },
+ "hdd_grid": [
+  {
+   "args": [
+    10,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    10,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    20,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.026639999999999997,
+    "kwh_per_year": 9.7236,
+    "lu_rating_used_pct": 21.9,
+    "money_per_year": 2.81595456,
+    "spins_per_day": 72.0,
+    "spins_per_year": 26280.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 262.8,
+    "standby_fraction": 0.25,
+    "years_to_ss_rating": 1.9025875190258752
+   }
+  },
+  {
+   "args": [
+    20,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0108,
+    "kwh_per_year": 3.942,
+    "lu_rating_used_pct": 21.9,
+    "money_per_year": 1.1416032,
+    "spins_per_day": 72.0,
+    "spins_per_year": 26280.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 262.8,
+    "standby_fraction": 0.25,
+    "years_to_ss_rating": 1.9025875190258752
+   }
+  },
+  {
+   "args": [
+    20,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.005399999999999999,
+    "kwh_per_year": 1.9709999999999999,
+    "lu_rating_used_pct": 21.9,
+    "money_per_year": 0.5708016,
+    "spins_per_day": 72.0,
+    "spins_per_year": 26280.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 262.8,
+    "standby_fraction": 0.25,
+    "years_to_ss_rating": 1.9025875190258752
+   }
+  },
+  {
+   "args": [
+    20,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    20,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    20,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    20,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    20,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    20,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    31,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.06351483870967742,
+    "kwh_per_year": 23.182916129032257,
+    "lu_rating_used_pct": 14.129032258064518,
+    "money_per_year": 6.713772510967742,
+    "spins_per_day": 46.45161290322581,
+    "spins_per_year": 16954.83870967742,
+    "spun_down": true,
+    "ss_rating_used_pct": 169.5483870967742,
+    "standby_fraction": 0.5161290322580645,
+    "years_to_ss_rating": 2.9490106544901065
+   }
+  },
+  {
+   "args": [
+    31,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.030812903225806453,
+    "kwh_per_year": 11.246709677419355,
+    "lu_rating_used_pct": 14.129032258064518,
+    "money_per_year": 3.2570471225806457,
+    "spins_per_day": 46.45161290322581,
+    "spins_per_year": 16954.83870967742,
+    "spun_down": true,
+    "ss_rating_used_pct": 169.5483870967742,
+    "standby_fraction": 0.5161290322580645,
+    "years_to_ss_rating": 2.9490106544901065
+   }
+  },
+  {
+   "args": [
+    31,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.01966451612903226,
+    "kwh_per_year": 7.177548387096775,
+    "lu_rating_used_pct": 14.129032258064518,
+    "money_per_year": 2.078618012903226,
+    "spins_per_day": 46.45161290322581,
+    "spins_per_year": 16954.83870967742,
+    "spun_down": true,
+    "ss_rating_used_pct": 169.5483870967742,
+    "standby_fraction": 0.5161290322580645,
+    "years_to_ss_rating": 2.9490106544901065
+   }
+  },
+  {
+   "args": [
+    31,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.00034064516129032245,
+    "kwh_per_year": 0.1243354838709677,
+    "lu_rating_used_pct": 14.129032258064518,
+    "money_per_year": 0.036007556129032246,
+    "spins_per_day": 46.45161290322581,
+    "spins_per_year": 16954.83870967742,
+    "spun_down": true,
+    "ss_rating_used_pct": 169.5483870967742,
+    "standby_fraction": 0.03225806451612903,
+    "years_to_ss_rating": 2.9490106544901065
+   }
+  },
+  {
+   "args": [
+    31,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": -0.0017032258064516126,
+    "kwh_per_year": -0.6216774193548386,
+    "lu_rating_used_pct": 14.129032258064518,
+    "money_per_year": -0.18003778064516127,
+    "spins_per_day": 46.45161290322581,
+    "spins_per_year": 16954.83870967742,
+    "spun_down": true,
+    "ss_rating_used_pct": 169.5483870967742,
+    "standby_fraction": 0.03225806451612903,
+    "years_to_ss_rating": 2.9490106544901065
+   }
+  },
+  {
+   "args": [
+    31,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": -0.0024,
+    "kwh_per_year": -0.8759999999999999,
+    "lu_rating_used_pct": 14.129032258064518,
+    "money_per_year": -0.2536896,
+    "spins_per_day": 46.45161290322581,
+    "spins_per_year": 16954.83870967742,
+    "spun_down": true,
+    "ss_rating_used_pct": 169.5483870967742,
+    "standby_fraction": 0.03225806451612903,
+    "years_to_ss_rating": 2.9490106544901065
+   }
+  },
+  {
+   "args": [
+    31,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    31,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    31,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    45,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.08437333333333331,
+    "kwh_per_year": 30.79626666666666,
+    "lu_rating_used_pct": 9.733333333333333,
+    "money_per_year": 8.918598826666665,
+    "spins_per_day": 32.0,
+    "spins_per_year": 11680.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 116.8,
+    "standby_fraction": 0.6666666666666666,
+    "years_to_ss_rating": 4.280821917808219
+   }
+  },
+  {
+   "args": [
+    45,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.04213333333333334,
+    "kwh_per_year": 15.37866666666667,
+    "lu_rating_used_pct": 9.733333333333333,
+    "money_per_year": 4.453661866666668,
+    "spins_per_day": 32.0,
+    "spins_per_year": 11680.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 116.8,
+    "standby_fraction": 0.6666666666666666,
+    "years_to_ss_rating": 4.280821917808219
+   }
+  },
+  {
+   "args": [
+    45,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.027733333333333336,
+    "kwh_per_year": 10.122666666666667,
+    "lu_rating_used_pct": 9.733333333333333,
+    "money_per_year": 2.931524266666667,
+    "spins_per_day": 32.0,
+    "spins_per_year": 11680.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 116.8,
+    "standby_fraction": 0.6666666666666666,
+    "years_to_ss_rating": 4.280821917808219
+   }
+  },
+  {
+   "args": [
+    45,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.04085333333333333,
+    "kwh_per_year": 14.911466666666666,
+    "lu_rating_used_pct": 9.733333333333333,
+    "money_per_year": 4.3183607466666665,
+    "spins_per_day": 32.0,
+    "spins_per_year": 11680.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 116.8,
+    "standby_fraction": 0.3333333333333333,
+    "years_to_ss_rating": 4.280821917808219
+   }
+  },
+  {
+   "args": [
+    45,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.019733333333333335,
+    "kwh_per_year": 7.202666666666667,
+    "lu_rating_used_pct": 9.733333333333333,
+    "money_per_year": 2.0858922666666673,
+    "spins_per_day": 32.0,
+    "spins_per_year": 11680.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 116.8,
+    "standby_fraction": 0.3333333333333333,
+    "years_to_ss_rating": 4.280821917808219
+   }
+  },
+  {
+   "args": [
+    45,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.012533333333333336,
+    "kwh_per_year": 4.574666666666667,
+    "lu_rating_used_pct": 9.733333333333333,
+    "money_per_year": 1.324823466666667,
+    "spins_per_day": 32.0,
+    "spins_per_year": 11680.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 116.8,
+    "standby_fraction": 0.3333333333333333,
+    "years_to_ss_rating": 4.280821917808219
+   }
+  },
+  {
+   "args": [
+    45,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    45,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    45,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    52.56,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0910166210045662,
+    "kwh_per_year": 33.221066666666665,
+    "lu_rating_used_pct": 8.333333333333334,
+    "money_per_year": 9.620820906666667,
+    "spins_per_day": 27.397260273972602,
+    "spins_per_year": 10000.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 100.0,
+    "standby_fraction": 0.7146118721461188,
+    "years_to_ss_rating": 5.0
+   }
+  },
+  {
+   "args": [
+    52.56,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.04573881278538814,
+    "kwh_per_year": 16.69466666666667,
+    "lu_rating_used_pct": 8.333333333333334,
+    "money_per_year": 4.8347754666666685,
+    "spins_per_day": 27.397260273972602,
+    "spins_per_year": 10000.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 100.0,
+    "standby_fraction": 0.7146118721461188,
+    "years_to_ss_rating": 5.0
+   }
+  },
+  {
+   "args": [
+    52.56,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.030303196347031963,
+    "kwh_per_year": 11.060666666666666,
+    "lu_rating_used_pct": 8.333333333333334,
+    "money_per_year": 3.203169066666667,
+    "spins_per_day": 27.397260273972602,
+    "spins_per_year": 10000.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 100.0,
+    "standby_fraction": 0.7146118721461188,
+    "years_to_ss_rating": 5.0
+   }
+  },
+  {
+   "args": [
+    52.56,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.05375634703196347,
+    "kwh_per_year": 19.621066666666668,
+    "lu_rating_used_pct": 8.333333333333334,
+    "money_per_year": 5.682260906666667,
+    "spins_per_day": 27.397260273972602,
+    "spins_per_year": 10000.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 100.0,
+    "standby_fraction": 0.4292237442922375,
+    "years_to_ss_rating": 5.0
+   }
+  },
+  {
+   "args": [
+    52.56,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.02656073059360731,
+    "kwh_per_year": 9.694666666666668,
+    "lu_rating_used_pct": 8.333333333333334,
+    "money_per_year": 2.8075754666666675,
+    "spins_per_day": 27.397260273972602,
+    "spins_per_year": 10000.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 100.0,
+    "standby_fraction": 0.4292237442922375,
+    "years_to_ss_rating": 5.0
+   }
+  },
+  {
+   "args": [
+    52.56,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.01728949771689498,
+    "kwh_per_year": 6.310666666666667,
+    "lu_rating_used_pct": 8.333333333333334,
+    "money_per_year": 1.8275690666666669,
+    "spins_per_day": 27.397260273972602,
+    "spins_per_year": 10000.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 100.0,
+    "standby_fraction": 0.4292237442922375,
+    "years_to_ss_rating": 5.0
+   }
+  },
+  {
+   "args": [
+    52.56,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    52.56,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    52.56,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0,
+    "kwh_per_year": 0.0,
+    "lu_rating_used_pct": 0.0,
+    "money_per_year": 0.0,
+    "spins_per_day": 0.0,
+    "spins_per_year": 0.0,
+    "spun_down": false,
+    "ss_rating_used_pct": 0.0,
+    "standby_fraction": 0.0,
+    "years_to_ss_rating": "inf"
+   }
+  },
+  {
+   "args": [
+    75,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.102848,
+    "kwh_per_year": 37.539519999999996,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 10.871444991999999,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.8,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.052160000000000005,
+    "kwh_per_year": 19.038400000000003,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 5.513520640000001,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.8,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.03488,
+    "kwh_per_year": 12.731200000000001,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 3.6869555200000006,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.8,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.07673599999999998,
+    "kwh_per_year": 28.008639999999996,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 8.111302144,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.6,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.03872,
+    "kwh_per_year": 14.1328,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 4.0928588800000005,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.6,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.02576,
+    "kwh_per_year": 9.4024,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 2.7229350400000003,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.6,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.024511999999999996,
+    "kwh_per_year": 8.946879999999998,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 2.5910164479999995,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.2,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.01184,
+    "kwh_per_year": 4.3216,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 1.25153536,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.2,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    75,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.007520000000000001,
+    "kwh_per_year": 2.7448,
+    "lu_rating_used_pct": 5.84,
+    "money_per_year": 0.7948940800000001,
+    "spins_per_day": 19.2,
+    "spins_per_year": 7008.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 70.08,
+    "standby_fraction": 0.2,
+    "years_to_ss_rating": 7.134703196347032
+   }
+  },
+  {
+   "args": [
+    120,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.11323999999999998,
+    "kwh_per_year": 41.33259999999999,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 11.96992096,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.875,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.05780000000000001,
+    "kwh_per_year": 21.097000000000005,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 6.109691200000002,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.875,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0389,
+    "kwh_per_year": 14.1985,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 4.1118856,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.875,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.09691999999999999,
+    "kwh_per_year": 35.3758,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 10.24483168,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.75,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.049400000000000006,
+    "kwh_per_year": 18.031000000000002,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 5.221777600000001,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.75,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0332,
+    "kwh_per_year": 12.118,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 3.5093728000000004,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.75,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.06428,
+    "kwh_per_year": 23.462200000000003,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 6.794653120000001,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.5,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.032600000000000004,
+    "kwh_per_year": 11.899000000000001,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 3.4459504000000005,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.5,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    120,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.021800000000000003,
+    "kwh_per_year": 7.957000000000002,
+    "lu_rating_used_pct": 3.65,
+    "money_per_year": 2.3043472000000005,
+    "spins_per_day": 12.0,
+    "spins_per_year": 4380.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 43.8,
+    "standby_fraction": 0.5,
+    "years_to_ss_rating": 11.415525114155251
+   }
+  },
+  {
+   "args": [
+    480,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.12622999999999998,
+    "kwh_per_year": 46.073949999999996,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 13.343015920000001,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.96875,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.06485,
+    "kwh_per_year": 23.670250000000003,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 6.8549044000000015,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.96875,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.043925000000000006,
+    "kwh_per_year": 16.032625000000003,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 4.643048200000001,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.96875,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.12214999999999998,
+    "kwh_per_year": 44.58474999999999,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 12.9117436,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.9375,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.06275000000000001,
+    "kwh_per_year": 22.903750000000006,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 6.632926000000002,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.9375,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.0425,
+    "kwh_per_year": 15.512500000000001,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 4.492420000000001,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.9375,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.11398999999999998,
+    "kwh_per_year": 41.60634999999999,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 12.049198959999998,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.875,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.05855000000000001,
+    "kwh_per_year": 21.370750000000005,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 6.188969200000002,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.875,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    480,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.03965,
+    "kwh_per_year": 14.472249999999999,
+    "lu_rating_used_pct": 0.9125,
+    "money_per_year": 4.1911636,
+    "spins_per_day": 3.0,
+    "spins_per_year": 1095.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 10.95,
+    "standby_fraction": 0.875,
+    "years_to_ss_rating": 45.662100456621005
+   }
+  },
+  {
+   "args": [
+    1440,
+    15,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.12911666666666666,
+    "kwh_per_year": 47.12758333333333,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 13.648148133333333,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9895833333333334,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    15,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.06641666666666668,
+    "kwh_per_year": 24.242083333333337,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 7.0205073333333345,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9895833333333334,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    15,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.04504166666666667,
+    "kwh_per_year": 16.440208333333334,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 4.761084333333334,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9895833333333334,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    30,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.12775666666666666,
+    "kwh_per_year": 46.63118333333333,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 13.504390693333335,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9791666666666666,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    30,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.06571666666666669,
+    "kwh_per_year": 23.98658333333334,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 6.946514533333335,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9791666666666666,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    30,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.044566666666666664,
+    "kwh_per_year": 16.26683333333333,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 4.710874933333333,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9791666666666666,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    60,
+    6.64,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 55.14705882352942,
+    "kwh_per_day": 0.12503666666666666,
+    "kwh_per_year": 45.63838333333333,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 13.216875813333333,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9583333333333334,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    60,
+    3.1,
+    0.3,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 107.14285714285714,
+    "kwh_per_day": 0.06431666666666667,
+    "kwh_per_year": 23.475583333333336,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 6.798528933333335,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9583333333333334,
+    "years_to_ss_rating": 136.986301369863
+   }
+  },
+  {
+   "args": [
+    1440,
+    60,
+    3.1,
+    1.2,
+    300,
+    0.2896,
+    5,
+    50000,
+    600000
+   ],
+   "out": {
+    "break_even_standby_s": 157.89473684210526,
+    "kwh_per_day": 0.043616666666666665,
+    "kwh_per_year": 15.920083333333332,
+    "lu_rating_used_pct": 0.30416666666666664,
+    "money_per_year": 4.610456133333334,
+    "spins_per_day": 1.0,
+    "spins_per_year": 365.0,
+    "spun_down": true,
+    "ss_rating_used_pct": 3.65,
+    "standby_fraction": 0.9583333333333334,
+    "years_to_ss_rating": 136.986301369863
+   }
+  }
+ ]
+}

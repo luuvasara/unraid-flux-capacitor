@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "C-04",
+    "url": "https://www.reddit.com/r/unRAID/comments/1shy3jm/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "S3"
+    ],
+    "expected_note": "Setting md_write_method to Auto 'definitely solved' the all-disk reads every ~15 s (OP, no numbers). The setting value is implied by the fix, not read from config.",
+    "facts_from": "OP text: 'one drive shows a write, all others show a similar read, and of course a parity write'; containers Plex, *arr, Nextcloud on the cache pool."
+  },
+  "facts": {
+    "schema_version": 1,
+    "unraid": {
+      "md_write_method": "1"
+    },
+    "containers": [
+      "Plex",
+      "Sonarr",
+      "Radarr",
+      "Nextcloud"
+    ]
+  }
+}

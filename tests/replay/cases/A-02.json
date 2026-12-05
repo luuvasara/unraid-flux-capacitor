@@ -1,0 +1,40 @@
+{
+  "case": {
+    "id": "A-02",
+    "url": "https://forums.unraid.net/topic/130162-ryzen-c-states-idle-power-draw/",
+    "weight": 1,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "Unresolved: repliers' watt estimates (HBA, GPU, drives, PSU) were never measured; no strip-down test.",
+    "facts_from": "OP text: 'I can't bring my Ryzen 1700 to use more then C1 and C2'; 'The whole system idles at 56-61W' (drives spun down); platform Ryzen 7 1700, Asus B450-F Strix, Dell H310 SAS, GTX 1050 Ti, 10 HDD + 5 SSD."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "Asus ROG Strix B450-F"
+    },
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD Ryzen 7 1700"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "Dell H310 (LSI SAS2008)",
+          "class": "Serial Attached SCSI controller",
+          "class_code": "0107",
+          "vendor_device": "1000:0072"
+        },
+        {
+          "name": "NVIDIA GeForce GTX 1050 Ti",
+          "class": "VGA compatible controller",
+          "class_code": "0300"
+        }
+      ]
+    },
+    "wall": {
+      "watts": 56,
+      "source": "posted '56-61W', drives spun down"
+    }
+  }
+}

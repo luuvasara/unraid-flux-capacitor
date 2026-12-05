@@ -1,0 +1,10 @@
+{
+  "case": {
+    "id": "D-16",
+    "url": "https://forums.unraid.net/topic/54273-disks-wont-spin-down/",
+    "weight": 1,
+    "replayable": false,
+    "expected": "not_determinable",
+    "not_replayable_reason": "The posted reads (~3.4 KB/s, not in Open Files/File Activity) carry no disk names or window; the fix (consolidating leftover share directories) has no catalog cause and its mechanism is inferred."
+  }
+}

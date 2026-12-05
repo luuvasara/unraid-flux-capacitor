@@ -1,0 +1,43 @@
+{
+  "case": {
+    "id": "B-20",
+    "url": "https://rog-forum.asus.com/t5/gaming-motherboards/no-deep-package-c-states-with-disabled-onboard-nic-or-attached/td-p/1078797",
+    "weight": 0.5,
+    "replayable": true,
+    "expected": "not_determinable",
+    "expected_note": "A/B: link-up onboard NIC -> C2-C3 12-13 W, cable out -> C10 4-5 W; board returned, no fix; no ethtool/lspci posted, NIC model unknown, so no OS reading names it: stays not_determinable. Windows Server / Fedora.",
+    "facts_from": "OP text: 'NIC enabled, cable unplugged -> up to C10, 4-5 W; cable plugged in -> back to C2-C3, 12-13 W'; i9-13900K, ROG STRIX B760-I Gaming WiFi."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "board": "ROG STRIX B760-I GAMING WIFI"
+    },
+    "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "13th Gen Intel(R) Core(TM) i9-13900K"
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "onboard NIC (model not named)",
+          "class": "Ethernet controller",
+          "class_code": "0200"
+        }
+      ]
+    },
+    "net": [
+      {
+        "operstate": "up"
+      }
+    ],
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "PC3"
+    },
+    "wall": {
+      "watts": 12,
+      "source": "posted '12-13 W' with cable plugged"
+    }
+  }
+}

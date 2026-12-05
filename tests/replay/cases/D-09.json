@@ -1,0 +1,13 @@
+{
+  "case": {
+    "id": "D-09",
+    "url": "https://forums.unraid.net/topic/193552-drives-keep-spinning-up-even-though-file-activity-shows-nothing/",
+    "weight": 1,
+    "replayable": false,
+    "expected": [
+      "S4",
+      "A9"
+    ],
+    "not_replayable_reason": "Prose only (screenshot not transcribed; File Activity empty); the HA poller was found by disabling it, not by a tool."
+  }
+}

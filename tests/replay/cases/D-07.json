@@ -1,0 +1,19 @@
+{
+  "case": {
+    "id": "D-07",
+    "url": "https://forums.unraid.net/topic/154668-disks-just-keep-spinning-up/",
+    "weight": 1,
+    "replayable": true,
+    "expected": [
+      "A5"
+    ],
+    "expected_note": "Moving the Plex scheduled-task window moved the all-disk spin-up (time correlation, vendor-acknowledged thumbnail bug); no fix exists.",
+    "facts_from": "Syslog: 'spinning down /dev/sdd' / 'read SMART /dev/sdc' / 'read SMART /dev/sdb'; OP: 'at exactly 5AM all disks spun up'; appdata verified on cache."
+  },
+  "facts": {
+    "schema_version": 1,
+    "containers": [
+      "Plex"
+    ]
+  }
+}

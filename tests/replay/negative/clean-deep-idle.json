@@ -1,0 +1,241 @@
+{
+ "note": "clean deep-idle Intel box: PC10 60 %, every link in L1, SATA LPM on, disks spun down, appdata on the pool: nothing may be named",
+ "facts": {
+  "schema_version": 1,
+  "window_s": 30,
+  "cpu": {
+   "vendor": "GenuineIntel",
+   "model": "12th Gen Intel(R) Core(TM) i5-12400",
+   "threads": 12
+  },
+  "cpuidle": {
+   "driver": "intel_idle",
+   "states": [
+    {
+     "name": "C1E",
+     "residency_pct": 2.0,
+     "disabled_cpus": 0
+    },
+    {
+     "name": "C6",
+     "residency_pct": 5.0,
+     "disabled_cpus": 0
+    },
+    {
+     "name": "C10",
+     "residency_pct": 88.0,
+     "disabled_cpus": 0
+    }
+   ]
+  },
+  "pkg_cstates": {
+   "available": true,
+   "source": "msr",
+   "pkg_cst_limit_raw": 8,
+   "pkg_cst_locked": true,
+   "residency_pct": {
+    "PC2": 3.0,
+    "PC3": 1.0,
+    "PC6": 4.0,
+    "PC7": 0,
+    "PC8": 20.0,
+    "PC9": 0,
+    "PC10": 60.0
+   }
+  },
+  "rapl": {
+   "available": true,
+   "package_w": 1.9
+  },
+  "cpufreq": {
+   "driver": "intel_pstate",
+   "governor": "powersave",
+   "epp": "balance_power",
+   "no_turbo": 0
+  },
+  "pcie": {
+   "aspm_policy": "powersupersave",
+   "devices": [
+    {
+     "bdf": "00:1c.0",
+     "class": "PCI bridge",
+     "class_code": "0604",
+     "vendor_device": "8086:7ab8",
+     "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #1",
+     "driver": "pcieport",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "speed": "8GT/s",
+     "width": 4
+    },
+    {
+     "bdf": "00:1d.0",
+     "class": "PCI bridge",
+     "class_code": "0604",
+     "vendor_device": "8086:7ab8",
+     "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #9",
+     "driver": "pcieport",
+     "root_port": "00:1d.0",
+     "upstream": [
+      "00:1d.0"
+     ],
+     "lanes": "chipset",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "speed": "8GT/s",
+     "width": 4
+    },
+    {
+     "bdf": "01:00.0",
+     "class": "Non-Volatile memory controller",
+     "class_code": "0108",
+     "vendor_device": "144d:a80c",
+     "name": "Samsung Electronics Co Ltd NVMe SSD Controller",
+     "driver": "nvme",
+     "root_port": "00:1d.0",
+     "upstream": [
+      "00:1d.0"
+     ],
+     "lanes": "chipset",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "speed": "8GT/s",
+     "width": 4
+    },
+    {
+     "bdf": "02:00.0",
+     "class": "Ethernet controller",
+     "class_code": "0200",
+     "vendor_device": "8086:15bc",
+     "name": "Intel Corporation Ethernet Connection I219-V",
+     "driver": "e1000e",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "speed": "8GT/s",
+     "width": 4
+    },
+    {
+     "bdf": "00:17.0",
+     "class": "SATA controller",
+     "class_code": "0106",
+     "vendor_device": "8086:7ae2",
+     "name": "Intel Corporation 600 Series Chipset Family SATA Controller (AHCI)",
+     "driver": "ahci",
+     "root_port": null,
+     "upstream": [],
+     "lanes": "root-complex",
+     "aspm_cap": null,
+     "aspm_ctl": null,
+     "speed": "8GT/s",
+     "width": 4
+    }
+   ]
+  },
+  "firmware_aspm": {
+   "fadt_unsupported": false,
+   "os_controls_pcie": true
+  },
+  "sata": [
+   {
+    "host": "host1",
+    "policy": "med_power_with_dipm",
+    "controller": "00:17.0",
+    "usb": false
+   }
+  ],
+  "disks": [
+   {
+    "section": "parity",
+    "name": "parity",
+    "device": "sdb",
+    "type": "Parity",
+    "rotational": 1,
+    "spundown": 1
+   },
+   {
+    "section": "disk1",
+    "name": "disk1",
+    "device": "sdc",
+    "type": "Data",
+    "rotational": 1,
+    "spundown": 1
+   }
+  ],
+  "diskstats_delta": {
+   "sdb": {
+    "reads": 0,
+    "writes": 0
+   },
+   "sdc": {
+    "reads": 0,
+    "writes": 0
+   }
+  },
+  "unraid": {
+   "spindown_delay_default": 30,
+   "md_write_method": "auto",
+   "shares": {
+    "system": {
+     "use_cache": "only"
+    },
+    "appdata": {
+     "use_cache": "only"
+    },
+    "domains": {
+     "use_cache": "only"
+    }
+   },
+   "per_disk_spindown": {}
+  },
+  "interrupts": {
+   "total_per_s": 180.0,
+   "top": [
+    {
+     "irq": "LOC",
+     "per_s": 150,
+     "name": "Local timer interrupts"
+    }
+   ]
+  },
+  "net": [
+   {
+    "iface": "eth0",
+    "driver": "e1000e",
+    "speed_mbps": 1000,
+    "mtu": 1500,
+    "operstate": "up",
+    "eee": "enabled-active",
+    "wol": "d"
+   }
+  ],
+  "usb": [
+   {
+    "dev": "1-1",
+    "id": "0781:5583",
+    "product": "SanDisk Ultra Fit",
+    "class": "00",
+    "control": "on",
+    "runtime_status": "active",
+    "speed": 480
+   }
+  ],
+  "containers": [],
+  "vms": [],
+  "syslog_counts": {
+   "aer": 0,
+   "read_smart": 0,
+   "spinning_up": 0,
+   "hard_resetting_link": 0
+  }
+ }
+}

@@ -1,0 +1,35 @@
+{
+  "case": {
+    "id": "E-08",
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/5/",
+    "weight": 2,
+    "replayable": true,
+    "expected": [
+      "G1"
+    ],
+    "expected_note": "nvidia persistence brought the GPU 25 W -> 12 W (measured). The BIOS C-state 'auto' -> enabled change (none -> C3) is BIOS-only and not encoded.",
+    "facts_from": "OP: 'It now shows its reaching c3' after BIOS (before: no package state); 'nvidia-smi --persistence-mode=1 ... brought the gpu from 25w down to 12w'; Unraid 6.10.3."
+  },
+  "facts": {
+    "schema_version": 1,
+    "host": {
+      "unraid_version": "6.10.3"
+    },
+    "gpu": {
+      "nvidia_driver_loaded": true
+    },
+    "pcie": {
+      "devices": [
+        {
+          "name": "NVIDIA GPU (model not named)",
+          "class": "VGA compatible controller",
+          "class_code": "0300"
+        }
+      ]
+    },
+    "pkg_cstates": {
+      "source": "powertop",
+      "deepest_reported": "C0"
+    }
+  }
+}
