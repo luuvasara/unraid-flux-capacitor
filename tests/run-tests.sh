@@ -10,8 +10,8 @@ step() { local name=$1; shift; echo "== $name"; if "$@"; then echo "PASS $name";
 
 lint_shell() {
   local f ok=0
-  for f in "$P/scripts/flux-collect" tests/*.sh build.sh; do bash -n "$f" || ok=1; done
-  if command -v shellcheck >/dev/null; then shellcheck -S warning -x "$P/scripts/flux-collect" tests/*.sh build.sh || ok=1; else echo "shellcheck not installed: skipped"; fi
+  for f in "$P/scripts/flux-collect" "$P/scripts/flux-run" "$P/event/started" tests/*.sh build.sh; do bash -n "$f" || ok=1; done
+  if command -v shellcheck >/dev/null; then shellcheck -S warning -x "$P/scripts/flux-collect" "$P/scripts/flux-run" "$P/event/started" tests/*.sh build.sh || ok=1; else echo "shellcheck not installed: skipped"; fi
   return $ok
 }
 lint_php() {
@@ -64,10 +64,12 @@ no_writes() {
   # v1 configures nothing: no write to sysfs/procfs/config, no disk or tuning commands anywhere in the package
   local hits
   hits=$(grep -rnE '>\s*/(sys|proc|boot)/|tee\s+/(sys|proc|boot)|\b(setpci|wrmsr|hdparm|smartctl|blkid|sdparm|modprobe|insmod|emcmd|sdspin)\b|nvme (set|get)-feature|ethtool +(-s|--set|-K|-C)|cpupower .*set' --include='*' "$P/scripts" "$P/include" "$P"/*.page \
-    | grep -vE '^\S+:[0-9]+:\s*(#|\*|//)|grep -[a-zA-Z]*[qcv]E? |preg_match\(|the APST table is only readable' || true)
+    | grep -vE '^\S+:[0-9]+:\s*(#|\*|//)|grep -[a-zA-Z]*[qcv]E? |preg_match\(|the APST table is only readable|Tools > System Drivers, find the driver, edit its modprobe options|Unraid keeps the line in /boot/config/modprobe\.d/' || true)
+  # the two allowed lines are page prose telling the user where Unraid's own System Drivers page keeps a driver option
   # rules/*.json are data (quotes, regexes, "how to" texts for other tools) and are not executed
   [ -z "$hits" ] && echo "no write or disk command in $P" || { echo "$hits"; return 1; }
 }
+terms_control() { php tests/terms-test.php --negative; [ $? = 1 ]; }
 # control for no_writes: the pattern must catch a planted write
 no_writes_control() { grep -qE '>\s*/(sys|proc|boot)/' <<<'echo 1 > /sys/bus/pci/devices/x/link/l1_aspm' && echo "control: a planted sysfs write is caught"; }
 
@@ -81,7 +83,13 @@ step "rules: positive fires, negatives silent" php tests/rules/rule-test.php
 step "example server stacks (metric 3)" php tests/host-stack-test.php
 step "collector-run stacks (metric 3)" php tests/run-stack-test.php
 step "optional PSU refinement (with, without, wrong-model control)" php tests/psu-test.php
-step "page: links, escaping, PSU input, stale marker" php tests/page-test.php
+step "page: auto-start, progress, taken line" php tests/page-test.php
+step "automatic checks: delay, postpone, give up (fake clock)" bash tests/flux-run-test.sh
+step "terms: every term explained where shown" php tests/terms-test.php
+step "terms control: stripped buttons must fail" terms_control
+step "slots: place, slot map, test move (Intel, AMD, none)" php tests/slot-test.php
+step "SATA hot-plug ports with DriveMap names" php tests/sata-ext-test.php
+step "text: page links, units, command fixes, verdicts, words" php tests/text-lint-test.php
 step "CLI" cli
 step "replay score + catalog coverage" scores
 step "no write paths" no_writes

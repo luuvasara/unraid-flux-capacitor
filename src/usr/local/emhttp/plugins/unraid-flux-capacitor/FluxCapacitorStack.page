@@ -13,7 +13,7 @@ $fc_v = substr(md5((string)@md5_file("$fc_root/assets/flux.js") . @md5_file("$fc
 $fc_dark = in_array($display['theme'] ?? '', ['black', 'gray'], true);
 ?>
 <link rel="stylesheet" href="/plugins/unraid-flux-capacitor/assets/flux.css?v=<?=$fc_v?>">
-<div class="fc<?=$fc_dark ? ' fc-dark' : ''?>" id="fc-stack" data-csrf="<?=htmlspecialchars((string)($var['csrf_token'] ?? ''), ENT_QUOTES)?>">
+<div class="fc<?=$fc_dark ? ' fc-dark' : ''?>" id="fc-stack" data-samples="<?=htmlspecialchars(FluxPage::SAMPLES, ENT_QUOTES)?>" data-csrf="<?=htmlspecialchars((string)($var['csrf_token'] ?? ''), ENT_QUOTES)?>">
 <?=FluxPage::stackHtml($fc_root)?>
 </div>
 <script src="/plugins/unraid-flux-capacitor/assets/flux.js?v=<?=$fc_v?>"></script>

@@ -117,25 +117,56 @@
   "layer": "sata",
   "question": "Why does the SATA LPM write fail?",
   "condition": {
-   "fact": "d.sata_ext_populated",
+   "fact": "d.sata_ext_actionable",
    "op": "gt",
    "value": 0
   },
-  "title": "{d.sata_ext_populated} SATA ports with a drive are flagged external/hot-plug by the BIOS",
+  "title": "{d.sata_ext_actionable} SATA ports with a drive are flagged external/hot-plug, so their links never sleep",
   "evidence": [
    "{d.sata_ext_text}"
   ],
+  "table": "d.sata_ext_table",
   "effect": {
    "kind": "pkg_cap",
    "cap": "PC6",
-   "text": "the kernel refuses link power management on hot-plug ports, so those links never sleep"
+   "text": "the kernel does not enable link power management on ports marked external, so those links stay awake"
   },
   "confidence": "medium",
   "explanation": {
-   "reason": "A port marked hot-plug or external in the BIOS is excluded from LPM; the write returns 'Operation not supported'.",
-   "example": "ASM1166 / onboard ports: 'lpm-pol 1 ext'; turning hot-plug off in the BIOS fixed it."
+   "reason": "When the firmware or the controller marks a SATA port hot-plug capable or external (eSATA), the Linux AHCI driver leaves link power management off on it, because the AHCI specification lists a conflict between LPM and noticing a drive being pulled. The boot log shows such a port with 'lpm-pol N ext', and a later write of a power policy is refused. For an internal drive that stays in place, the hot-plug flag only costs power. The table lists each flagged port with its drive and controller.",
+   "example": "Onboard SATA with Hot Plug on for every port in the BIOS: all links at max_performance; Hot Plug off for the internal drives: the links sleep and the package goes deeper."
   },
   "sources": [
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/ahci.c#L1854-L1864",
+    "date": "read 2026-12-05 (Linux 6.18.60, the kernel of Unraid 7.4.0)",
+    "quote": "Therefore, do not enable LPM if the port advertises itself as an external port. if (ap->pflags & ATA_PFLAG_EXTERNAL) { ap->flags |= ATA_FLAG_NO_LPM; ap->target_lpm_policy = ATA_LPM_MAX_POWER;",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/ahci.c#L1833-L1846",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "Mark external ports (hotplug-capable, eSATA), unless we were asked to ignore this feature.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/include/linux/libata.h#L1644-L1646",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "ata_port_desc(ap, \"lpm-pol %d\", ap->target_lpm_policy); if (ap->pflags & ATA_PFLAG_EXTERNAL) ata_port_desc(ap, \"ext\");",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/libata-sata.c#L907-L913",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "if ((ap->flags & ATA_FLAG_NO_LPM) || !ap->ops->set_lpm) return false; [a write to link_power_management_policy then returns EOPNOTSUPP, line 966]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/ahci.c#L706-L715",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "32-bits mask to ignore the external/hotplug capability of ports.",
+    "mark": "SRC"
+   },
    {
     "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/47/",
     "date": "2026",
@@ -146,13 +177,72 @@
   "fix_via": [
    {
     "tool": "BIOS",
-    "how": "SATA port hot-plug = off for ports with fixed disks"
+    "how": "onboard ports: switch 'Hot Plug' (or 'External SATA') off for each port with an internal drive. Undo: switch it on again. Without it a drive can still be changed with the server off"
+   },
+   {
+    "tool": "Main > Flash > Syslinux configuration",
+    "how": "for an add-in card's ports: the boot parameter ahci.mask_port_ext=<PCI address>=<port mask> tells the driver to ignore the flag (see the kernel source in Sources). Undo: remove the parameter and reboot"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "d.sata_ext_actionable"
+  ]
+ },
+ {
+  "id": "sata-hotplug-enclosure",
+  "catalog": [
+   "C4"
+  ],
+  "layer": "sata",
+  "question": "Why does the SATA LPM write fail?",
+  "condition": {
+   "all": [
+    {
+     "fact": "d.sata_ext_expected",
+     "op": "gt",
+     "value": 0
+    }
+   ]
+  },
+  "title": "{d.sata_ext_expected} enclosure SATA ports are flagged hot-plug: expected, no action",
+  "evidence": [
+   "ports of a SATA controller card that serves an external enclosure (several SATA controllers behind one PCIe switch)"
+  ],
+  "table": "d.sata_ext_table",
+  "effect": {
+   "kind": "info",
+   "text": "their links stay awake; that is the price of an enclosure that takes drives in and out"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "An enclosure's ports are meant for drives that come and go, so the hot-plug flag is right there. The kernel then leaves link power management off on them. Nothing to change: the drives' own spin-down is where an enclosure saves power.",
+   "example": "A 16-bay JBOD on a host card with four 4-port SATA controllers: every port 'lpm-pol 1 ext'."
+  },
+  "sources": [
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/ahci.c#L1854-L1864",
+    "date": "read 2026-12-05 (Linux 6.18.60, the kernel of Unraid 7.4.0)",
+    "quote": "Therefore, do not enable LPM if the port advertises itself as an external port. if (ap->pflags & ATA_PFLAG_EXTERNAL) { ap->flags |= ATA_FLAG_NO_LPM; ap->target_lpm_policy = ATA_LPM_MAX_POWER;",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/include/linux/libata.h#L1644-L1646",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "ata_port_desc(ap, \"lpm-pol %d\", ap->target_lpm_policy); if (ap->pflags & ATA_PFLAG_EXTERNAL) ata_port_desc(ap, \"ext\");",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "none",
+    "how": "no action"
    }
   ],
   "risk": "none",
-  "effort": "bios_change",
   "inputs": [
-   "d.sata_ext_populated"
+   "d.sata_ext_expected"
   ]
  }
 ]

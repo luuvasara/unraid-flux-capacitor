@@ -4,29 +4,10 @@
 declare(strict_types=1);
 require_once __DIR__ . '/Engine.php';
 require_once __DIR__ . '/Render.php';
+require_once __DIR__ . '/Glossary.php';
 
 final class FluxPage
 {
-    /** every term the page uses, in plain words with an example (the educational-choices rule) */
-    public const TERMS = [
-        'Package C-state' => 'How deeply the whole CPU chip (cores, cache, memory controller, PCIe) sleeps. PC2 is shallow, PC8-PC10 deep. Ex. a box at PC2 draws 7-14 W more at the wall than the same box at PC8 (Intel 12th-14th gen reports).',
-        'Core C-state' => 'How deeply one core sleeps (C1, C6, C10). Cores can sleep deep while the package stays awake, so core numbers alone are not the saving.',
-        'Limiting blocker' => 'The thing that holds the package at the shallowest state. Fix it first: fixes below it save 0 W until it is gone.',
-        'Hidden blocker' => 'A blocker that would hold the package too, but a shallower one above it holds it already. Necessary, not sufficient.',
-        'ASPM' => 'Active State Power Management: a PCIe link sleeps (L1) between transfers. Every device must allow it for the chipset to sleep. Ex. a NIC with ASPM Disabled keeps the package at PC3.',
-        'L1 / L1 substates' => 'L1 is the PCIe link sleep state; L1.1 and L1.2 sleep deeper. LnkCap says what the device can do, LnkCtl what is switched on.',
-        'LnkCap / LnkCtl' => 'Lines of lspci -vvv. LnkCap "ASPM not supported" = the hardware cannot; LnkCap "L1" with LnkCtl "Disabled" = a driver or BIOS turned it off (can change).',
-        'CPU lanes / chipset lanes' => 'A slot wired to the CPU (x16, first M.2) or to the chipset. On Intel desktops a device on CPU lanes often keeps the package at PC2.',
-        'RAPL' => 'The CPU\'s own energy counter: CPU package watts, measured. It does not include disks, fans, the PSU or the board.',
-        'MSR 0xE2' => 'A CPU register the BIOS writes at boot: the deepest package C-state allowed. Ex. 0 = the package never sleeps.',
-        'SATA link power management' => 'SATA links sleep between commands (med_power_with_dipm). Unraid\'s kernel keeps the firmware setting unless a tool writes it.',
-        'Spin-down' => 'Stopping a hard disk\'s motor after a quiet time. A 3.5-inch disk drops from 3-7 W to 0.3-1.2 W. Each spin-up costs wear (start/stop cycles), not much energy.',
-        'Start/stop rating' => 'How many spin-ups a drive is designed for, typically 50,000. Waking a disk more often than every 53 minutes uses that up within 5 years.',
-        'Unattributed remainder' => 'Wall or UPS watts minus what the readings explain. Motherboard, RAM, fans and anything else on the UPS are in it.',
-        'UPS VA vs W' => 'VA is apparent power; real watts = VA x power factor (0.90-0.99 for a modern PSU). Some UPS units report VA labelled as W.',
-        '[SRC] / [INF]' => '[SRC] = stated by the source quoted; [INF] = an inference from it, not stated there.',
-    ];
-
     public static function h($s): string
     {
         return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -38,6 +19,71 @@ final class FluxPage
     {
         $t = @filemtime("$dir/running");
         return $t !== false && (time() - $t) < 700;
+    }
+
+    /** the running check: [start epoch, window s, reason] from the marker flux-run writes; action.php's first empty
+     * marker counts as just started with the default window */
+    public static function runInfo(string $dir): array
+    {
+        $p = preg_split('/\s+/', trim((string)@file_get_contents("$dir/running")));
+        $start = ctype_digit($p[0] ?? '') ? (int)$p[0] : (int)(@filemtime("$dir/running") ?: time());
+        $win = ctype_digit($p[1] ?? '') ? (int)$p[1] : 30;
+        return [$start, $win, (string)($p[2] ?? 'manual')];
+    }
+
+    /** a key=value file of flux-run (last-run, auto-skipped) */
+    public static function kv(string $file): array
+    {
+        $o = [];
+        foreach (preg_split('/\R/', (string)@file_get_contents($file)) as $l) {
+            if (preg_match('/^([a-z_]+)=(.*)$/', $l, $m)) {
+                $o[$m[1]] = $m[2];
+            }
+        }
+        return $o;
+    }
+
+    /** a duration in words: 45 s, 4 min, 3 h, 1 h 30 min, 2 days */
+    public static function dur(int $s): string
+    {
+        $s = max(0, $s);
+        if ($s < 60) return "$s s";
+        if ($s < 3600) return intdiv($s, 60) . ' min';
+        if ($s < 172800) return intdiv($s, 3600) . ' h' . ($s % 3600 >= 60 ? ' ' . intdiv($s % 3600, 60) . ' min' : '');
+        return intdiv($s, 86400) . ' days';
+    }
+
+    /** how the shown result was taken, from last-run (only when it belongs to this facts.json) */
+    public static function takenHow(string $dir, int $factsMtime): string
+    {
+        $r = self::kv("$dir/last-run");
+        if (!isset($r['epoch']) || abs((int)$r['epoch'] - $factsMtime) > 15) {
+            return '';
+        }
+        $how = [
+            'page' => 'started automatically when this page opened without a result',
+            'manual' => 'started with Run a check',
+            'install' => 'automatic check after the plugin was installed or updated',
+            'started' => 'automatic check ' . (($r['delay_h'] ?? '') !== '' ? self::h($r['delay_h']) . ' h ' : '') . 'after the array started',
+        ][$r['reason'] ?? ''] ?? '';
+        if (($r['reason'] ?? '') === 'started' && (int)($r['postponed_s'] ?? 0) >= 60 && ($r['waited'] ?? '') !== '') {
+            $how .= ', postponed ' . self::dur((int)$r['postponed_s']) . ' while ' . $r['waited'] . ' ran';
+        }
+        return $how;
+    }
+
+    /** what the sampling looks at, for the progress line */
+    public const SAMPLES = 'CPU package and core sleep states, PCIe and SATA link power, disk activity and spin state (from the kernel\'s counters), interrupts and the UPS load';
+
+    private static function progressHtml(int $elapsed, int $win, bool $auto): string
+    {
+        $left = max(0, $win - $elapsed);
+        $txt = ($auto ? 'No result yet, so a first check starts now. ' : '')
+            . "Sampling this server for $win s: " . self::SAMPLES . '. '
+            . ($left > 0 ? "About $left s left." : 'Reading the results.') . ' Nothing is changed and no disk is woken.';
+        return '<div class="fc-progress" id="fc-progress" data-elapsed="' . $elapsed . '" data-window="' . $win . '"' . ($auto ? ' data-auto="1"' : '') . '>'
+            . '<progress id="fc-bar" max="' . $win . '" value="' . min($elapsed, $win) . '" aria-label="Check progress"></progress> '
+            . '<span id="fc-progress-text" class="fc-noterms">' . self::h($txt) . '</span></div>';
     }
 
     /** the optional PSU form's input: null when valid, else the message for the user. Only characters that cannot end
@@ -85,13 +131,27 @@ final class FluxPage
         $o[] = '<label for="fc-window">Sample for</label> <select id="fc-window" title="Longer windows average out short bursts. Ex. 30 s for a quick look, 120 s on a busy server.">'
             . '<option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="120">120 s</option></select> '
             . '<button type="button" id="fc-run"' . ($running ? ' disabled' : '') . '>Run a check</button> <span id="fc-msg" class="fc-muted" role="status"></span>';
+        $failed = !$running && is_file("$dir/facts.json.tmp");
+        $hasFacts = is_file("$dir/facts.json");
         if ($running) {
-            $o[] = '<span id="fc-running" hidden></span>';
+            [$start, $win] = self::runInfo($dir);
+            $o[] = self::progressHtml(max(0, time() - $start), $win, false);
+        } elseif (!$hasFacts && !$failed) {
+            // the analysis arrives by itself: with no result and nothing running, the page starts a 30 s check (flux.js)
+            $o[] = self::progressHtml(0, 30, true);
+        }
+        $sch = preg_split('/\s+/', trim((string)@file_get_contents("$dir/scheduled")));
+        if (!$running && ctype_digit($sch[1] ?? '') && (int)$sch[1] > time()) {
+            $o[] = '<p class="fc-muted">An automatic check is planned in ' . self::dur((int)$sch[1] - time()) . ' (' . self::h(date('Y-m-d H:i', (int)$sch[1])) . '), after the array started, so it measures the normal idle. It waits while a parity check, a disk rebuild or the mover runs.</p>';
+        }
+        $sk = self::kv("$dir/auto-skipped");
+        if (isset($sk['epoch']) && (!$hasFacts || (int)$sk['epoch'] > (int)@filemtime("$dir/facts.json"))) {
+            $o[] = '<p class="fc-muted">The automatic check after the array started was given up after 24 h of waiting for ' . self::h($sk['waited'] ?? 'maintenance') . ' to finish. Run a check when the server is idle.</p>';
         }
         $o[] = '</div>';
         // action.php moves the collector's output into facts.json only when it is not empty, so a leftover facts.json.tmp
         // after the run means the last check gave no result: say so, with the start of its error output
-        if (!$running && is_file("$dir/facts.json.tmp")) {
+        if ($failed) {
             $err = trim((string)@file_get_contents("$dir/collect.err", false, null, 0, 600));
             $o[] = '<p class="fc-error" role="alert">The last check ended without a result. '
                 . ($err !== '' ? 'Its error output: ' . self::h($err) : 'It printed no error.') . ' Earlier results, if any, are shown below.</p>';
@@ -99,36 +159,41 @@ final class FluxPage
         $o[] = self::refineHtml($root);
         $facts = is_file("$dir/facts.json") ? json_decode((string)file_get_contents("$dir/facts.json"), true) : null;
         if (!is_array($facts) || (int)($facts['schema_version'] ?? 0) !== 1) {
-            $o[] = '<p class="fc-empty">No check has run since the server started. "Run a check" samples the server for the chosen time; the result stays until the next check or a reboot.</p>';
+            $o[] = '<p class="fc-empty">' . ($running || !$failed ? 'The result appears here when the check ends; the page reloads by itself.' : 'No result yet. "Run a check" samples the server for the chosen time.') . ' A result stays until the next check or a reboot.</p>';
         } else {
             $st = (new FluxEngine($facts, FluxEngine::loadRules("$root/rules")))->stack();
-            $o[] = self::render($facts, $st);
+            $o[] = self::render($facts, $st, self::takenLine($dir, $facts));
         }
-        $o[] = '<details class="fc-gloss"><summary>What the words mean</summary><dl>';
-        foreach (self::TERMS as $t => $d) {
-            $o[] = '<dt>' . self::h($t) . '</dt><dd>' . self::h($d) . '</dd>';
-        }
-        $o[] = '</dl></details>';
-        return implode("\n", $o);
+        // every technical term gets its explanation where it is shown (Glossary.php), plus the list at the end; Unraid page
+        // names and the server's disk names become links
+        $disks = is_array($facts) ? array_values(array_filter(array_map(fn($x) => ($x['source'] ?? '') === 'array' && ($x['type'] ?? '') !== 'Flash' ? (string)($x['name'] ?? '') : '', $facts['disks'] ?? []))) : [];
+        return FluxGlossary::mark(implode("\n", $o), $disks);
     }
 
-    private static function term(string $label, string $key): string
+    /** "Checked 4 min ago (automatic check 3 h after the array started), 30 s sample, ..." */
+    public static function takenLine(string $dir, array $facts, ?int $now = null): string
     {
-        return '<abbr class="fc-term" tabindex="0" title="' . self::h(self::TERMS[$key] ?? '') . '">' . self::h($label) . '</abbr>';
+        $now ??= time();
+        $at = strtotime((string)($facts['collected_at'] ?? '')) ?: (int)@filemtime("$dir/facts.json");
+        $how = self::takenHow($dir, (int)@filemtime("$dir/facts.json"));
+        return 'Checked ' . ($at ? self::dur($now - $at) . ' ago (' . self::h(date('Y-m-d H:i', $at)) . ')' : 'at an unknown time')
+            . ($how !== '' ? ', ' . self::h($how) : '') . ', ' . self::h(round((float)($facts['window_s'] ?? 0))) . ' s sample, collector CPU time '
+            . self::h($facts['self_cost']['cpu_s'] ?? '?') . ' s.';
     }
 
-    public static function render(array $facts, array $st): string
+    public static function render(array $facts, array $st, ?string $taken = null): string
     {
         $o = [];
-        $o[] = '<p class="fc-when">Last check: ' . self::h($facts['collected_at'] ?? '?') . ', ' . self::h($facts['window_s'] ?? '?') . ' s window, collector CPU time ' . self::h($facts['self_cost']['cpu_s'] ?? '?') . ' s.</p>';
+        $o[] = '<p class="fc-when">' . ($taken ?? ('Last check: ' . self::h($facts['collected_at'] ?? '?') . ', ' . self::h($facts['window_s'] ?? '?') . ' s window, collector CPU time ' . self::h($facts['self_cost']['cpu_s'] ?? '?') . ' s.')) . '</p>';
         $o[] = '<div class="fc-head">';
         foreach (FluxRender::headline($facts, $st) as $l) {
             $o[] = '<p>' . self::h($l) . '</p>';
         }
         $o[] = '</div>';
+        $o[] = self::hardwareHtml($facts, $st);
         $lim = array_values(array_filter($st['blockers'], fn($b) => $b['status'] === 'limiting'));
         $hid = array_values(array_filter($st['blockers'], fn($b) => $b['status'] === 'hidden'));
-        $o[] = '<h3 class="fc-h">1. What sets the ' . self::term('package C-state', 'Package C-state') . ' floor</h3>';
+        $o[] = '<h3 class="fc-h">1. What sets the package C-state floor</h3>';
         if (!$lim && !$st['unexplained_pkg']) {
             $o[] = '<p class="fc-ok">' . self::h($st['measured_deepest'] !== null && FluxEcon::idx($st['measured_deepest']) >= FluxEcon::idx('PC6')
                 ? 'Nothing: the package reached ' . $st['measured_deepest'] . '.' : 'No package blocker found in the readings available.') . '</p>';
@@ -145,7 +210,7 @@ final class FluxPage
             $o[] = '</ul><p><b>Candidates:</b> ' . self::h($u['candidates']) . '</p><p><b>Test:</b> ' . self::h($u['test']) . '</p></div>';
         }
         if ($hid) {
-            $o[] = '<h3 class="fc-h">2. ' . self::term('Hidden blockers', 'Hidden blocker') . ': each saves 0 W until the ones above are fixed</h3>';
+            $o[] = '<h3 class="fc-h">2. Hidden blockers: each saves 0 W until the ones above are fixed</h3>';
             foreach ($hid as $b) {
                 $o[] = self::card($b, 'Hidden blocker', 'fc-hid');
             }
@@ -166,7 +231,7 @@ final class FluxPage
         }
         $e = $st['economics'];
         if (isset($e['quiet']) || isset($e['if_spun_down']) || isset($e['wakers'])) {
-            $o[] = '<div class="fc-econ"><p class="fc-tag">' . self::term('Spin-down', 'Spin-down') . ': worth it?</p><ul>';
+            $o[] = '<div class="fc-econ"><p class="fc-tag">Spin-down: worth it?</p><ul>';
             foreach (['quiet', 'if_spun_down', 'wear'] as $k) {
                 if (isset($e[$k])) {
                     $o[] = '<li>' . self::h(is_array($e[$k]) ? $e[$k]['text'] : $e[$k]) . '</li>';
@@ -182,7 +247,7 @@ final class FluxPage
                 }
                 $o[] = '</ul></li>';
             }
-            $o[] = '</ul><p class="fc-muted">Assumptions: ' . self::h($e['assumptions']) . ' (' . self::term('start/stop rating', 'Start/stop rating') . ')</p></div>';
+            $o[] = '</ul><p class="fc-muted">Assumptions: ' . self::h($e['assumptions']) . ' (start/stop rating)</p></div>';
         }
         if ($st['box']) {
             $o[] = '<h3 class="fc-h">4. Device draw and outside the box</h3>';
@@ -192,7 +257,7 @@ final class FluxPage
         }
         if ($st['remainder']) {
             $r = $st['remainder'];
-            $o[] = '<h3 class="fc-h">5. What the readings explain (' . self::term('unattributed remainder', 'Unattributed remainder') . ')</h3>';
+            $o[] = '<h3 class="fc-h">5. What the readings explain (unattributed remainder)</h3>';
             $o[] = '<p>' . self::h(sprintf('%.0f W in total: %s', $r['wall_w'], $r['source'])) . '</p><ul>';
             foreach ($r['lines'] as $l) {
                 $o[] = '<li>' . self::h($l) . '</li>';
@@ -213,6 +278,70 @@ final class FluxPage
         return implode("\n", $o);
     }
 
+    /** a command with a copy button (assets/flux.js copies the text of the code element) */
+    private static function cmd(string $c): string
+    {
+        return '<span class="fc-cmd"><code>' . self::h($c) . '</code> <button type="button" class="fc-copy" aria-label="Copy the command ' . self::h($c) . '">Copy</button></span>';
+    }
+
+    /** "How to apply" for a command fix: what it gains, try it now, keep it, check it, undo it */
+    public static function applyHtml(array $a): string
+    {
+        $o = ['<details class="fc-apply"><summary>How to apply</summary>'];
+        $o[] = '<p><b>What it gains:</b> ' . self::h($a['gain'] ?? '') . '</p>';
+        if (($a['persist'] ?? '') === 'sysdrivers') {
+            $o[] = '<p><b>Where:</b> Unraid has a setting for this, so use it: Tools > System Drivers, find the driver, edit its modprobe options and enter ' . self::cmd((string)$a['cmd'])
+                . ', save, then reboot (the driver reads its options when it loads). Unraid keeps the line in /boot/config/modprobe.d/ on the flash drive.</p>';
+        } else {
+            $o[] = '<p><b>Try it now</b> (gone after a reboot): open the web terminal (the &gt;_ icon in Unraid\'s top bar) and paste ' . self::cmd((string)$a['cmd']) . '</p>';
+            $o[] = '<p><b>Keep it after reboots:</b> we suggest the User Scripts plugin (from Apps): add a script with this line, schedule "At Startup of Array". You can see, change and remove it in the web page, without editing files on the flash drive. The other way is a line in the go file, /boot/config/go on the flash drive, which Unraid runs at every boot (<a href="https://docs.unraid.net/unraid-os/troubleshooting/common-issues/boot-and-startup-failures/" target="_blank" rel="noopener noreferrer">Unraid docs: boot sequence</a>); edit it over the flash share or with the Config File Editor plugin.</p>';
+        }
+        $o[] = '<p><b>Check it worked:</b> ' . self::cmd((string)($a['verify'] ?? '')) . ' should show ' . self::h($a['expect'] ?? '') . '.</p>';
+        $o[] = '<p><b>Undo:</b> ' . (preg_match('/^[a-z]/', (string)($a['undo'] ?? '')) && !str_contains((string)$a['undo'], ' the ') ? self::cmd((string)$a['undo']) : self::h($a['undo'] ?? ''))
+            . (($a['persist'] ?? '') === 'sysdrivers' ? '' : ', and remove the line from the script or the go file') . '.</p></details>';
+        return implode('', $o);
+    }
+
+    /** a small table: head + rows of text */
+    public static function table(array $head, array $rows, string $cls = 'fc-table'): string
+    {
+        $o = ['<div class="fc-tablewrap"><table class="' . $cls . '"><thead><tr>'];
+        foreach ($head as $h) $o[] = '<th scope="col">' . self::h($h) . '</th>';
+        $o[] = '</tr></thead><tbody>';
+        foreach ($rows as $r) {
+            $o[] = '<tr>' . implode('', array_map(fn($c) => '<td>' . self::h($c) . '</td>', $r)) . '</tr>';
+        }
+        $o[] = '</tbody></table></div>';
+        return implode('', $o);
+    }
+
+    /** the board, its BIOS, and the slot map: which slot or socket is wired to the CPU or the chipset and what is in it */
+    public static function hardwareHtml(array $facts, array $st): string
+    {
+        $h = $facts['host'] ?? [];
+        $board = trim((string)($h['board'] ?? ''));
+        $bios = trim((string)($h['bios_version'] ?? ''));
+        $date = trim((string)($h['bios_date'] ?? ''));
+        $o = ['<div class="fc-hw fc-scope"><p><b>Motherboard:</b> ' . self::h($board !== '' ? $board : 'not read')
+            . ($bios !== '' ? '; <b>BIOS</b> ' . self::h($bios) . ($date !== '' ? ' (' . self::h($date) . ')' : '') : '')
+            . '. The same names as in Tools > Hardware Profile; the devices are listed with the same ids in Tools > System Devices.</p>'];
+        $rows = $st['slotmap'] ?? [];
+        if ($rows) {
+            $o[] = '<details class="fc-slots"><summary>Slots and sockets: wired to the CPU or the chipset</summary>';
+            $o[] = self::table(['Slot or socket', 'Wired to', 'Port', 'In it now'], array_map(fn($r) => [
+                $r['slot'] ?? 'not named by the firmware',
+                $r['side'],
+                $r['port'] ?? 'not stated',
+                $r['device'] ?? (strcasecmp((string)$r['usage'], 'Available') === 0 ? 'empty' : ($r['usage'] !== '' ? strtolower($r['usage']) : 'not stated')),
+            ], $rows));
+            $o[] = '<p class="fc-muted">From the board\'s slot table (SMBIOS) and the kernel\'s PCI tree. "Not stated" means the data does not say; the board manual\'s block diagram does.</p></details>';
+        } else {
+            $o[] = '<p class="fc-muted">The board names no slots in its firmware table, so slots are not mapped here; the board manual\'s block diagram or slot table shows which slot is wired to the CPU or the chipset.</p>';
+        }
+        $o[] = '</div>';
+        return implode("\n", $o);
+    }
+
     public static function card(array $f, string $tag, string $cls): string
     {
         $o = ['<div class="fc-card ' . $cls . '">'];
@@ -224,6 +353,10 @@ final class FluxPage
             $o[] = '<li>' . self::h($e) . '</li>';
         }
         $o[] = '</ul>';
+        if (is_array($f['table'] ?? null) && !empty($f['table']['rows'])) {
+            $t = self::table($f['table']['head'] ?? [], $f['table']['rows']) . (!empty($f['table']['note']) ? '<p class="fc-muted">' . self::h($f['table']['note']) . '</p>' : '');
+            $o[] = !empty($f['table']['summary']) ? '<details class="fc-why"><summary>' . self::h($f['table']['summary']) . '</summary>' . $t . '</details>' : $t;
+        }
         $o[] = '<p><b>Effect:</b> ' . self::h($f['effect']['text']) . ($f['effect']['cap'] ? ' (package cap ' . self::h($f['effect']['cap']) . ')' : '') . '</p>';
         if (is_array($f['effect']['watts'] ?? null)) {
             $o[] = '<p><b>Watts:</b> ' . self::h($f['effect']['watts'][0] . '-' . $f['effect']['watts'][1]) . ' W (reported range)</p>';
@@ -233,6 +366,9 @@ final class FluxPage
         }
         if (!empty($f['effect']['payback'])) {
             $o[] = '<p><b>Payback:</b> ' . self::h($f['effect']['payback']) . '</p>';
+        }
+        if (($f['verdict'] ?? '') !== '' && $f['verdict'] !== null) {
+            $o[] = '<p class="fc-verdict"><b>Compared:</b> ' . self::h($f['verdict']) . '</p>';
         }
         $o[] = '<p><b>Why:</b> ' . self::h($f['explanation']['reason']) . '</p>';
         if ($f['explanation']['example'] !== '') {
@@ -247,12 +383,13 @@ final class FluxPage
         if ($f['fix_via']) {
             $o[] = '<p><b>Fix via</b> (Flux Capacitor changes nothing itself):</p><ul>';
             foreach ($f['fix_via'] as $x) {
-                $o[] = '<li>' . self::h($x['tool']) . ': ' . self::h($x['how']) . '</li>';
+                $o[] = '<li>' . self::h($x['tool']) . ': ' . self::h($x['how']) . (is_array($x['apply'] ?? null) ? self::applyHtml($x['apply']) : '') . '</li>';
             }
             $o[] = '</ul>';
         }
-        if (($f['risk'] ?? 'none') !== 'none') {
-            $o[] = '<p><b>Risk:</b> ' . self::h(str_replace('_', ' ', $f['risk'])) . '</p>';
+        $risk = FluxGlossary::riskLabel((string)($f['risk'] ?? 'none'));
+        if ($risk !== null) {
+            $o[] = '<p class="fc-risk">' . self::h($risk) . '</p>';
         }
         $o[] = '<details class="fc-src"><summary>Sources (' . count($f['sources']) . ')</summary><ul>';
         foreach ($f['sources'] as $s) {

@@ -84,10 +84,12 @@
     }
    ]
   },
+  "verdict": "{d.irq_verdict}",
   "title": "The workload keeps the package awake: {interrupts.total_per_s} interrupts per second",
+  "table": "d.irq_table",
   "evidence": [
    "package residency in the window: none deeper than C0 (MSR counters)",
-   "interrupts per second: {interrupts.total_per_s}; busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s, {interrupts.top.1.name} {interrupts.top.1.per_s}/s",
+   "{d.irq_gap}",
    "cores asked for C6 or deeper {d.core_deep_pct} % of the time (OS view): idle cores alone do not let the package sleep",
    "containers running: {containers}"
   ],
@@ -153,11 +155,13 @@
     }
    ]
   },
+  "verdict": "{d.irq_verdict}",
   "title": "Busy workload behind the BIOS limit: {interrupts.total_per_s} interrupts per second",
   "evidence": [
-   "busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s",
+   "{d.irq_gap}",
    "containers: {containers}; VMs: {vms}"
   ],
+  "table": "d.irq_table",
   "effect": {
    "kind": "cpu_busy",
    "text": "even with the BIOS limit raised, package residency will be partial while this runs"
@@ -288,10 +292,12 @@
     }
    ]
   },
+  "verdict": "{d.irq_verdict}",
   "title": "{interrupts.total_per_s} interrupts per second at idle",
   "evidence": [
-   "busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s"
+   "{d.irq_gap}"
   ],
+  "table": "d.irq_table",
   "effect": {
    "kind": "cpu_busy",
    "watts": [

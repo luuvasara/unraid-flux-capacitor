@@ -24,6 +24,7 @@
     }
    ]
   },
+  "verdict": "No comparison yet: the core share follows the workload; the package state next to it is the number that counts.",
   "title": "Cores idle deep ({d.core_deep_pct} %), the package does not ({d.pkg.deepest})",
   "evidence": [
    "OS view: cores in C6 or deeper {d.core_deep_pct} % of the time",
@@ -75,6 +76,7 @@
     }
    ]
   },
+  "verdict": "No comparison yet: the reading is VA, not W; real watts are 90-99 % of it for a modern PSU.",
   "title": "The UPS reports {ups.realpower_w} \"W\", which equals its VA reading",
   "evidence": [
    "ups.realpower = ups.power = {ups.realpower_w} (driver {ups.driver})"
@@ -130,6 +132,7 @@
     }
    ]
   },
+  "verdict": "No comparison yet: an estimate from the usual low-load loss of power supplies, not a measurement of this unit.",
   "title": "Power supply loss: about {d.psu_loss_w} ({d.psu_basis})",
   "evidence": [
    "{d.psu_loss_text}",
@@ -182,7 +185,7 @@
   ],
   "effect": {
    "kind": "outside_box",
-   "text": "a line-interactive desktop UPS passes mains through and draws about 3-14 W itself; a double-conversion (online) unit loses several percent of the load more"
+   "text": "a line-interactive desktop UPS passes mains through and draws about 3-14 W itself (a double-conversion unit loses more; no figure for it is in our sources yet)"
   },
   "confidence": "low",
   "explanation": {
@@ -240,6 +243,7 @@
     }
    ]
   },
+  "verdict": "No comparison yet: the UPS rounds its load to whole percent of its rating, so small changes do not show.",
   "title": "The UPS gives only a load percentage ({ups.load_pct} %)",
   "evidence": [
    "ups.load {ups.load_pct} % of {ups.realpower_nominal_w} W nominal; one step = {d.ups_step_w} W"

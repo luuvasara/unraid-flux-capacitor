@@ -1,4 +1,4 @@
-// usage: node fc-shot.js <outdir> <prefix> [run]
+// usage: node fc-shot.js <outdir> <prefix> [run|auto|plugins|tips|links|axe] [psu]
 // Test VM only. Logs in, opens Settings > Flux Capacitor; with "run" starts a 10 s check and waits for the reload.
 // Saves single-panel screenshots of the stack tab (#fc-stack, glossary open) and the About tab (.kit-about), the page
 // text, and page errors. With "psu" it also saves the optional PSU form (model below) and records the reply.
@@ -17,6 +17,62 @@ await p.goto(B+'/login');await p.fill('input[name=username]','root');await p.fil
 await p.goto(B+'/Settings/FluxCapacitor'); await p.waitForTimeout(3000);
 errs.push('DIAG '+JSON.stringify(await p.evaluate(()=>({started:(document.getElementById('fc-stack')||{getAttribute:()=>'NO ROOT'}).getAttribute('data-started'),scripts:[...document.scripts].map(s=>s.src).filter(s=>s.includes('flux')),btn:!!document.getElementById('fc-run'),n:document.querySelectorAll('#fc-stack').length}))));
 errs.push('PROBE '+await p.evaluate(async()=>{const cs=document.getElementById('fc-stack').getAttribute('data-csrf')||'';const fd=new URLSearchParams({action:'status',csrf_token:cs});const c=new AbortController();setTimeout(()=>c.abort(),8000);try{const r=await fetch('/plugins/unraid-flux-capacitor/include/action.php',{method:'POST',body:fd,signal:c.signal,credentials:'same-origin'});return 'csrf len '+cs.length+' '+r.status+' '+(await r.text()).slice(0,300)}catch(e){return 'csrf len '+cs.length+' ERR '+e}}));
+// extra modes (2026.12.05d): auto | plugins | tips | links | axe; each saves its files and ends the run
+const save=(n,t)=>fs.writeFileSync(`${out}/${prefix}-${n}`,t);
+if(run==='plugins'){
+  await p.goto(B+'/Plugins'); await p.waitForTimeout(6000);
+  const row=p.locator('tr',{hasText:/flux.capacitor/i}).first();
+  try{await row.scrollIntoViewIfNeeded({timeout:5000}); await p.evaluate(()=>{for(const e of document.querySelectorAll('body *')){const ps=getComputedStyle(e).position;if(ps==='fixed'||ps==='sticky')e.style.setProperty('visibility','hidden','important');}}); await row.screenshot({path:`${out}/${prefix}-row.png`}); save('row.txt',await row.innerText());}catch(e){errs.push('plugins row: '+e.message.split('\n')[0]);}
+  fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
+}
+if(run==='auto'){
+  // the page opened with no result: a check must start by itself, show its progress, and render the result without a click
+  save('auto-start.txt',JSON.stringify(await p.evaluate(()=>{const g=document.getElementById('fc-progress');return {progress:!!g,auto:g?g.getAttribute('data-auto'):null,text:(document.getElementById('fc-progress-text')||{}).textContent||'',msg:(document.getElementById('fc-msg')||{}).textContent||''};}))+'\n');
+  await p.locator('#fc-stack').screenshot({path:`${out}/${prefix}-progress.png`});
+  try{await p.waitForSelector('.fc-when',{timeout:90000});}catch(e){errs.push('no result after 90 s');}
+  await p.waitForTimeout(1500); await p.locator('#fc-stack').screenshot({path:`${out}/${prefix}-result.png`});
+  save('result.txt',await p.locator('#fc-stack').innerText());
+  fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
+}
+if(run==='tips'){
+  // a term opened by mouse, one by keyboard (Tab focus + Enter), and the popover's colours read back
+  const res=[]; const terms=p.locator('#fc-stack button.fc-term');
+  res.push('terms on the page: '+await terms.count());
+  const t1=terms.nth(0); await t1.scrollIntoViewIfNeeded(); await t1.click(); await p.waitForTimeout(400);
+  const open1=await p.evaluate(()=>{const o=document.querySelector('.fc-tip:popover-open');if(!o)return null;const cs=getComputedStyle(o);return {id:o.id,color:cs.color,bg:cs.backgroundColor,text:o.innerText.slice(0,400)};});
+  res.push('mouse: '+JSON.stringify(open1));
+  const bb=await t1.boundingBox(); const ob=await p.locator('.fc-tip:popover-open').boundingBox().catch(()=>null);
+  if(bb&&ob){const x=Math.max(0,Math.min(bb.x,ob.x)-20),y=Math.max(0,Math.min(bb.y,ob.y)-20);await p.screenshot({path:`${out}/${prefix}-tip-mouse.png`,clip:{x,y,width:Math.min(1500-x,Math.max(bb.x+bb.width,ob.x+ob.width)-x+40),height:Math.max(bb.y+bb.height,ob.y+ob.height)-y+40}});}
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  const t2=terms.nth(2); await t2.focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  res.push('keyboard: '+JSON.stringify(await p.evaluate(()=>{const o=document.querySelector('.fc-tip:popover-open');return o?{id:o.id,focusOn:document.activeElement&&document.activeElement.className}:null;})));
+  const kb=await t2.boundingBox(); const kob=await p.locator('.fc-tip:popover-open').boundingBox().catch(()=>null);
+  if(kb&&kob){const x=Math.max(0,Math.min(kb.x,kob.x)-20),y=Math.max(0,Math.min(kb.y,kob.y)-20);await p.screenshot({path:`${out}/${prefix}-tip-keyboard.png`,clip:{x,y,width:Math.min(1500-x,Math.max(kb.x+kb.width,kob.x+kob.width)-x+40),height:Math.max(kb.y+kb.height,kob.y+kob.height)-y+40}});}
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  res.push('after Escape open: '+await p.evaluate(()=>document.querySelectorAll('.fc-tip:popover-open').length));
+  save('tips.txt',res.join('\n')+'\n');
+  fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
+}
+if(run==='links'){
+  // every Unraid page link the result shows, plus the fixed list given in LINKS: HTTP status and title
+  const hrefs=await p.evaluate(()=>[...new Set([...document.querySelectorAll('#fc-stack a.fc-ui, .fc-tips a.fc-ui')].map(a=>a.getAttribute('href')))]);
+  const extra=(process.env.LINKS||'').split(' ').filter(Boolean); const res=[];
+  for(const h of [...new Set([...hrefs,...extra])]){
+    let st='',title='',head='',url='';
+    try{const r=await p.goto(B+h,{waitUntil:'domcontentloaded'}); st=r?r.status():'none'; await p.waitForTimeout(1500); url=p.url().replace(B,''); title=await p.title();
+      head=await p.evaluate(()=>{const t=[...document.querySelectorAll('.title, .tabs .tab, #title, span.left, h2')].map(e=>e.textContent.trim()).filter(Boolean);return t.slice(0,3).join(' | ').replace(/\s+/g,' ').slice(0,160);});}catch(e){st='ERR '+e.message.split('\n')[0];}
+    res.push([hrefs.includes(h)?'page':'list',h,st,url,title,head].join('\t'));
+  }
+  save('links.tsv',res.join('\n')+'\n');
+  fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
+}
+if(run==='axe'){
+  await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
+  await p.addScriptTag({path:'/nm/node_modules/axe-core/axe.min.js'});
+  const r=await p.evaluate(async()=>{const x=await axe.run(document.querySelector('#fc-stack'),{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']});return {violations:x.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,help:v.help,first:v.nodes.slice(0,3).map(n=>n.target.join(' ')+' :: '+(n.failureSummary||'').replace(/\s+/g,' ').slice(0,200))})),passes:x.passes.length};});
+  save('axe.json',JSON.stringify(r,null,1)+'\n');
+  fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
+}
 if(run==='run'){
   await p.selectOption('#fc-window','10'); await p.click('#fc-run');
   await p.waitForTimeout(3000); await p.screenshot({path:`${out}/${prefix}-running.png`});

@@ -20,6 +20,13 @@ BIOS = lambda how: {"tool": "BIOS", "how": how}
 UNR = lambda how: {"tool": "Unraid setting", "how": how}
 AT = lambda how: {"tool": "autotweak", "how": how}
 TT = lambda how: {"tool": "Tips and Tweaks", "how": how}
+def APPLY(cmd, verify, expect, undo, gain, persist="script"):
+    """a command fix: the command with this server's values ({item...}), how to keep it, check it and undo it"""
+    return {"cmd": cmd, "verify": verify, "expect": expect, "undo": undo, "gain": gain, "persist": persist}
+SYSDRV_APPLY = APPLY("options r8125 aspm=1", "grep aspm /proc/net/r8125/{item.d.iface}/debug/driver_var; lspci -vv -s {item.bdf} | grep LnkCtl:",
+  "aspm 0x1, and LnkCtl showing ASPM L1 Enabled", "clear the r8125 modprobe options on the same page, save, reboot",
+  "PC3 to PC6 or deeper in the posted case (a Raptor Lake B760); how much it saves here depends on the blockers listed above it", persist="sysdrivers")
+SYSDRV = {"tool": "Unraid: Tools > System Drivers", "how": "find r8125, open its modprobe options, enter `options r8125 aspm=1`, save (Unraid writes /boot/config/modprobe.d/r8125.conf), then reboot. Check it with lspci -vv: the NIC's LnkCtl should then show ASPM L1 Enabled. The driver's aspm value cannot be read back (there is no /sys/module/r8125/parameters/aspm; the driver's own value is shown under How to apply).", "apply": SYSDRV_APPLY}
 ASPMH = {"tool": "ASPM Helper", "how": "per-link ASPM with a test and revert (Apps)"}
 UNSPIN = {"tool": "Unspin", "how": "shows which program, container, VM or SMB client woke each disk (Apps)"}
 DEVS = "d.endpoints"
@@ -27,7 +34,9 @@ def dev(kind_in, states=None):
     c = [fact("item.d.kind", "in", kind_in)]
     if states: c.append(fact("item.d.aspm_state", "in", states))
     return c
-LNK = ["LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"]
+LNK = ["LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+       "Where: {item.d.location}; {item.d.attach}",
+       "In Tools > System Devices: {item.d.sysdev}"]
 # firmware owns ASPM: the FADT boot line, or every root port reporting "ASPM not supported" (Engine::derive; the boot line
 # is gone from dmesg on a long-running server, the lspci view is not)
 FW_OWNS = fact("d.firmware_owns_aspm", "truthy")
@@ -56,9 +65,9 @@ rule("10-platform.json", id="workload-holds-package", catalog=["X7"], layer="wor
   inputs=["pkg_cstates.residency_pct", "interrupts.total_per_s"],
   condition=ALL(fact("d.pkg.deepest", "eq", "C0"), NOT(fact("d.pkg.limit_state", "eq", "C0")),
                 fact("interrupts.total_per_s", "ge", 3000)),
-  title="The workload keeps the package awake: {interrupts.total_per_s} interrupts per second",
+  verdict='{d.irq_verdict}', title="The workload keeps the package awake: {interrupts.total_per_s} interrupts per second", table="d.irq_table",
   evidence=["package residency in the window: none deeper than C0 (MSR counters)",
-            "interrupts per second: {interrupts.total_per_s}; busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s, {interrupts.top.1.name} {interrupts.top.1.per_s}/s",
+            "{d.irq_gap}",
             "cores asked for C6 or deeper {d.core_deep_pct} % of the time (OS view): idle cores alone do not let the package sleep",
             "containers running: {containers}"],
   effect={"kind": "pkg_cap", "cap": "C0", "text": "the package needs every core idle at the same moment; a steady stream of wake-ups never gives it that"},
@@ -72,8 +81,8 @@ rule("10-platform.json", id="workload-holds-package", catalog=["X7"], layer="wor
 rule("10-platform.json", id="workload-residue", catalog=["X7"], layer="workload", named=False,
   question="Will the package sleep once the cap above is gone?",
   condition=ALL(fact("d.pkg.limit_state", "eq", "C0"), fact("interrupts.total_per_s", "ge", 3000)),
-  title="Busy workload behind the BIOS limit: {interrupts.total_per_s} interrupts per second",
-  evidence=["busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s", "containers: {containers}; VMs: {vms}"],
+  verdict='{d.irq_verdict}', title="Busy workload behind the BIOS limit: {interrupts.total_per_s} interrupts per second",
+  evidence=["{d.irq_gap}", "containers: {containers}; VMs: {vms}"], table="d.irq_table",
   effect={"kind": "cpu_busy", "text": "even with the BIOS limit raised, package residency will be partial while this runs"},
   confidence="medium",
   explanation={"reason": "The BIOS limit hides how much the workload itself would allow.", "example": "a QEMU guest driving 8,000 timer interrupts per second"},
@@ -93,8 +102,8 @@ rule("10-platform.json", id="vm-running", catalog=["X7", "G3"], layer="workload"
 rule("10-platform.json", id="wakeup-rate-high", catalog=["X7"], layer="workload", named=False,
   question="Is the idle wake-up rate unusually high?",
   condition=ALL(fact("interrupts.total_per_s", "ge", 500), fact("interrupts.total_per_s", "lt", 3000), fact("d.pkg.shallow", "truthy")),
-  title="{interrupts.total_per_s} interrupts per second at idle",
-  evidence=["busiest: {interrupts.top.0.name} {interrupts.top.0.per_s}/s"],
+  verdict='{d.irq_verdict}', title="{interrupts.total_per_s} interrupts per second at idle",
+  evidence=["{d.irq_gap}"], table="d.irq_table",
   effect={"kind": "cpu_busy", "watts": [1, 3], "text": "frequent wake-ups shorten every idle period"},
   confidence="low",
   explanation={"reason": "Reported baselines on one small box: Unraid 195-531 wake-ups/s, Debian 29/s, TrueNAS 126/s, with 1.6 W more at the wall on Unraid. Unresolved upstream.",
@@ -202,21 +211,46 @@ devrule("realtek-l1-off", ["P2"], ["nic_realtek"], ["l1_off", "no_l1_hw"], "PC3"
   "The in-kernel r8169 driver disables L1 on most Realtek chips on purpose (stability), and the out-of-tree r8125 builds often ship with aspm=0. Capable hardware (LnkCap L1) with LnkCtl Disabled is a driver or BIOS policy, so it can be changed; risk: some users lost throughput (up to 5x) after forcing it.",
   "RTL8125B PCIe card removed: about 35 W -> 25 W, C2 -> C6; `options r8125 aspm=1`: C3 -> C6.",
   ["rtl1", "rtl2", "rtl_kernel", "rtl_pt", "rtl_aspm1"],
-  [{"tool": "Realtek driver plugin (Apps)", "how": "r8125/r8168 with `options r8125 aspm=1` in /boot/config/modprobe.d/r8125.conf"}, ASPMH, BIOS("Native ASPM on"), HW],
+  [{"tool": "Unraid: Tools > System Drivers", "how": "for the out-of-tree r8125/r8168 drivers: `options r8125 aspm=1` (or r8168) in the driver's modprobe options, saved to /boot/config/modprobe.d/, then reboot"}, ASPMH, BIOS("Native ASPM on"), HW],
   "recoverable", "boot_param_or_go", question="Is my Realtek NIC blocking C-states?",
-  extra=[NOT_FADT])
+  extra=[NOT_FADT, NOT(fact("item.d.parent_no_l1", "truthy")), NOT(ALL(fact("item.driver", "eq", "r8125"), ANY(fact("d.r8125_plugin", "truthy"), fact("d.r8125_aspm1", "truthy"))))])
+R8125 = ["rtl_aspm1", "r8125_mk", "r8125_def", "r8125_probe", "r8125_param", "sysdrv"]
+devrule("realtek-r8125-aspm0", ["P2"], ["nic_realtek"], ["l1_off"], "PC3", "high",
+  "{item.d.label}: the r8125 driver switched ASPM off",
+  "the NIC's link stays in L0, holding the package at PC3",
+  "The NIC can sleep (LnkCap offers L1), but its driver turned that off. The r8125 driver from the Realtek driver plugin is built with CONFIG_ASPM = n, so its aspm option defaults to 0, and with aspm=0 the driver switches L0s, L1 and clock power management off for its link when it loads. No r8125 option with aspm=1 was found in /boot/config/modprobe.d/r8125.conf. The plugin itself has no setting for this; Unraid's System Drivers page sets driver options. The root port above the NIC (its BIOS setting) must allow ASPM too: if its LnkCtl also says Disabled, enable ASPM for that port in the BIOS as well.",
+  "`options r8125 aspm=1`: a Raptor Lake B760 went from C3 to C6.",
+  R8125, [SYSDRV, BIOS("allow ASPM on the PCIe root port the NIC hangs on (often 'PCH PCIe ASPM' / 'Native ASPM')")],
+  "recoverable", "boot_param_or_go", question="Is my Realtek NIC blocking C-states?",
+  extra=[NOT_FADT, fact("item.driver", "eq", "r8125"), fact("d.r8125_plugin", "truthy"), NOT(fact("d.r8125_aspm1", "truthy")), NOT(fact("item.d.parent_no_l1", "truthy"))])
+devrule("realtek-r8125-aspm1-still-off", ["P2"], ["nic_realtek"], ["l1_off"], "PC3", "medium",
+  "{item.d.label}: aspm=1 is set for r8125, the link still has ASPM off",
+  "the NIC's link stays in L0, holding the package at PC3",
+  "/boot/config/modprobe.d/r8125.conf sets aspm=1, yet LnkCtl still shows ASPM Disabled. Either the server has not been rebooted since the option was saved (the driver reads it when it loads), or the root port above the NIC does not allow ASPM: its LnkCtl is in the evidence line. A root port with ASPM Disabled is set by the BIOS.",
+  "`options r8125 aspm=1`: a Raptor Lake B760 went from C3 to C6.",
+  R8125, [{"tool": "reboot", "how": "if the option was saved since the last boot"}, BIOS("allow ASPM on the PCIe root port the NIC hangs on (often 'PCH PCIe ASPM' / 'Native ASPM')")],
+  "recoverable", "bios_change", question="Is my Realtek NIC blocking C-states?",
+  extra=[NOT_FADT, fact("item.driver", "eq", "r8125"), fact("d.r8125_aspm1", "truthy"), NOT(fact("item.d.parent_no_l1", "truthy"))])
+devrule("realtek-port-no-aspm", ["P2"], ["nic_realtek"], ["l1_off"], "PC3", "high",
+  "{item.d.label}: the board's port does not offer ASPM, so the NIC's link cannot sleep",
+  "the NIC's link stays in L0, holding the package at PC3",
+  "L1 needs both ends of the link. The PCIe port the NIC hangs on ({item.root_port}) reports LnkCap {item.d.parent_aspm_cap}: the board or its BIOS gives that port no ASPM. The NIC driver's aspm option would not change this, so it is not suggested here. Flux checks in this order: does Linux have ASPM control (firmware), does the port offer it, and only then the driver's default. Note: the r8126 and r8127 drivers keep L0s off even with aspm=1.",
+  "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control' on a board whose root port reports 'ASPM not supported'.",
+  ["rtl1", "k_aspm_both"], [BIOS("look for a per-port or chipset 'PCIe ASPM' option and a BIOS update; otherwise a NIC on another port, or an Intel NIC")],
+  "recoverable", "bios_change", question="Is my Realtek NIC blocking C-states?",
+  extra=[NOT_FADT, fact("item.d.parent_no_l1", "truthy")])
 devrule("realtek-behind-fadt", ["P2"], ["nic_realtek"], ["l1_off", "no_l1_hw"], "PC3", "medium",
   "{item.d.label}: Realtek NIC with ASPM off (also needs the BIOS change above)",
   "the NIC's link stays in L0",
-  "Behind a firmware that keeps ASPM, the driver cannot enable it either; once the BIOS hands ASPM to the OS, the r8125 driver still needs aspm=1.",
+  "The firmware has not handed ASPM control to Linux (see the evidence: the FADT flag, the kernel's 'OS doesn't have ASPM control' line, or every root port hiding ASPM). Then no driver can enable it, and the r8125 aspm option would change nothing. Once the BIOS hands ASPM to the OS, check again: the port must offer ASPM, and only then does the driver's own default matter.",
   "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control'.", ["rtl1", "rtl_kernel", "rtl_aspm1"],
-  [{"tool": "Realtek driver plugin (Apps)", "how": "`options r8125 aspm=1` after the BIOS change"}], "recoverable", "boot_param_or_go",
+  [BIOS("hand ASPM to the OS (often 'Native ASPM' on, or a BIOS update); until then the r8125 aspm option changes nothing, so it is not suggested")], "recoverable", "boot_param_or_go",
   extra=[FW_OWNS], question="Is my Realtek NIC blocking C-states?")
 devrule("realtek-unknown", ["P2"], ["nic_realtek"], ["unknown"], "PC3", "medium",
   "{item.d.label}: Realtek NIC (link state not read)",
   "Realtek NICs are the most reported package blocker on Unraid",
   "About 60 posts in the powertop thread name a Realtek NIC; most show ASPM off or ineffective. Read its LnkCtl line to confirm.",
-  "Realtek NIC disabled: 30 W -> 18 W C8.", ["rtl_pt", "rtl2"], [{"tool": "Realtek driver plugin (Apps)", "how": "aspm=1"}, HW],
+  "Realtek NIC disabled: 30 W -> 18 W C8.", ["rtl_pt", "rtl2"], [{"tool": "lspci", "how": "read the NIC's and its port's LnkCap/LnkCtl lines first (Tools > System Devices lists the address); the next check then says which fix applies"}, HW],
   "recoverable", "boot_param_or_go", extra=[fact("d.pkg.shallow", "truthy")], question="Is my Realtek NIC blocking C-states?")
 devrule("realtek-enabled-shallow", ["P2"], ["nic_realtek"], ["l1_on"], "PC6", "low",
   "{item.d.label}: Realtek NIC reports ASPM enabled, package still shallow",
@@ -245,15 +279,15 @@ devrule("sata-card-jmb-unknown", ["P4"], ["sata_card"], ["unknown"], "PC3", "med
 devrule("cpu-lanes-no-l1", ["C3", "X3"], ["nvme", "gpu", "gpu_nvidia", "sata_card", "hba", "nic", "nic_10g", "nic_realtek", "nic_igc", "other", "multimedia"], ["no_l1_hw", "l1_off", "unknown"], "PC2", "high",
   "{item.d.label}: on CPU PCIe lanes",
   "a device on the CPU's own PCIe lanes that is not in L1 holds the package at PC2-PC3 on Intel 12th-14th gen desktops",
-  "The CPU root ports (x16 slot, first M.2) gate the package more strictly than chipset ports; Multi-VC on those ports caps at PC2. Moving the device to a chipset slot is the fix users confirmed.",
+  "The device is wired straight to the CPU (see Where above), not through the chipset. On Intel 12th-14th gen desktops the CPU's own PCIe ports (the x16 slot and usually the first M.2 socket) gate the package more strictly than chipset ports: a device there without L1 holds it at PC2, and Multi-VC on those ports caps it at PC2 as well. Moving the device to a chipset-attached slot or M.2 socket is the fix users confirmed; the board manual's block diagram shows which ones are.",
   "CPU-lane NVMe added: 17 W -> 25-29 W C2; NVMe moved to a chipset M.2 slot: C10.", ["c3a", "c3b", "c3_pt", "x3"],
-  [{"tool": "hardware", "how": "move the card or M.2 drive to a chipset-attached slot (see the board manual's block diagram)"}, BIOS("Multi-VC off, where offered")],
+  [{"tool": "hardware", "how": "{item.d.move}"}, BIOS("Multi-VC off, where offered")],
   "recoverable", "hardware_swap", extra=[fact("item.d.cpu_lanes", "truthy")], question="Is a card/NVMe in a CPU-attached slot capping me?")
 devrule("cpu-lanes-shallow", ["C3", "X3"], ["nvme", "gpu", "gpu_nvidia", "sata_card", "hba", "nic", "nic_10g", "other"], ["l1_on"], "PC3", "medium",
   "{item.d.label}: on CPU PCIe lanes while the package stays shallow",
   "even with L1 on, CPU-attached devices hold the package at C3-C6 on some boards",
   "Reports show CPU-slot devices with ASPM enabled still capping the package (Multi-VC, L1 substates off on CPU ports). Not universal: other boards reach C10 with a CPU-slot SSD.",
-  "ASM1166 in the CPU x16 slot: C3; same card in a chipset slot: C6.", ["x3", "c3a"], [{"tool": "hardware", "how": "move to a chipset slot for one test"}],
+  "ASM1166 in the CPU x16 slot: C3; same card in a chipset slot: C6.", ["x3", "c3a"], [{"tool": "hardware", "how": "{item.d.move}"}],
   "recoverable", "hardware_swap", extra=[fact("item.d.cpu_lanes", "truthy"), fact("d.pkg.shallow", "truthy")])
 devrule("nvme-no-l1", ["P5", "X2"], ["nvme"], ["no_l1_hw", "l1_off"], "PC3", "high",
   "{item.d.label}: NVMe drive with ASPM off",
@@ -298,7 +332,9 @@ rule("30-pcie.json", id="nvidia-p0", catalog=["G1"], layer="gpu", question="Is m
   effect={"kind": "device_draw", "watts": [8, 24], "text": "a headless card left in P0 draws 12-24 W more than in P8"},
   confidence="medium",
   explanation={"reason": "Without a persistent client the driver re-initialises the card and leaves it in P0 between uses.", "example": "P2000: 'P0 to P8 and 20W --> 8W' after nvidia-persistenced."},
-  sources=S("g1"), fix_via=[{"tool": "User Scripts / go file", "how": "run `nvidia-persistenced` at array start (ich777's advice)"}], risk="none", effort="boot_param_or_go")
+  sources=S("g1"), fix_via=[{"tool": "User Scripts", "how": "run nvidia-persistenced at array start (ich777's advice)",
+    "apply": APPLY("nvidia-persistenced", "nvidia-smi --query-gpu=pstate,power.draw --format=csv", "P8 and a lower power.draw after a minute idle", "kill $(pidof nvidia-persistenced)",
+                   "8-24 W for a card left in P0 (posted: a P2000 went from 20 W to 8 W)")}], risk="none", effort="boot_param_or_go")
 rule("30-pcie.json", id="forced-aspm-risk", catalog=["P7"], layer="risk", question="Did forcing ASPM break my HBA/NIC?",
   condition=ANY(ALL(fact("syslog_counts.aer", "gt", 0), cnt(DEVS, ALL(fact("item.d.kind", "in", ["hba", "sata_card"]), fact("item.d.aspm_state", "eq", "l1_on")))),
                 ALL(fact("syslog_counts.hard_resetting_link", "gt", 0), cnt("d.sata", fact("item.policy", "in", ["med_power_with_dipm", "min_power", "medium_power"])))),
@@ -322,13 +358,26 @@ rule("40-sata.json", id="sata-lpm-off", catalog=["X1"], layer="sata", question="
   sources=S("x1", "x1_doc", "gad_c1"), fix_via=[AT("SATA link power management = med_power_with_dipm (it skips unsupported ports)"), BIOS("Aggressive LPM Support on")],
   risk="recoverable", effort="existing_plugin")
 rule("40-sata.json", id="sata-lpm-hotplug", catalog=["P4", "X1", "C4"], layer="sata", question="Why does the SATA LPM write fail?",
-  condition=fact("d.sata_ext_populated", "gt", 0),
-  title="{d.sata_ext_populated} SATA ports with a drive are flagged external/hot-plug by the BIOS",
-  evidence=["{d.sata_ext_text}"],
-  effect={"kind": "pkg_cap", "cap": "PC6", "text": "the kernel refuses link power management on hot-plug ports, so those links never sleep"},
+  condition=fact("d.sata_ext_actionable", "gt", 0),
+  title="{d.sata_ext_actionable} SATA ports with a drive are flagged external/hot-plug, so their links never sleep",
+  evidence=["{d.sata_ext_text}"], table="d.sata_ext_table",
+  effect={"kind": "pkg_cap", "cap": "PC6", "text": "the kernel does not enable link power management on ports marked external, so those links stay awake"},
   confidence="medium",
-  explanation={"reason": "A port marked hot-plug or external in the BIOS is excluded from LPM; the write returns 'Operation not supported'.", "example": "ASM1166 / onboard ports: 'lpm-pol 1 ext'; turning hot-plug off in the BIOS fixed it."},
-  sources=S("t35"), fix_via=[BIOS("SATA port hot-plug = off for ports with fixed disks")], risk="none", effort="bios_change")
+  explanation={"reason": "When the firmware or the controller marks a SATA port hot-plug capable or external (eSATA), the Linux AHCI driver leaves link power management off on it, because the AHCI specification lists a conflict between LPM and noticing a drive being pulled. The boot log shows such a port with 'lpm-pol N ext', and a later write of a power policy is refused. For an internal drive that stays in place, the hot-plug flag only costs power. The table lists each flagged port with its drive and controller.",
+               "example": "Onboard SATA with Hot Plug on for every port in the BIOS: all links at max_performance; Hot Plug off for the internal drives: the links sleep and the package goes deeper."},
+  sources=S("k_ahci_ext", "k_ahci_mark", "k_lpm_pol", "k_lpm_store", "k_mask_ext", "t35"),
+  fix_via=[BIOS("onboard ports: switch 'Hot Plug' (or 'External SATA') off for each port with an internal drive. Undo: switch it on again. Without it a drive can still be changed with the server off"),
+           {"tool": "Main > Flash > Syslinux configuration", "how": "for an add-in card's ports: the boot parameter ahci.mask_port_ext=<PCI address>=<port mask> tells the driver to ignore the flag (see the kernel source in Sources). Undo: remove the parameter and reboot"}],
+  risk="recoverable", effort="bios_change")
+rule("40-sata.json", id="sata-hotplug-enclosure", catalog=["C4"], layer="sata", question="Why does the SATA LPM write fail?",
+  condition=ALL(fact("d.sata_ext_expected", "gt", 0)),
+  title="{d.sata_ext_expected} enclosure SATA ports are flagged hot-plug: expected, no action",
+  evidence=["ports of a SATA controller card that serves an external enclosure (several SATA controllers behind one PCIe switch)"], table="d.sata_ext_table",
+  effect={"kind": "info", "text": "their links stay awake; that is the price of an enclosure that takes drives in and out"},
+  confidence="medium",
+  explanation={"reason": "An enclosure's ports are meant for drives that come and go, so the hot-plug flag is right there. The kernel then leaves link power management off on them. Nothing to change: the drives' own spin-down is where an enclosure saves power.",
+               "example": "A 16-bay JBOD on a host card with four 4-port SATA controllers: every port 'lpm-pol 1 ext'."},
+  sources=S("k_ahci_ext", "k_lpm_pol"), fix_via=[{"tool": "none", "how": "no action"}], risk="none")
 
 # ---------------------------------------------------------------- 50 disks
 rule("50-disks.json", id="spindown-never", catalog=["S1"], layer="disks", question="Why does this disk never spin down?",
@@ -483,26 +532,30 @@ rule("60-usb-net.json", id="eee-off", catalog=["N1"], layer="network", question=
   title="{item.iface}: Energy-Efficient Ethernet is off", subject="{item.iface}", evidence=["ethtool --show-eee {item.iface}: disabled"],
   effect={"kind": "device_draw", "watts": [0, 1], "text": "the PHY stays fully powered between packets"}, confidence="low",
   explanation={"reason": "EEE lets the link idle between packets; no read source gives its watts, and it can break 2.5G Intel links and LACP.", "example": "mgutt turns it on in his go script, with a warning"},
-  sources=S("n1"), fix_via=[{"tool": "User Scripts / go file", "how": "ethtool --set-eee (none in the Unraid UI)"}], risk="recoverable")
+  sources=S("n1"), fix_via=[{"tool": "User Scripts", "how": "switch EEE on for {item.iface} (Unraid has no setting for it); test the link speed afterwards",
+    "apply": APPLY("ethtool --set-eee {item.iface} eee on", "ethtool --show-eee {item.iface}", "EEE status: enabled", "ethtool --set-eee {item.iface} eee off",
+                   "No comparison yet: no source gives its watts; expect well under 1 W")}], risk="recoverable")
 rule("60-usb-net.json", id="wol-on", catalog=["N3", "X16"], layer="network", question="Is WoL on?", named=False,
   foreach="net", condition=fact("item.wol", "re", "g"),
   title="{item.iface}: Wake-on-LAN is on", subject="{item.iface}", evidence=["Wake-on: {item.wol}"],
   effect={"kind": "device_draw", "watts": [0, 2], "text": "small; matters mostly in suspend"}, confidence="low",
   explanation={"reason": "Users report 'a couple Watts' after turning WoL off, without a measurement.", "example": "STH: WoL off 'saved me another couple Watts'"},
-  sources=S("x7_sth"), fix_via=[BIOS("Wake on LAN off"), {"tool": "go file", "how": "ethtool -s <if> wol d"}], risk="none")
+  sources=S("x7_sth"), fix_via=[BIOS("Wake on LAN off"), {"tool": "User Scripts", "how": "switch Wake-on-LAN off for {item.iface}",
+    "apply": APPLY("ethtool -s {item.iface} wol d", "ethtool {item.iface} | grep Wake-on", "Wake-on: d", "ethtool -s {item.iface} wol g",
+                   "Small: users report up to a couple of watts, not measured (No comparison yet: no measured case)")}], risk="none")
 
 # ---------------------------------------------------------------- 80 measurement guards
 rule("80-guards.json", id="core-deep-package-shallow", catalog=["X14"], layer="measurement", named=False,
   question="Cores show C10 but the package is shallow: which counts?",
   condition=ALL(fact("d.core_deep_pct", "ge", 30), fact("d.pkg.shallow", "truthy"), fact("d.pkg.counters_available", "truthy")),
-  title="Cores idle deep ({d.core_deep_pct} %), the package does not ({d.pkg.deepest})",
+  verdict='No comparison yet: the core share follows the workload; the package state next to it is the number that counts.', title="Cores idle deep ({d.core_deep_pct} %), the package does not ({d.pkg.deepest})",
   evidence=["OS view: cores in C6 or deeper {d.core_deep_pct} % of the time", "hardware view: package deepest {d.pkg.deepest}"],
   effect={"kind": "guard", "text": "core C-states are not the saving; the package state is"}, confidence="high",
   explanation={"reason": "powertop's core columns show what each core asked for. The saving comes from the package (Pkg(HW)), which needs all cores and all devices idle.", "example": "a replier told an OP 'package won't use C states but the cores do' as if that were fine"},
   sources=S("pitfall_core"), fix_via=[], risk="none")
 rule("80-guards.json", id="ups-va-as-w", catalog=["X14"], layer="measurement", named=False, question="Is the UPS number real watts?",
   condition=ALL(fact("ups.realpower_w", "gt", 0), fact("d.ups_va_as_w", "truthy")),
-  title="The UPS reports {ups.realpower_w} \"W\", which equals its VA reading",
+  verdict='No comparison yet: the reading is VA, not W; real watts are 90-99 % of it for a modern PSU.', title="The UPS reports {ups.realpower_w} \"W\", which equals its VA reading",
   evidence=["ups.realpower = ups.power = {ups.realpower_w} (driver {ups.driver})"],
   effect={"kind": "guard", "text": "real watts are VA x power factor (0.90-0.99 for a modern PSU): {d.wall_w_range}"}, confidence="high",
   explanation={"reason": "Some UPS firmware fills realpower with the apparent power (VA). Flux Capacitor uses the range.", "example": "200 VA labelled W: real 180-198 W"},
@@ -510,7 +563,7 @@ rule("80-guards.json", id="ups-va-as-w", catalog=["X14"], layer="measurement", n
 # outside the box (cases/SUMMARY.md D9 and the two hand-built stacks, layer 4): the PSU nobody recorded and the UPS's own draw
 rule("80-guards.json", id="psu-unknown", catalog=["PSU1"], layer="outside", named=False, question="How much does the power supply lose?",
   condition=ALL(fact("d.wall_w", "known"), NOT(fact("host.virtual", "truthy"))),
-  title="Power supply loss: about {d.psu_loss_w} ({d.psu_basis})",
+  verdict='No comparison yet: an estimate from the usual low-load loss of power supplies, not a measurement of this unit.', title="Power supply loss: about {d.psu_loss_w} ({d.psu_basis})",
   evidence=["{d.psu_loss_text}", "SMBIOS type 39 (power supply) is empty on desktop boards, so without your input the estimate uses one reviewed unit's low-load efficiency; setting the PSU model (optional) only narrows the range, nothing else depends on it"],
   effect={"kind": "outside_box", "text": "an inefficient or oversized PSU at low load can lose more than every C-state fix together"}, confidence="low",
   explanation={"reason": "Efficiency at 10-20 % load decides idle loss, and it differs by 10 points between units with the same 80 Plus badge. Look up the model's Cybenetics report at its low-load points.",
@@ -520,13 +573,13 @@ rule("80-guards.json", id="ups-own-draw", catalog=["PSU1"], layer="outside", nam
   condition=fact("ups.model", "known"),
   title="The UPS ({ups.model}) draws a few watts itself",
   evidence=["UPS {ups.model} via {ups.source}; its own draw is not in its load reading"],
-  effect={"kind": "outside_box", "text": "a line-interactive desktop UPS passes mains through and draws about 3-14 W itself; a double-conversion (online) unit loses several percent of the load more"}, confidence="low",
+  effect={"kind": "outside_box", "text": "a line-interactive desktop UPS passes mains through and draws about 3-14 W itself (a double-conversion unit loses more; no figure for it is in our sources yet)"}, confidence="low",
   explanation={"reason": "Desktop units (APC Back-UPS, Eaton's desktop lines) are line-interactive: on mains they add no conversion loss, only their own electronics and charger. APC states under 3 W for a Back-UPS Pro unit; users measured 4-14 W on comparable units.",
                "example": "an APC Back-UPS Pro: <3 W (vendor); a unit with no published figure: 4-14 W by comparison."},
   sources=S("ups_apc_idle", "ups_eaton_line", "ups_homelab"), fix_via=[{"tool": "optional refinement", "how": "a wall meter between the wall and the UPS, once with and once without the server"}], risk="none")
 rule("80-guards.json", id="ups-load-steps", catalog=["X14"], layer="measurement", named=False, question="How exact is the UPS number?",
   condition=ALL(fact("ups.load_pct", "known"), fact("ups.realpower_w", "missing")),
-  title="The UPS gives only a load percentage ({ups.load_pct} %)",
+  verdict='No comparison yet: the UPS rounds its load to whole percent of its rating, so small changes do not show.', title="The UPS gives only a load percentage ({ups.load_pct} %)",
   evidence=["ups.load {ups.load_pct} % of {ups.realpower_nominal_w} W nominal; one step = {d.ups_step_w} W"],
   effect={"kind": "guard", "text": "single-watt savings are below the UPS's resolution; use it for trends"}, confidence="high",
   explanation={"reason": "Some units (several APC Back-UPS models among them) report only a load percentage and the nominal watts. Without ups.realpower, watts are load % x nominal, in steps of 1 % of the nominal. It is taken as this server's draw (a switch or KVM on the same UPS would add a few W), and UPS meters can be off by a third.", "example": "a UPS meter showed 21 W where a plug meter showed 30 W"},

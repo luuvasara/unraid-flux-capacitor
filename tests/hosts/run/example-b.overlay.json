@@ -55,5 +55,21 @@
    "model": "SanDisk SDSSDA12",
    "writes_since_boot": 0
   }
- }
+ },
+ "slots": [
+  {
+   "designation": "PCIEX16_1",
+   "type": "x16 PCI Express 5 x16",
+   "usage": "In Use",
+   "bus": "0000:01:00.0",
+   "source": "smbios"
+  },
+  {
+   "designation": "M2_1",
+   "type": "x4 PCI Express 4 x4",
+   "usage": "In Use",
+   "bus": "0000:07:00.0",
+   "source": "smbios"
+  }
+ ]
 }

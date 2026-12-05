@@ -9,7 +9,7 @@
 #   flux-collect --parse-lspci LSPCI.txt [PATHS.txt]  # parser only (tests): lspci -vvv -nn -D capture
 #
 # Rules (each read below was traced on Unraid 7.4.0 with block and SCSI tracepoints: 0 bios, 0 SCSI commands):
-#   - reads procfs, sysfs, /var/local/emhttp (tmpfs), /boot/config *.cfg files, /dev/cpu/0/msr, lspci, ethtool,
+#   - reads procfs, sysfs, /var/local/emhttp (tmpfs), /boot/config *.cfg files, /dev/cpu/0/msr, lspci, ethtool, dmidecode -t 9,
 #     upsc/apcaccess, docker ps, virsh list. Never blkid, smartctl, hdparm, sdparm, nvme admin commands, and never a
 #     listing of any /mnt path (a cold directory read wakes the disk under it).
 #   - writes nothing: no temp files; samples are held in shell variables; process substitution uses pipes.
@@ -362,14 +362,15 @@ J_UNRAID=$(printf '{"md_resync":%s,"md_resync_pos":%s,"spindown_delay_default":%
   "$(for p in "$R"/boot/config/plugins/*.plg; do [ -e "$p" ] && printf '%s,' "$(js "$(basename "$p" .plg)")"; done | sed 's/,$//')")
 
 # ---------------------------------------------------------------- who set the tunables (autotweak, Tips and Tweaks, go file)
-J_WRITERS=$(printf '{"autotweak":{"installed":%s,"sata_link_pm":%s,"aspm_policy":%s},"tips_and_tweaks":{"installed":%s},"go_sets_lpm":%s,"go_sets_aspm":%s,"log":[%s],"r8125_params":{%s},"r8169_params":{%s},"modprobe_d":[%s]}' \
+J_WRITERS=$(printf '{"autotweak":{"installed":%s,"sata_link_pm":%s,"aspm_policy":%s},"tips_and_tweaks":{"installed":%s},"go_sets_lpm":%s,"go_sets_aspm":%s,"log":[%s],"r8125_params":{%s},"r8169_params":{%s},"modprobe_d":[%s],"r8125_driver_var":{%s}}' \
   "$( [ -e /boot/config/plugins/autotweak.plg ] && echo true || echo false)" "$(js "$(cfg /boot/config/plugins/autotweak/autotweak.cfg SATA_LINK_PM)")" \
   "$(js "$(cfg /boot/config/plugins/autotweak/autotweak.cfg ASPM_POLICY)")" "$( [ -e /boot/config/plugins/tips.and.tweaks.plg ] && echo true || echo false)" \
   "$(grep -qE 'link_power_management_policy' /boot/config/go 2>/dev/null && echo true || echo false)" "$(grep -qE 'pcie_aspm|l1_aspm|setpci' /boot/config/go 2>/dev/null && echo true || echo false)" \
   "$(grep -hE 'autotweak: .*(link power management|ASPM)|tips.and.tweaks' /var/log/syslog 2>/dev/null | tail -6 | while IFS= read -r l; do printf '%s,' "$(js "$l")"; done | sed 's/,$//')" \
   "$(for f in /sys/module/r8125/parameters/*; do [ -r "$f" ] && printf '"%s":%s,' "${f##*/}" "$(js "$(rd "$f")")"; done | sed 's/,$//')" \
   "$(for f in /sys/module/r8169/parameters/*; do [ -r "$f" ] && printf '"%s":%s,' "${f##*/}" "$(js "$(rd "$f")")"; done | sed 's/,$//')" \
-  "$(for f in /boot/config/modprobe.d/*.conf; do [ -r "$f" ] && printf '%s,' "$(js "${f##*/}: $(grep -vE '^\s*(#|$)' "$f" | tr '\n' ';')")"; done | sed 's/,$//')")
+  "$(for f in /boot/config/modprobe.d/*.conf; do [ -r "$f" ] && printf '%s,' "$(js "${f##*/}: $(grep -vE '^\s*(#|$)' "$f" | tr '\n' ';')")"; done | sed 's/,$//')" \
+  "$(for f in /proc/net/r8125/*/debug/driver_var; do [ -r "$f" ] || continue; i=${f#/proc/net/r8125/}; i=${i%%/*}; printf '%s:%s,' "$(js "$i")" "$(js "$(awk '$1 == "aspm" {print $2; exit}' "$f")")"; done | sed 's/,$//')")
 # SATA ports the firmware flags external/hot-plug ("ataN: SATA max ... lpm-pol N ext"): unique port numbers from the
 # kernel log (dmesg and syslog repeat the same boot lines), and which of them have a drive. Empty and dummy ports are
 # noise: only populated ones can matter.
@@ -382,9 +383,9 @@ J_LPMEXT=$(printf '{"ports":%s,"populated":%s,"populated_ports":[%s],"sata_ports
 
 # ---------------------------------------------------------------- syslog counts (current file only)
 cnt() { local c; c=$(grep -cE -- "$1" "$R"/var/log/syslog 2>/dev/null | head -1); [ -r "$R"/var/log/syslog ] && printf '%s' "${c:-0}"; }   # grep -c prints 0 on no match (rc 1)
-J_LOG=$(printf '{"aer":%s,"hard_resetting_link":%s,"aspm_disabled_tx_timeout":%s,"tx_timeout":%s,"read_smart":%s,"spinning_up":%s,"spinning_down":%s,"mce":%s}' \
+J_LOG=$(printf '{"aer":%s,"hard_resetting_link":%s,"aspm_disabled_tx_timeout":%s,"tx_timeout":%s,"read_smart":%s,"spinning_up":%s,"spinning_down":%s,"mce":%s,"os_no_aspm_control":%s}' \
   "$(jn "$(cnt 'AER: (Corrected|Uncorrected|Multiple)')")" "$(jn "$(cnt 'hard resetting link')")" "$(jn "$(cnt 'ASPM disabled on Tx timeout')")" "$(jn "$(cnt 'Tx timeout')")" \
-  "$(jn "$(cnt 'read SMART')")" "$(jn "$(cnt 'spinning up')")" "$(jn "$(cnt 'spinning down')")" "$(jn "$(cnt 'mce:')")")
+  "$(jn "$(cnt 'read SMART')")" "$(jn "$(cnt 'spinning up')")" "$(jn "$(cnt 'spinning down')")" "$(jn "$(cnt 'mce:')")" "$(jn "$( { kmsg; syslogs; } | grep -c "OS doesn't have ASPM control")")")
 
 # ---------------------------------------------------------------- Unspin (optional; its own TSV, read only)
 UNSPIN=
@@ -408,10 +409,57 @@ J_SELF=$(printf '{"cpu_s":%s,"wall_s":%s}' "$(jn "$CPU_S")" "$(awk -v d=$((T_END
 PSUCFG=$R/boot/config/plugins/unraid-flux-capacitor/unraid-flux-capacitor.cfg
 J_PSU=$(printf '{"model":%s,"curve":%s}' "$(js "$(cfg "$PSUCFG" PSU_MODEL)")" "$(js "$(cfg "$PSUCFG" PSU_CURVE)")")
 
+# ---------------------------------------------------------------- slots: where a device physically is
+# SMBIOS type 9 (System Slots) via dmidecode: the board's own slot labels (ex. M2_1, PCIEX16_1) and the bus address of what
+# sits in them. dmidecode reads the firmware table from /sys/firmware/dmi (RAM), not a disk. Plus the kernel's slot list
+# (/sys/bus/pci/slots/*/address, "domain:bus:dev" without the function). Fixture mode reads dmidecode-t9.txt.
+slots_smbios() { if [ -n "$R" ]; then cat "$R/dmidecode-t9.txt" 2>/dev/null; elif has dmidecode; then dmidecode -t 9 2>/dev/null; fi; }
+# shellcheck disable=SC2016  # an awk program, not shell
+J_SLOTS=$(slots_smbios | awk 'function esc(s){ gsub(/\\/,"\\\\",s); gsub(/"/,"\\\"",s); gsub(/[\001-\037]/,"",s); return "\"" s "\"" }
+  function flush() { if (d != "" && bus ~ /^[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+\.[0-7]$/ && bus !~ /:ff:1f\.7$/) {
+      printf "%s{\"designation\":%s,\"type\":%s,\"usage\":%s,\"bus\":%s,\"source\":\"smbios\"}", (n++ ? "," : ""), esc(d), esc(t), esc(u), esc(tolower(bus)) }
+    d = t = u = bus = "" }
+  /^Handle / { flush() }
+  /^\tDesignation: / { d = substr($0, index($0, ":") + 2) }
+  /^\tType: / { t = substr($0, index($0, ":") + 2) }
+  /^\tCurrent Usage: / { u = substr($0, index($0, ":") + 2) }
+  /^\tBus Address: / { bus = substr($0, index($0, ":") + 2) }
+  END { flush() }')
+for f in "$R"/sys/bus/pci/slots/*/address; do
+  [ -r "$f" ] || continue
+  a=$(rd "$f"); n=${f%/address}; n=${n##*/}
+  case $a in [0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]) ;; *) continue ;; esac
+  J_SLOTS="${J_SLOTS:+$J_SLOTS,}$(printf '{"designation":%s,"type":"","usage":"","bus":%s,"source":"sysfs"}' "$(js "$n")" "$(js "$(tr 'A-F' 'a-f' <<<"$a")")")"
+done
+
+# drives by their ata port, named the way Unraid names them (the plugin kit's DriveMap: disks.ini/devs.ini, sysfs, lsblk;
+# read-only, wakes nothing; its cache is off so nothing is written). Needs php and the kit next to this script: a remote
+# run over SSH (bash -s) has neither and leaves the list empty.
+DMPHP=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)/kit/DriveMap.php
+J_DRIVES=
+if has php && [ -r "$DMPHP" ]; then
+  # shellcheck disable=SC2016  # PHP code
+  J_DRIVES=$(DRIVEMAP_ROOT="$R" php -r 'require $argv[1]; $m = new DriveMap(["cache" => null]); $o = [];
+    foreach ($m->drives() as $d) if ($d["ata"] !== "") $o[] = ["ata" => $d["ata"], "label" => DriveMap::label($d), "slot" => $d["slot"],
+      "device" => $d["device"], "pci" => $d["pci"], "pci_path" => $d["pci_path"], "port_no" => $d["port_no"]];
+    echo substr(json_encode($o), 1, -1);' "$DMPHP")
+fi
+
+# per PCI function: the bus range behind a bridge (which port an empty slot's bus number belongs to) and the IOMMU group
+# (as Tools > System Devices shows it). sysfs attributes only.
+J_PCISYS=
+for dv in "$R"/sys/bus/pci/devices/*; do
+  [ -e "$dv" ] || continue
+  b=${dv##*/}; b=${b#0000:}; sec=$(rd "$dv/secondary_bus_number"); sub=$(rd "$dv/subordinate_bus_number"); grp=
+  [ -L "$dv/iommu_group" ] && grp=$(readlink "$dv/iommu_group") && grp=${grp##*/}
+  [ -n "$sec$grp" ] || continue
+  J_PCISYS="${J_PCISYS:+$J_PCISYS,}$(printf '%s:{"sec":%s,"sub":%s,"iommu_group":%s}' "$(js "$b")" "$(jn "$sec")" "$(jn "$sub")" "$(js "$grp")")"
+done
+
 # ---------------------------------------------------------------- the document
 printf '{"schema_version":1,"collector":"flux-collect","collected_at":%s,"window_s":%s,"host":%s,"cpu":%s,"cpuidle":%s,"pkg_cstates":%s,"rapl":%s,"cpufreq":%s,' \
   "$(js "$(date -Is)")" "$(awk -v u="$DT_US" 'BEGIN{printf "%.2f", u/1e6}')" "$J_HOST" "$J_CPU" "$J_CPUIDLE" "$J_MSR" "$J_RAPL" "$J_FREQ"
 printf '"pcie":{"aspm_policy":%s,"devices":%s},"firmware_aspm":%s,"sata":[%s],"nvme":%s,"disks":[%s],"diskstats_delta":{%s},"usb":[%s],"net":[%s],' \
   "$(js "$POLICY")" "${J_PCI:-[]}" "$J_FWASPM" "$J_SATA" "$J_NVME" "$J_DISKS" "$J_DSTAT" "$J_USB" "$J_NET"
-printf '"interrupts":{"total_per_s":%s,"top":[%s]},"gpu":%s,"block":{%s},"writers":%s,"sata_lpm_ext_ports":%s,"sata_lpm_ext":%s,"containers":[%s],"vms":[%s],"ups":%s,"unraid":%s,"psu":%s,"syslog_counts":%s,"unspin":%s,"self_cost":%s,"notes":[%s]}\n' \
-  "$(jn "$IRQ_TOT")" "$J_IRQ" "$J_GPU" "$J_ROT" "$J_WRITERS" "$(jn "$LPMEXT")" "$J_LPMEXT" "${J_CT%,}" "${J_VM%,}" "$J_UPS" "$J_UNRAID" "$J_PSU" "$J_LOG" "$J_UNSPIN" "$J_SELF" "$(IFS=,; printf '%s' "${NOTES[*]-}")"
+printf '"interrupts":{"total_per_s":%s,"top":[%s]},"gpu":%s,"block":{%s},"writers":%s,"sata_lpm_ext_ports":%s,"sata_lpm_ext":%s,"containers":[%s],"vms":[%s],"ups":%s,"unraid":%s,"psu":%s,"syslog_counts":%s,"unspin":%s,"slots":[%s],"pci_sysfs":{%s},"drives":[%s],"self_cost":%s,"notes":[%s]}\n' \
+  "$(jn "$IRQ_TOT")" "$J_IRQ" "$J_GPU" "$J_ROT" "$J_WRITERS" "$(jn "$LPMEXT")" "$J_LPMEXT" "${J_CT%,}" "${J_VM%,}" "$J_UPS" "$J_UNRAID" "$J_PSU" "$J_LOG" "$J_UNSPIN" "${J_SLOTS:-}" "${J_PCISYS:-}" "${J_DRIVES:-}" "$J_SELF" "$(IFS=,; printf '%s' "${NOTES[*]-}")"

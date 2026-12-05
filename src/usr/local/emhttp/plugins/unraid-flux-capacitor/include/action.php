@@ -1,5 +1,5 @@
 <?php
-/* action.php - POST action=run [window=10..120]: start one read-only check in the background; POST action=status:
+/* action.php - POST action=run [window=10..120] [reason=page]: start one read-only check in the background (scripts/flux-run); POST action=status:
  * whether a check runs; POST action=psu model=.. curve=..: save the optional PSU refinement. Unraid's request prologue
  * checks the csrf token before this runs. Writes only the plugin's own files: the check's results in
  * /var/run/unraid-flux-capacitor (RAM) and, for action=psu, its settings file on the flash drive. */
@@ -50,9 +50,8 @@ if ($w < 10 || $w > 120) {
     echo json_encode(['error' => 'window is 10-120 seconds']);
     exit;
 }
-touch("$dir/running");
-$cmd = sprintf('nohup setsid bash -c %s >/dev/null 2>&1 </dev/null &', escapeshellarg(sprintf(
-    '%s --window %d > %s.tmp 2> %s; if [ -s %s.tmp ]; then mv %s.tmp %s; fi; rm -f %s',
-    escapeshellarg("$root/scripts/flux-collect"), $w, "$dir/facts.json", "$dir/collect.err", "$dir/facts.json", "$dir/facts.json", "$dir/facts.json", "$dir/running")));
-exec($cmd);
+// "page" = started by the page itself because no result was there; anything else is the "Run a check" button
+$reason = ($_POST['reason'] ?? '') === 'page' ? 'page' : 'manual';
+touch("$dir/running");   // at once, so the page's first status poll already sees the check; flux-run rewrites it
+exec(sprintf('nohup setsid %s --window %d --reason %s >/dev/null 2>&1 </dev/null &', escapeshellarg("$root/scripts/flux-run"), $w, $reason));
 echo json_encode(['started' => true, 'window' => $w]);

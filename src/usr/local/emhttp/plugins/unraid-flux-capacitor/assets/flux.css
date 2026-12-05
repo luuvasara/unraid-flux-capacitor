@@ -33,3 +33,30 @@
 .fc select { width: auto; min-width: 8rem; display: inline-block; }
 .fc .fc-controls label { margin-right: 0.4rem; }
 .fc .fc-error { padding: 0.6rem 1rem; border: 1px solid var(--fc-line); border-left: 5px solid var(--fc-lim); border-radius: 4px; background: var(--fc-surface); }
+/* term buttons: read as a word with a dotted underline; a real button, so keyboard and touch open the explanation */
+.fc button.fc-term { all: unset; display: inline; cursor: help; text-decoration: underline dotted; text-underline-offset: 0.2em; color: inherit; font: inherit; }
+.fc button.fc-term:focus-visible { outline: 3px solid var(--fc-hid); outline-offset: 2px; }
+.fc-tip[popover] { position: fixed; inset: auto; margin: 0; max-width: calc(100vw - 16px); padding: 0.7rem 0.9rem; border: 1px solid var(--fc-line, #888);
+  border-radius: 6px; background: var(--background-color, Canvas); color: var(--text-color, CanvasText); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  font-size: 0.95em; line-height: 1.45; text-align: left; }
+.fc-tip p { margin: 0.35rem 0; }
+.fc-tip .fc-tip-h { font-weight: 600; margin-top: 0; }
+.fc .fc-tip-kind, .fc-tip .fc-tip-kind { color: var(--fc-muted); font-style: italic; }
+.fc-tip a { color: inherit; text-decoration: underline; }
+/* tables (slot map, flagged ports, interrupt sources) */
+.fc .fc-tablewrap { overflow-x: auto; margin: 0.5rem 0; }
+.fc table.fc-table { border-collapse: collapse; width: auto; min-width: 50%; }
+.fc table.fc-table th, .fc table.fc-table td { border: 1px solid var(--fc-line); padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }
+.fc table.fc-table th { font-weight: 600; background: var(--fc-surface); }
+/* progress of a running check */
+.fc .fc-progress { margin: 0.6rem 0; padding: 0.5rem 0.8rem; border: 1px solid var(--fc-line); border-left: 5px solid var(--fc-disk); border-radius: 4px; background: var(--fc-surface); }
+.fc .fc-progress progress { width: 12rem; vertical-align: middle; margin-right: 0.6rem; }
+/* how to apply, commands, copy buttons, verdicts, Unraid page links, hardware header */
+.fc details.fc-apply, .fc details.fc-why, .fc details.fc-slots { margin: 0.3rem 0 0.5rem; }
+.fc details.fc-apply summary, .fc details.fc-why summary, .fc details.fc-slots summary { cursor: pointer; }
+.fc .fc-cmd code { font-family: monospace; padding: 0.05rem 0.3rem; border: 1px solid var(--fc-line); border-radius: 3px; overflow-wrap: anywhere; }
+.fc button.fc-copy { margin-left: 0.3rem; padding: 0.1rem 0.5rem; font-size: 0.85em; min-width: auto; }
+.fc .fc-verdict b { font-weight: 600; }
+.fc a.fc-ui { text-decoration: underline; }
+.fc .fc-hw { padding: 0.4rem 1rem; border: 1px solid var(--fc-line); border-radius: 4px; margin: 0.8rem 0; }
+.fc .fc-risk { font-weight: 600; }

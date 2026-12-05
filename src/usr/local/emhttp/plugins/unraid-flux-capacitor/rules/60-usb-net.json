@@ -172,8 +172,16 @@
   ],
   "fix_via": [
    {
-    "tool": "User Scripts / go file",
-    "how": "ethtool --set-eee (none in the Unraid UI)"
+    "tool": "User Scripts",
+    "how": "switch EEE on for {item.iface} (Unraid has no setting for it); test the link speed afterwards",
+    "apply": {
+     "cmd": "ethtool --set-eee {item.iface} eee on",
+     "verify": "ethtool --show-eee {item.iface}",
+     "expect": "EEE status: enabled",
+     "undo": "ethtool --set-eee {item.iface} eee off",
+     "gain": "No comparison yet: no source gives its watts; expect well under 1 W",
+     "persist": "script"
+    }
    }
   ],
   "risk": "recoverable",
@@ -229,8 +237,16 @@
     "how": "Wake on LAN off"
    },
    {
-    "tool": "go file",
-    "how": "ethtool -s <if> wol d"
+    "tool": "User Scripts",
+    "how": "switch Wake-on-LAN off for {item.iface}",
+    "apply": {
+     "cmd": "ethtool -s {item.iface} wol d",
+     "verify": "ethtool {item.iface} | grep Wake-on",
+     "expect": "Wake-on: d",
+     "undo": "ethtool -s {item.iface} wol g",
+     "gain": "Small: users report up to a couple of watts, not measured (No comparison yet: no measured case)",
+     "persist": "script"
+    }
    }
   ],
   "risk": "none",

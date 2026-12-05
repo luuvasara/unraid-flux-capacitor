@@ -30,7 +30,9 @@
   "title": "{item.d.label}: storage controller without ASPM L1",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -127,7 +129,9 @@
   "title": "{item.d.label}: SAS/RAID controller (link state not read)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -206,13 +210,44 @@
       "fact": "d.firmware_owns_aspm",
       "op": "truthy"
      }
+    },
+    {
+     "not": {
+      "fact": "item.d.parent_no_l1",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "all": [
+       {
+        "fact": "item.driver",
+        "op": "eq",
+        "value": "r8125"
+       },
+       {
+        "any": [
+         {
+          "fact": "d.r8125_plugin",
+          "op": "truthy"
+         },
+         {
+          "fact": "d.r8125_aspm1",
+          "op": "truthy"
+         }
+        ]
+       }
+      ]
+     }
     }
    ]
   },
   "title": "{item.d.label}: Realtek NIC with ASPM off",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -258,8 +293,8 @@
   ],
   "fix_via": [
    {
-    "tool": "Realtek driver plugin (Apps)",
-    "how": "r8125/r8168 with `options r8125 aspm=1` in /boot/config/modprobe.d/r8125.conf"
+    "tool": "Unraid: Tools > System Drivers",
+    "how": "for the out-of-tree r8125/r8168 drivers: `options r8125 aspm=1` (or r8168) in the driver's modprobe options, saved to /boot/config/modprobe.d/, then reboot"
    },
    {
     "tool": "ASPM Helper",
@@ -278,8 +313,355 @@
   "effort": "boot_param_or_go",
   "inputs": [
    "d.firmware_owns_aspm",
+   "d.r8125_aspm1",
+   "d.r8125_plugin",
    "item.d.aspm_state",
-   "item.d.kind"
+   "item.d.kind",
+   "item.d.parent_no_l1",
+   "item.driver"
+  ]
+ },
+ {
+  "id": "realtek-r8125-aspm0",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Is my Realtek NIC blocking C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_realtek"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "fact": "item.driver",
+     "op": "eq",
+     "value": "r8125"
+    },
+    {
+     "fact": "d.r8125_plugin",
+     "op": "truthy"
+    },
+    {
+     "not": {
+      "fact": "d.r8125_aspm1",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "fact": "item.d.parent_no_l1",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: the r8125 driver switched ASPM off",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the NIC's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "The NIC can sleep (LnkCap offers L1), but its driver turned that off. The r8125 driver from the Realtek driver plugin is built with CONFIG_ASPM = n, so its aspm option defaults to 0, and with aspm=0 the driver switches L0s, L1 and clock power management off for its link when it loads. No r8125 option with aspm=1 was found in /boot/config/modprobe.d/r8125.conf. The plugin itself has no setting for this; Unraid's System Drivers page sets driver options. The root port above the NIC (its BIOS setting) must allow ASPM too: if its LnkCtl also says Disabled, enable ASPM for that port in the BIOS as well.",
+   "example": "`options r8125 aspm=1`: a Raptor Lake B760 went from C3 to C6."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/48/",
+    "date": "2026-08-15",
+    "quote": "options r8125 aspm=1 took a Raptor Lake B760 from C3 to C6 (bobbiverse)",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/Makefile#L38",
+    "date": "read 2026-12-05",
+    "quote": "CONFIG_ASPM = n",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/r8125_n.c#L240-L244",
+    "date": "read 2026-12-05",
+    "quote": "#ifdef CONFIG_ASPM / static int aspm = 1; / #else / static int aspm = 0;",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/r8125_n.c#L16331-L16333",
+    "date": "read 2026-12-05",
+    "quote": "if (!aspm) pci_disable_link_state(pdev, PCIE_LINK_STATE_L0S | PCIE_LINK_STATE_L1 | PCIE_LINK_STATE_CLKPM);",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/r8125_n.c#L308",
+    "date": "read 2026-12-05",
+    "quote": "module_param(aspm, int, 0);",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/unraid/webgui/blob/9bdc64635e8afc1d11007bec0ddf8bf2393843ed/emhttp/plugins/dynamix/include/SysDrivers.php#L110",
+    "date": "read 2026-12-05",
+    "quote": "file_put_contents(\"/boot/config/modprobe.d/$module.conf\",$conf)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid: Tools > System Drivers",
+    "how": "find r8125, open its modprobe options, enter `options r8125 aspm=1`, save (Unraid writes /boot/config/modprobe.d/r8125.conf), then reboot. Check it with lspci -vv: the NIC's LnkCtl should then show ASPM L1 Enabled. The driver's aspm value cannot be read back (there is no /sys/module/r8125/parameters/aspm; the driver's own value is shown under How to apply).",
+    "apply": {
+     "cmd": "options r8125 aspm=1",
+     "verify": "grep aspm /proc/net/r8125/{item.d.iface}/debug/driver_var; lspci -vv -s {item.bdf} | grep LnkCtl:",
+     "expect": "aspm 0x1, and LnkCtl showing ASPM L1 Enabled",
+     "undo": "clear the r8125 modprobe options on the same page, save, reboot",
+     "gain": "PC3 to PC6 or deeper in the posted case (a Raptor Lake B760); how much it saves here depends on the blockers listed above it",
+     "persist": "sysdrivers"
+    }
+   },
+   {
+    "tool": "BIOS",
+    "how": "allow ASPM on the PCIe root port the NIC hangs on (often 'PCH PCIe ASPM' / 'Native ASPM')"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "boot_param_or_go",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "d.r8125_aspm1",
+   "d.r8125_plugin",
+   "item.d.aspm_state",
+   "item.d.kind",
+   "item.d.parent_no_l1",
+   "item.driver"
+  ]
+ },
+ {
+  "id": "realtek-r8125-aspm1-still-off",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Is my Realtek NIC blocking C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_realtek"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "fact": "item.driver",
+     "op": "eq",
+     "value": "r8125"
+    },
+    {
+     "fact": "d.r8125_aspm1",
+     "op": "truthy"
+    },
+    {
+     "not": {
+      "fact": "item.d.parent_no_l1",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: aspm=1 is set for r8125, the link still has ASPM off",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the NIC's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "/boot/config/modprobe.d/r8125.conf sets aspm=1, yet LnkCtl still shows ASPM Disabled. Either the server has not been rebooted since the option was saved (the driver reads it when it loads), or the root port above the NIC does not allow ASPM: its LnkCtl is in the evidence line. A root port with ASPM Disabled is set by the BIOS.",
+   "example": "`options r8125 aspm=1`: a Raptor Lake B760 went from C3 to C6."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/48/",
+    "date": "2026-08-15",
+    "quote": "options r8125 aspm=1 took a Raptor Lake B760 from C3 to C6 (bobbiverse)",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/Makefile#L38",
+    "date": "read 2026-12-05",
+    "quote": "CONFIG_ASPM = n",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/r8125_n.c#L240-L244",
+    "date": "read 2026-12-05",
+    "quote": "#ifdef CONFIG_ASPM / static int aspm = 1; / #else / static int aspm = 0;",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/r8125_n.c#L16331-L16333",
+    "date": "read 2026-12-05",
+    "quote": "if (!aspm) pci_disable_link_state(pdev, PCIE_LINK_STATE_L0S | PCIE_LINK_STATE_L1 | PCIE_LINK_STATE_CLKPM);",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/jinlife/unraid-r8125-r8152-driver/blob/3b68d305183f1f4eb55987cc0a463621e2bdc7a3/r8125/src/r8125_n.c#L308",
+    "date": "read 2026-12-05",
+    "quote": "module_param(aspm, int, 0);",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/unraid/webgui/blob/9bdc64635e8afc1d11007bec0ddf8bf2393843ed/emhttp/plugins/dynamix/include/SysDrivers.php#L110",
+    "date": "read 2026-12-05",
+    "quote": "file_put_contents(\"/boot/config/modprobe.d/$module.conf\",$conf)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "reboot",
+    "how": "if the option was saved since the last boot"
+   },
+   {
+    "tool": "BIOS",
+    "how": "allow ASPM on the PCIe root port the NIC hangs on (often 'PCH PCIe ASPM' / 'Native ASPM')"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "d.r8125_aspm1",
+   "item.d.aspm_state",
+   "item.d.kind",
+   "item.d.parent_no_l1",
+   "item.driver"
+  ]
+ },
+ {
+  "id": "realtek-port-no-aspm",
+  "catalog": [
+   "P2"
+  ],
+  "layer": "pcie",
+  "question": "Is my Realtek NIC blocking C-states?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nic_realtek"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "fact": "item.d.parent_no_l1",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: the board's port does not offer ASPM, so the NIC's link cannot sleep",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the NIC's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "L1 needs both ends of the link. The PCIe port the NIC hangs on ({item.root_port}) reports LnkCap {item.d.parent_aspm_cap}: the board or its BIOS gives that port no ASPM. The NIC driver's aspm option would not change this, so it is not suggested here. Flux checks in this order: does Linux have ASPM control (firmware), does the port offer it, and only then the driver's default. Note: the r8126 and r8127 drivers keep L0s off even with aspm=1.",
+   "example": "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control' on a board whose root port reports 'ASPM not supported'."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/170001-unable-to-reach-c-states-above-c3/",
+    "date": "2024-12-13",
+    "quote": "It is possible to force enable aspm for the device by using \" echo 1 | sudo tee /sys/bus/pci/drivers/r8169/0000:02:00.0/link/l1_aspm \"",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/pci/pcie/aspm.c#L880-L882",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "/* Setup L1 state */ if (parent->aspm_l1_support && child->aspm_l1_support) link->aspm_support |= PCIE_LINK_STATE_L1;",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "look for a per-port or chipset 'PCIe ASPM' option and a BIOS update; otherwise a NIC on another port, or an Intel NIC"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.kind",
+   "item.d.parent_no_l1"
   ]
  },
  {
@@ -316,7 +698,9 @@
   "title": "{item.d.label}: Realtek NIC with ASPM off (also needs the BIOS change above)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -325,7 +709,7 @@
   },
   "confidence": "medium",
   "explanation": {
-   "reason": "Behind a firmware that keeps ASPM, the driver cannot enable it either; once the BIOS hands ASPM to the OS, the r8125 driver still needs aspm=1.",
+   "reason": "The firmware has not handed ASPM control to Linux (see the evidence: the FADT flag, the kernel's 'OS doesn't have ASPM control' line, or every root port hiding ASPM). Then no driver can enable it, and the r8125 aspm option would change nothing. Once the BIOS hands ASPM to the OS, check again: the port must offer ASPM, and only then does the driver's own default matter.",
    "example": "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control'."
   },
   "sources": [
@@ -350,8 +734,8 @@
   ],
   "fix_via": [
    {
-    "tool": "Realtek driver plugin (Apps)",
-    "how": "`options r8125 aspm=1` after the BIOS change"
+    "tool": "BIOS",
+    "how": "hand ASPM to the OS (often 'Native ASPM' on, or a BIOS update); until then the r8125 aspm option changes nothing, so it is not suggested"
    }
   ],
   "risk": "recoverable",
@@ -395,7 +779,9 @@
   "title": "{item.d.label}: Realtek NIC (link state not read)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -423,8 +809,8 @@
   ],
   "fix_via": [
    {
-    "tool": "Realtek driver plugin (Apps)",
-    "how": "aspm=1"
+    "tool": "lspci",
+    "how": "read the NIC's and its port's LnkCap/LnkCtl lines first (Tools > System Devices lists the address); the next check then says which fix applies"
    },
    {
     "tool": "hardware",
@@ -472,7 +858,9 @@
   "title": "{item.d.label}: Realtek NIC reports ASPM enabled, package still shallow",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -529,7 +917,9 @@
   "title": "{item.d.label}: Intel I225/I226 (igc)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -602,7 +992,9 @@
   "title": "{item.d.label}: add-on SATA controller without ASPM",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -692,7 +1084,9 @@
   "title": "{item.d.label}: add-on SATA controller (link state not read)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -778,7 +1172,9 @@
   "title": "{item.d.label}: on CPU PCIe lanes",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -787,7 +1183,7 @@
   },
   "confidence": "high",
   "explanation": {
-   "reason": "The CPU root ports (x16 slot, first M.2) gate the package more strictly than chipset ports; Multi-VC on those ports caps at PC2. Moving the device to a chipset slot is the fix users confirmed.",
+   "reason": "The device is wired straight to the CPU (see Where above), not through the chipset. On Intel 12th-14th gen desktops the CPU's own PCIe ports (the x16 slot and usually the first M.2 socket) gate the package more strictly than chipset ports: a device there without L1 holds it at PC2, and Multi-VC on those ports caps it at PC2 as well. Moving the device to a chipset-attached slot or M.2 socket is the fix users confirmed; the board manual's block diagram shows which ones are.",
    "example": "CPU-lane NVMe added: 17 W -> 25-29 W C2; NVMe moved to a chipset M.2 slot: C10."
   },
   "sources": [
@@ -819,7 +1215,7 @@
   "fix_via": [
    {
     "tool": "hardware",
-    "how": "move the card or M.2 drive to a chipset-attached slot (see the board manual's block diagram)"
+    "how": "{item.d.move}"
    },
    {
     "tool": "BIOS",
@@ -879,7 +1275,9 @@
   "title": "{item.d.label}: on CPU PCIe lanes while the package stays shallow",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -908,7 +1306,7 @@
   "fix_via": [
    {
     "tool": "hardware",
-    "how": "move to a chipset slot for one test"
+    "how": "{item.d.move}"
    }
   ],
   "risk": "recoverable",
@@ -963,7 +1361,9 @@
   "title": "{item.d.label}: NVMe drive with ASPM off",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -1041,7 +1441,9 @@
   "title": "{item.d.label}: 10G NIC",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -1129,7 +1531,9 @@
   "title": "{item.d.label}: link without ASPM L1",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -1200,7 +1604,9 @@
   "title": "{item.d.label}: TV tuner / capture card",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -1258,7 +1664,9 @@
   "title": "{item.d.label}: BMC / IPMI",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}"
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
   ],
   "effect": {
    "kind": "pkg_cap",
@@ -1414,8 +1822,16 @@
   ],
   "fix_via": [
    {
-    "tool": "User Scripts / go file",
-    "how": "run `nvidia-persistenced` at array start (ich777's advice)"
+    "tool": "User Scripts",
+    "how": "run nvidia-persistenced at array start (ich777's advice)",
+    "apply": {
+     "cmd": "nvidia-persistenced",
+     "verify": "nvidia-smi --query-gpu=pstate,power.draw --format=csv",
+     "expect": "P8 and a lower power.draw after a minute idle",
+     "undo": "kill $(pidof nvidia-persistenced)",
+     "gain": "8-24 W for a card left in P0 (posted: a P2000 went from 20 W to 8 W)",
+     "persist": "script"
+    }
    }
   ],
   "risk": "none",

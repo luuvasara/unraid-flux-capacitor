@@ -2,6 +2,16 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.05d
+- The Plugins page shows the plugin as Flux Capacitor, with a short description, like our other plugins (it showed unraid-flux-capacitor).
+- Results arrive without a click: opening the page with no result starts a 30 s check and shows its progress; a check also runs by itself shortly after install or update, and 3 h after the array starts (set the hours with AUTO_CHECK_DELAY_H in the plugin's cfg file). That one waits while a parity check, a disk rebuild or the mover runs, so it measures the normal idle. Every result says when and how it was taken.
+- Every technical word in the results has its explanation where it appears (click, tap or keyboard), with what kind of word it is, an example and why it matters here; the glossary stays at the end.
+- Risk levels read calmly and say what could go wrong, how you would notice and how to undo it ("Undo: switch back or reboot"; "Care: touches the path to your disks").
+- Devices say where they are: the board's slot or M.2 socket from its slot table, whether that is wired to the CPU or the chipset, and the ids Tools, System Devices shows. A slot table and the motherboard and BIOS names are at the top; a CPU-wired device gets a concrete test move to a free chipset slot when the board's data shows one.
+- Realtek r8125: the fix now points to Tools, System Drivers (options r8125 aspm=1), and only when Linux has ASPM control and the port offers ASPM; otherwise it says the board or BIOS blocks it and the driver option would not help.
+- SATA ports flagged hot-plug are listed one by one with their drive, controller and place; onboard ports get the BIOS switch, enclosure ports are marked expected, no action.
+- The interrupt rate is explained: the average gap between wake-ups against the quiet time this CPU's deepest state needs, where the wake-ups come from, and a comparison with the cases we know.
+- Command fixes have a "How to apply" block with this server's values, a copy button, how to keep it after a reboot, how to check it and how to undo it. Unraid pages named in the results are links.
 ## 2026.12.05c
 - First public release, on GitHub. Install: Plugins, Install Plugin, with the address in the README; updates arrive through Plugins, Check for updates.
 - A check that was stopped part-way (ex. its process was killed) no longer keeps "Run a check" disabled: after about 12 minutes the button is offered again.

@@ -48,6 +48,9 @@ fx .firmware_aspm.source '"dmesg+syslog"'
 fx '.sata_lpm_ext | [.ports, .populated, .populated_ports]' '[3,1,[9]]'   # ata9/10/11 flagged, only ata9 has a drive; ata9 twice in the logs
 fx .sata_lpm_ext_ports 3
 fx '.block.sdd | [.model, .ata_port]' '["TOSHIBA HDWD120",9]'
+fx '[.slots[] | [.designation, .bus, .source]]' '[["PCIEX16_1","0000:01:00.0","smbios"],["M2_1","0000:07:00.0","smbios"],["3","0000:0b:00","sysfs"]]'   # the Available slot at ff:1f.7 is dropped
+fx '.pci_sysfs["00:1c.4"]' '{"sec":29,"sub":29,"iommu_group":""}'
+fx '.pci_sysfs["07:00.0"].iommu_group' '"12"'
 # control: without the CR strip the old reader returns nothing for the same file
 old=$(sed -n 's/^spindownDelay="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' tests/collector-root/boot/config/disk.cfg)
 [ -z "$old" ] && echo "ok   control: the 2026.12.04b reader gets nothing from the CRLF disk.cfg" || { echo "FAIL control: old reader got '$old'"; fails=$((fails + 1)); }

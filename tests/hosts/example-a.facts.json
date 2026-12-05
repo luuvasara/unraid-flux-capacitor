@@ -1452,5 +1452,21 @@
    "operstate": "up",
    "driver": "r8125"
   }
+ ],
+ "slots": [
+  {
+   "designation": "PCIEX16_1",
+   "type": "x16 PCI Express 4 x16",
+   "usage": "Available",
+   "bus": "0000:00:01.0",
+   "source": "smbios"
+  },
+  {
+   "designation": "PCIEX1_1",
+   "type": "x1 PCI Express 3 x1",
+   "usage": "In Use",
+   "bus": "0000:08:00.0",
+   "source": "smbios"
+  }
  ]
 }

@@ -231,9 +231,23 @@ final class FluxEngine
                 'l12_on' => (bool)(($x['l1ss_ctl']['ASPM_L1.2'] ?? false)),
                 'label' => trim(self::shortName($nm) . ($bdf !== '' ? " ($bdf)" : '')),
             ];
+            [$x['d']['slot'], $x['d']['location'], $x['d']['attach']] = self::place($x, $f['slots'] ?? [], $byBdf);
+            // L1 needs both ends of the link: the port above must offer it too (its LnkCap)
+            $pcap = $parent['aspm_cap'] ?? null;
+            $x['d']['parent_no_l1'] = $pcap !== null && !preg_match('/\bL1\b/', (string)$pcap);
+            $x['d']['parent_aspm_cap'] = $pcap;
+            $x['d']['iface'] = null;
+            foreach (($f['net'] ?? []) as $n) {
+                if (self::bdfKey((string)($n['pci'] ?? '')) === self::bdfKey($bdf) && $bdf !== '') $x['d']['iface'] = $n['iface'] ?? null;
+            }
+            $dv = $f['writers']['r8125_driver_var'] ?? [];
+            $x['d']['r8125_aspm_var'] = $x['d']['iface'] !== null ? ($dv[$x['d']['iface']] ?? null) : null;
             $dd[] = $x;
         }
+        [$d['irq_gap'], $d['irq_verdict'], $d['irq_table']] = self::irqExplain($f, $dd);
+        [$d['slotmap'], $dd] = self::slotMap($dd, $f['slots'] ?? [], $f['pci_sysfs'] ?? []);
         $d['devices'] = $dd;
+        $d['board'] = trim((string)($f['host']['board'] ?? ''));
         // BIOS hides ASPM: every PCIe root port (bridge on bus 0) that reports a link capability says "ASPM not supported".
         // Root ports are Intel/AMD silicon that supports L1; "not supported" on all of them is the firmware clearing the
         // capability (seen on a box with FADT "ASPM unsupported" and all root ports "not supported"). Needs at least two ports.
@@ -243,9 +257,19 @@ final class FluxEngine
         $d['root_ports_no_aspm'] = count($rpNo);
         $d['bios_hides_aspm'] = count($rp) >= 2 && count($rpNo) === count($rp);
         $fadt = !empty($f['firmware_aspm']['fadt_unsupported']);
-        $d['firmware_owns_aspm'] = $fadt || $d['bios_hides_aspm'];
+        // the kernel's own words when a driver asks for ASPM and the firmware kept control (FADT / _OSC): "can't disable
+        // ASPM; OS doesn't have ASPM control"
+        $d['os_no_aspm_control'] = (int)($f['syslog_counts']['os_no_aspm_control'] ?? 0) > 0;
+        $d['firmware_owns_aspm'] = $fadt || $d['bios_hides_aspm'] || $d['os_no_aspm_control'];
+        // the out-of-tree r8125 driver (ex. jinlife's unraid-r8125 plugin builds it with CONFIG_ASPM = n, so aspm defaults
+        // to 0 and the driver switches L1 off at probe). Its aspm parameter is write-only (no /sys/module/r8125/parameters/
+        // aspm), so the only signs are the modprobe option Unraid's Tools > System Drivers writes and lspci's LnkCtl.
+        $mp = implode("\n", array_map('strval', $f['writers']['modprobe_d'] ?? []));
+        $d['r8125_aspm1'] = (bool)preg_match('/^r8125\.conf:.*\boptions\s+r8125\b[^;]*\baspm=1\b/m', $mp);
+        $d['r8125_plugin'] = (bool)array_filter(array_map('strval', $f['unraid']['plugins'] ?? []), fn($p) => stripos($p, 'r8125') !== false);
         $d['firmware_aspm_evidence'] = implode('; ', array_filter([
             $fadt ? 'boot log: FADT indicates ASPM is unsupported, using BIOS configuration' : null,
+            $d['os_no_aspm_control'] ? "kernel log: a driver \"can't disable ASPM; OS doesn't have ASPM control\": the firmware did not hand ASPM to Linux" : null,
             $d['bios_hides_aspm'] ? sprintf('all %d PCIe root ports report LnkCap "ASPM not supported": the BIOS hides the capability', count($rp)) : null,
         ])) ?: 'none';
         $d['endpoints'] = array_values(array_filter($dd, fn($x) => $x['d']['endpoint'] && $x['d']['link_up']));
@@ -471,6 +495,14 @@ final class FluxEngine
                 ? sprintf('%d ports flagged external/hot-plug in the boot log, %d SATA ports have a drive; which flagged ports have one was not read (collector before 2026.12.05a). Empty and dummy ports are harmless', $f['sata_lpm_ext_ports'], count($withDrive))
                 : sprintf('boot log: ata<N> ... lpm-pol N ext (%d lines)', $f['sata_lpm_ext_ports']);
         }
+        // the flagged ports with a drive, one row each: the drive (DriveMap's name for it), its controller and where that is,
+        // and what to do. Onboard ports: the BIOS per-port Hot Plug switch. Ports of an enclosure's host card (several SATA
+        // controllers behind one PCIe switch, as on a JBOD adapter): hot-plug is real there, expected, no action.
+        [$d['sata_ext_rows'], $d['sata_ext_actionable'], $d['sata_ext_expected']] = self::sataExtRows($ext['populated_ports'] ?? [], $f['drives'] ?? [], $dd, $f['slots'] ?? []);
+        if (!$d['sata_ext_rows']) {
+            $d['sata_ext_actionable'] = (int)($d['sata_ext_populated'] ?? 0);   // older input: ports not listed one by one
+        }
+        $d['sata_ext_table'] = ['head' => ['Port', 'Drive', 'Controller', 'Where', 'What to do'], 'rows' => array_map(fn($r) => [$r['port'], $r['drive'], $r['controller'], $r['where'], $r['action']], $d['sata_ext_rows'])];
         $d['sata'] = [];
         foreach (($f['sata'] ?? []) as $h) {
             $c = $h['controller'] ?? null;
@@ -497,6 +529,264 @@ final class FluxEngine
         return sprintf('replacing it with %s saves %s-%s W of card draw alone, %.0f-%.0f EUR/year: payback %.1f-%.1f years. Any package-state gain comes on top, and only once the blockers above it are gone.',
             $sw['by'] ?? 'a lower-power part', $lo, $hi, FluxEcon::annual((float)$lo, $p)[1], FluxEcon::annual((float)$hi, $p)[1],
             FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$hi, $p), FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$lo, $p));
+    }
+
+    /** interrupt rates measured on hosts in our case corpus, next to the package state they reached (research/power-lens/
+     * diagnostics and causes; powertop "wakeups" and /proc/interrupts are close but not the same count) */
+    public const IRQ_CASES = [
+        ['Debian 12 on an Odroid H4+ (powertop thread p43)', 29, 'C10'],
+        ['TrueNAS Scale on the same Odroid H4+', 126, 'C10'],
+        ['Unraid 7.1 beta on the same Odroid H4+ (195-531/s)', 195, 'no C10'],
+        ['an ASRock DeskMini 310 with a Kingston A2000 (powertop thread)', 650, 'C2'],
+        ['a seeding torrent client over a VPN (catalog X7)', 45000, 'C0'],
+    ];
+
+    /** the interrupt rate in plain words: [gap sentence, verdict sentence, table of sources] */
+    public static function irqExplain(array $f, array $dd): array
+    {
+        $tot = $f['interrupts']['total_per_s'] ?? null;
+        if (!is_numeric($tot) || $tot <= 0) {
+            return ['', '', null];
+        }
+        $tot = (float)$tot;
+        $gapMs = 1000 / $tot;
+        $deep = null;
+        foreach (($f['cpuidle']['states'] ?? []) as $st) {
+            if (is_numeric($st['target_residency_us'] ?? null) && $st['target_residency_us'] > 0 && ($deep === null || $st['target_residency_us'] > $deep['target_residency_us'])) {
+                $deep = $st;
+            }
+        }
+        $gap = sprintf('%s interrupts per second: on average one every %s ms somewhere in the CPU.', number_format($tot), self::num($gapMs));
+        if ($deep !== null) {
+            $need = $deep['target_residency_us'] / 1000;
+            $gap .= sprintf(' This CPU\'s deepest core state (%s) pays off only after about %s ms of quiet (its target residency in sysfs), and the whole package sleeps only when every core is quiet at once, so a gap of %s ms %s.',
+                $deep['name'] ?? '?', self::num($need), self::num($gapMs), $gapMs < $need ? 'keeps it awake' : 'leaves room for it');
+            $gap .= ' These are averages: wake-ups come in bursts with quieter gaps between them.';
+        }
+        // verdict from the cases: rates seen with deep sleep vs without (few cases, said as such)
+        $okMax = max(array_map(fn($c) => $c[1], array_filter(self::IRQ_CASES, fn($c) => $c[2] === 'C10')));
+        $badMin = min(array_map(fn($c) => $c[1], array_filter(self::IRQ_CASES, fn($c) => $c[2] !== 'C10')));
+        $nOk = count(array_filter(self::IRQ_CASES, fn($c) => $c[2] === 'C10'));
+        $nBad = count(self::IRQ_CASES) - $nOk;
+        if ($tot <= $okMax) {
+            $v = sprintf('Low: hosts in our cases that reached C10 showed %d-%d per second (%d cases).', 29, $okMax, $nOk);
+        } elseif ($tot >= $badMin) {
+            $v = sprintf('High: %s times the highest rate seen on a host that reached C10 in our cases (%d per second, %d cases); hosts at %d per second or more did not reach deep sleep (%d cases). Few cases: a guide, not a rule.',
+                self::num($tot / $okMax), $okMax, $nOk, $badMin, $nBad);
+        } else {
+            $v = sprintf('No comparison yet: between the rates of hosts that reached C10 (up to %d per second) and those that did not (from %d per second) in our cases.', $okMax, $badMin);
+        }
+        // sources in plain words, from /proc/interrupts names and the PCI names
+        $names = [];
+        foreach ($dd as $x) $names[self::bdfKey((string)($x['bdf'] ?? ''))] = self::shortName((string)($x['name'] ?? ''));
+        $plain = ['LOC' => ['timer ticks (the OS\'s own clock on each core)', 'normal everywhere; an idle core with a tickless kernel gets few, so many ticks mean the cores are busy'],
+                  'CAL' => ['calls from one core to another', 'follow busy tasks'], 'RES' => ['rescheduling (a core woken to run a task)', 'follow busy tasks'],
+                  'TLB' => ['memory map updates between cores', 'follow busy tasks'], 'IWI' => ['work queued between cores', 'follow busy tasks']];
+        $groups = [];
+        foreach (($f['interrupts']['top'] ?? []) as $t) {
+            $irq = (string)($t['irq'] ?? ''); $nm = (string)($t['name'] ?? ''); $ps = (float)($t['per_s'] ?? 0);
+            if (isset($plain[$irq])) {
+                [$what, $note] = $plain[$irq];
+            } elseif (preg_match('/([0-9a-f]{4}:)?([0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f])/i', $nm, $m)) {
+                $b = strtolower($m[2]); $dev = $names[$b] ?? $b;
+                $ifn = preg_match('/\b(eth\d+|enp\w+|bond\d+|wlan\d+)/', $nm, $mm) ? ' ' . $mm[1] : '';
+                $kind = preg_match('/eth|enp|wlan|igc|r8169|r8125|e1000|ixgbe|i40e|mlx/i', $nm) ? 'the network card' . $ifn
+                    : (preg_match('/ahci|sata/i', $nm) ? 'the SATA controller' : (preg_match('/nvme/i', $nm) ? 'an NVMe drive' : (preg_match('/xhci|usb/i', $nm) ? 'a USB controller' : 'a device')));
+                $what = "$kind ($dev, $b)";
+                $note = str_starts_with($kind, 'the network') ? 'network traffic: points at a workload (downloads, torrents, streaming, many small packets)' : 'device activity';
+            } else {
+                $what = $nm !== '' ? $nm : $irq; $note = '';
+            }
+            $groups[$what] = [($groups[$what][0] ?? 0) + $ps, $note];
+        }
+        arsort($groups);
+        $rows = [];
+        foreach ($groups as $what => [$ps, $note]) $rows[] = [$what, number_format($ps) . '/s', $note];
+        $ref = [];
+        foreach (self::IRQ_CASES as [$who, $rate, $state]) $ref[] = "$who: $rate/s, $state";
+        return [$gap, $v, ['head' => ['Source', 'Rate', 'What it points at'], 'rows' => $rows,
+            'summary' => 'Why: where the wake-ups come from',
+            'note' => 'For comparison (from our cases): ' . implode('; ', $ref) . '.']];
+    }
+
+    private static function num(float $v): string
+    {
+        return $v >= 100 ? number_format($v) : ($v >= 10 ? sprintf('%.0f', $v) : ($v >= 1 ? sprintf('%.1f', $v) : sprintf('%.3f', $v)));
+    }
+
+    /** rows for SATA ports flagged external/hot-plug that have a drive: [rows, actionable count, expected count] */
+    public static function sataExtRows(array $ports, array $drives, array $dd, array $slots): array
+    {
+        $byAta = [];
+        foreach ($drives as $dr) {
+            if (isset($dr['ata'])) $byAta[(string)$dr['ata']] = $dr;
+        }
+        $byBdf = [];
+        foreach ($dd as $x) $byBdf[self::bdfKey((string)($x['bdf'] ?? ''))] = $x;
+        $rows = []; $act = 0; $exp = 0;
+        foreach ($ports as $n) {
+            $ata = 'ata' . (int)$n;
+            $dr = $byAta[$ata] ?? null;
+            $ctl = $dr !== null ? ($byBdf[self::bdfKey((string)($dr['pci'] ?? ''))] ?? null) : null;
+            $kind = 'unknown';
+            if ($ctl !== null) {
+                $b = self::bdfKey((string)$ctl['bdf']);
+                if (str_starts_with($b, '00:') || $ctl['d']['kind'] === 'sata_onboard') {
+                    $kind = 'onboard';
+                } else {
+                    // an enclosure's host card: this controller sits behind a PCIe switch that has two or more SATA controllers
+                    $up = is_array($ctl['upstream'] ?? null) ? array_map(fn($u) => self::bdfKey((string)$u), $ctl['upstream']) : [];
+                    $sw = count($up) >= 2 ? $up[count($up) - 2] : null;   // the switch's upstream port
+                    $sib = $sw === null ? 0 : count(array_filter($dd, fn($y) => in_array($y['d']['kind'], ['sata_card', 'sata_onboard'], true)
+                        && in_array($sw, array_map(fn($u) => self::bdfKey((string)$u), is_array($y['upstream'] ?? null) ? $y['upstream'] : []), true)));
+                    $kind = $sib >= 2 ? 'enclosure' : 'card';
+                }
+            }
+            $where = $ctl === null ? 'not known' : ($kind === 'onboard' ? 'on the motherboard (chipset SATA)' : $ctl['d']['location']);
+            $action = match ($kind) {
+                'onboard' => 'BIOS: switch Hot Plug (or External SATA) off for this port',
+                'enclosure' => 'expected, no action (an enclosure that is meant to take drives in and out)',
+                'card' => 'the card has no BIOS switch: ahci.mask_port_ext boot parameter (see Fix via)',
+                default => 'not known: which controller this port is on was not read',
+            };
+            if ($kind === 'enclosure') $exp++; else $act++;
+            $rows[] = ['port' => $ata, 'drive' => $dr !== null ? (string)$dr['label'] : 'not named (no drive map in this input)',
+                'controller' => $ctl !== null ? self::shortName((string)($ctl['name'] ?? '')) . ' (' . self::bdfKey((string)$ctl['bdf']) . ')' : 'not known',
+                'where' => $where, 'action' => $action, 'kind' => $kind];
+        }
+        return [$rows, $act, $exp];
+    }
+
+    /** a root port's side from its pci.ids name: "cpu" (Intel "Core Processor PCI Express ... Controller", Xeon),
+     * "chipset" (Intel "Chipset"/PCH root ports), else "unknown" (ex. AMD GPP bridges: CPU or chipset is not in the name) */
+    public static function portSide(string $name): string
+    {
+        if (preg_match('/Processor|CPU|Xeon/i', $name) && !preg_match('/Chipset|PCH/i', $name)) return 'cpu';
+        if (preg_match('/Chipset|PCH|LPC/i', $name) && !preg_match('/Processor/i', $name)) return 'chipset';
+        return 'unknown';
+    }
+
+    /** the slot map: one row per slot or socket the firmware names (and per device in none), with its side and what is in it
+     * now; each device gets its place, the System Devices ids and a concrete test move. Returns [rows, devices]. */
+    public static function slotMap(array $dd, array $slots, array $sys): array
+    {
+        $rootPorts = [];
+        foreach ($dd as $x) {
+            $b = self::bdfKey((string)($x['bdf'] ?? ''));
+            if ($x['d']['kind'] === 'bridge' && str_starts_with($b, '00:')) {
+                $rootPorts[$b] = $x;
+            }
+        }
+        // which root port holds a bus number (sysfs secondary..subordinate bus, decimal)
+        $portOfBus = function (int $bus) use ($rootPorts, $sys): ?string {
+            foreach ($rootPorts as $b => $x) {
+                $r = $sys[$b] ?? $sys["0000:$b"] ?? null;
+                if (is_array($r) && is_int($r['sec'] ?? null) && is_int($r['sub'] ?? null) && $bus >= $r['sec'] && $bus <= $r['sub']) {
+                    return $b;
+                }
+            }
+            return null;
+        };
+        $rows = [];
+        $byDev = [];
+        foreach ($slots as $i => $sl) {
+            $sb = self::bdfKey((string)($sl['bus'] ?? ''));
+            $isM2 = (bool)preg_match('/\bM\.?2/i', ($sl['designation'] ?? '') . ' ' . ($sl['type'] ?? ''));
+            $row = ['slot' => (string)($sl['designation'] ?? ''), 'kind' => ($sl['source'] ?? '') === 'sysfs' ? 'kernel' : ($isM2 ? 'm2' : 'pcie'),
+                    'usage' => (string)($sl['usage'] ?? ''), 'device' => null, 'side' => 'not stated', 'port' => null];
+            foreach ($dd as $j => $x) {
+                if (!$x['d']['endpoint'] || ($x['d']['slot'] ?? null) !== $row['slot'] || $row['slot'] === '') continue;
+                $row['device'] = $x['d']['label'];
+                $row['port'] = $x['root_port'] ?? null;
+                $row['side'] = ['cpu' => 'CPU', 'chipset' => 'chipset'][$x['lanes'] ?? ''] ?? 'not stated';
+                $byDev[$j] = $i;
+                break;
+            }
+            if ($row['device'] === null && preg_match('/^([0-9a-f]{2}):/', $sb, $m)) {
+                $port = $portOfBus(hexdec($m[1]));
+                if ($port !== null) {
+                    $row['port'] = $port;
+                    $row['side'] = ['cpu' => 'CPU', 'chipset' => 'chipset'][self::portSide((string)($rootPorts[$port]['name'] ?? ''))] ?? 'not stated';
+                }
+            }
+            $rows[] = $row;
+        }
+        foreach ($dd as $j => $x) {
+            if (!$x['d']['endpoint'] || isset($byDev[$j]) || preg_match('/^(0000:)?00:/', (string)($x['bdf'] ?? ''))) continue;
+            $rows[] = ['slot' => null, 'kind' => 'none', 'usage' => 'In Use', 'device' => $x['d']['label'], 'port' => $x['root_port'] ?? null,
+                       'side' => ['cpu' => 'CPU', 'chipset' => 'chipset'][$x['lanes'] ?? ''] ?? 'not stated'];
+        }
+        // per device: the ids as Tools > System Devices lists them, and the test move for a device on CPU lanes
+        foreach ($dd as $j => $x) {
+            $b = self::bdfKey((string)($x['bdf'] ?? ''));
+            $grp = (string)(($sys[$b] ?? $sys["0000:$b"] ?? [])['iommu_group'] ?? '');
+            $dd[$j]['d']['sysdev'] = '[' . ($x['vendor_device'] ?? '?') . '] ' . $b . ($grp !== '' ? ", IOMMU group $grp" : '');
+            $name = self::shortName((string)($x['name'] ?? 'the device'));
+            $from = $x['d']['slot'] ?? null;
+            $wantM2 = $from !== null ? (bool)preg_match('/\bM\.?2/i', $from) || $x['d']['kind'] === 'nvme' : $x['d']['kind'] === 'nvme';
+            $free = array_values(array_filter($rows, fn($r) => $r['slot'] !== null && $r['device'] === null && $r['kind'] !== 'kernel'
+                && ($r['kind'] === 'm2') === $wantM2 && strcasecmp($r['usage'], 'In Use') !== 0));
+            $chip = array_values(array_filter($free, fn($r) => $r['side'] === 'chipset'));
+            $unk = array_values(array_filter($free, fn($r) => $r['side'] !== 'chipset' && $r['side'] !== 'CPU'));
+            $what = $wantM2 ? 'M.2 socket' : 'slot';
+            $src = $from !== null ? "from $from (CPU)" : 'from its CPU-wired place';
+            if ($chip) {
+                $mv = "Test: move the $name $src to the free {$chip[0]['slot']}, which the board's data shows wired to the chipset.";
+            } elseif ($unk) {
+                $mv = "Test: move the $name $src to the free {$unk[0]['slot']} if the board manual lists it as wired to the chipset (the firmware does not say which side it is on).";
+            } else {
+                $mv = "Check the board manual's block diagram or slot table for a free $what wired to the chipset, and move the $name there as a test.";
+            }
+            $dd[$j]['d']['move'] = $mv . ' A test here means an experiment to confirm the cause before buying or rebuilding anything: run a check afterwards; if the package now reaches a deeper state, the CPU-wired port was the cause. To undo it, move the device back.';
+        }
+        return [$rows, $dd];
+    }
+
+    /** "bb:dd.f" without the PCI domain, lower case */
+    private static function bdfKey(string $b): string
+    {
+        return strtolower((string)preg_replace('/^[0-9a-f]{4}:(?=[0-9a-f]{2}:)/i', '', trim($b)));
+    }
+
+    /** where a device physically is and how it is wired: [slot designation or null, location text, attachment text].
+     * The slot is the board's own record (SMBIOS type 9, or the kernel's slot list) for the device's address or, failing
+     * that, for the nearest port above it (a card with a PCIe switch on it). Only what the data shows is said. */
+    public static function place(array $x, array $slots, array $byBdf): array
+    {
+        $bdf = self::bdfKey((string)($x['bdf'] ?? ''));
+        $chain = array_reverse(array_map(fn($b) => self::bdfKey((string)$b), is_array($x['upstream'] ?? null) ? $x['upstream'] : []));
+        $hit = null;
+        foreach (array_merge([$bdf], $chain) as $b) {
+            foreach ($slots as $s) {
+                $sb = self::bdfKey((string)($s['bus'] ?? ''));
+                if ($sb === '' || strcasecmp((string)($s['usage'] ?? ''), 'Available') === 0) {
+                    continue;   // an empty slot's record can carry its port's address
+                }
+                // a kernel slot address has no function: it names the device number
+                if ($sb === $b || (!str_contains($sb, '.') && str_starts_with($b, "$sb."))) {
+                    $hit = $s;
+                    break 2;
+                }
+            }
+        }
+        $root = $x['root_port'] ?? null;
+        if ($hit !== null) {
+            $d = (string)($hit['designation'] ?? '');
+            $m2 = preg_match('/\bM\.?2/i', $d . ' ' . ($hit['type'] ?? ''));
+            $loc = ($hit['source'] ?? '') === 'sysfs' ? "in the slot the kernel lists as $d"
+                : ($m2 ? "in the motherboard's M.2 socket $d" : "in PCIe slot $d");
+        } else {
+            $d = null;
+            $loc = 'not named by the firmware' . ($root !== null && self::bdfKey((string)$root) !== $bdf ? ": behind root port $root" : '');
+        }
+        $rn = $root !== null ? trim((string)($byBdf[$root]['name'] ?? '')) : '';
+        $rq = $rn !== '' ? ' ("' . self::shortName($rn) . '")' : '';
+        $att = match ($x['lanes'] ?? '') {
+            'cpu' => "wired straight to the CPU through its port $root$rq instead of through the chipset",
+            'chipset' => "wired through the chipset (port $root$rq)",
+            default => 'whether its port belongs to the CPU or the chipset is not known',
+        };
+        return [$d, $loc, $att];
     }
 
     public static function shortName(string $n): string
@@ -678,7 +968,10 @@ final class FluxEngine
                     'confidence' => $r['confidence'] ?? 'medium',
                     'explanation' => ['reason' => $this->fill((string)($r['explanation']['reason'] ?? ''), $it),
                         'example' => $this->fill((string)($r['explanation']['example'] ?? ''), $it)],
-                    'sources' => $r['sources'] ?? [], 'fix_via' => $r['fix_via'] ?? [], 'risk' => $r['risk'] ?? 'none',
+                    'sources' => $r['sources'] ?? [], 'fix_via' => array_map(fn($x) => ['tool' => $this->fill((string)($x['tool'] ?? ''), $it), 'how' => $this->fill((string)($x['how'] ?? ''), $it)]
+                        + (is_array($x['apply'] ?? null) ? ['apply' => array_map(fn($v) => is_string($v) ? $this->fill($v, $it) : $v, $x['apply'])] : []) + $x, $r['fix_via'] ?? []), 'risk' => $r['risk'] ?? 'none',
+                    'verdict' => isset($r['verdict']) ? $this->fill((string)$r['verdict'], $it) : null,
+                    'table' => isset($r['table']) ? $this->get((string)$r['table'], $it) : null,
                     'effort' => $r['effort'] ?? null, 'named' => $r['named'] ?? true, 'discriminating_test' => isset($r['discriminating_test']) ? $this->fill($r['discriminating_test'], $it) : null,
                 ];
             }
@@ -769,6 +1062,7 @@ final class FluxEngine
             'remainder' => $this->remainder($live, $box),
             'named' => $this->named($live, $disk, $box, $guards, $info),
             'missing' => $this->missing,
+            'slotmap' => $this->d['slotmap'] ?? [],
         ];
     }
 

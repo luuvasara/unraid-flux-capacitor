@@ -911,5 +911,242 @@
    "load_pct": 16,
    "realpower_nominal_w": 900
   }
+ },
+ "realtek-r8125-aspm0": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:1c.0",
+     "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #3",
+     "class_code": "0604",
+     "vendor_device": "8086:7a38",
+     "driver": "pcieport",
+     "root_port": "00:1c.0",
+     "upstream": [],
+     "lanes": "root-complex",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled"
+    },
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "10ec:8125",
+     "name": "Realtek RTL8125",
+     "driver": "r8125",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1,
+  "unraid": {
+   "plugins": [
+    "unraid-r8125.plg"
+   ]
+  }
+ },
+ "realtek-r8125-aspm1-still-off": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:1c.0",
+     "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #3",
+     "class_code": "0604",
+     "vendor_device": "8086:7a38",
+     "driver": "pcieport",
+     "root_port": "00:1c.0",
+     "upstream": [],
+     "lanes": "root-complex",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled"
+    },
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "10ec:8125",
+     "name": "Realtek RTL8125",
+     "driver": "r8125",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1,
+  "unraid": {
+   "plugins": [
+    "unraid-r8125.plg"
+   ]
+  },
+  "writers": {
+   "modprobe_d": [
+    "r8125.conf: options r8125 aspm=1"
+   ]
+  }
+ },
+ "realtek-port-no-aspm": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:1c.0",
+     "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #3",
+     "class_code": "0604",
+     "vendor_device": "8086:7a38",
+     "driver": "pcieport",
+     "root_port": "00:1c.0",
+     "upstream": [],
+     "lanes": "root-complex",
+     "aspm_cap": "L0s",
+     "aspm_ctl": "L1 Enabled"
+    },
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0200",
+     "vendor_device": "10ec:8125",
+     "name": "Realtek RTL8125",
+     "driver": "r8169",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "sata-hotplug-enclosure": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:01.0",
+     "name": "Intel Corporation 12th Gen Core Processor PCI Express x16 Controller #1",
+     "class_code": "0604",
+     "vendor_device": "8086:460d",
+     "driver": "pcieport",
+     "root_port": "00:01.0",
+     "upstream": [],
+     "lanes": "cpu",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled"
+    },
+    {
+     "bdf": "03:00.0",
+     "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+     "class_code": "0604",
+     "vendor_device": "1b21:2824",
+     "driver": "pcieport",
+     "root_port": "00:01.0",
+     "upstream": [
+      "00:01.0"
+     ],
+     "lanes": "cpu",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "width": 1
+    },
+    {
+     "bdf": "04:01.0",
+     "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+     "class_code": "0604",
+     "vendor_device": "1b21:2824",
+     "driver": "pcieport",
+     "root_port": "00:01.0",
+     "upstream": [
+      "00:01.0",
+      "03:00.0"
+     ],
+     "lanes": "cpu",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "width": 1
+    },
+    {
+     "bdf": "05:00.0",
+     "name": "ASMedia Technology Inc. ASM1164 Serial ATA AHCI Controller",
+     "class_code": "0106",
+     "vendor_device": "1b21:1164",
+     "driver": "ahci",
+     "root_port": "00:01.0",
+     "upstream": [
+      "00:01.0",
+      "03:00.0",
+      "04:01.0"
+     ],
+     "lanes": "cpu",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "width": 1
+    },
+    {
+     "bdf": "04:02.0",
+     "name": "ASMedia Technology Inc. ASM2824 PCIe Gen3 Packet Switch",
+     "class_code": "0604",
+     "vendor_device": "1b21:2824",
+     "driver": "pcieport",
+     "root_port": "00:01.0",
+     "upstream": [
+      "00:01.0",
+      "03:00.0"
+     ],
+     "lanes": "cpu",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "width": 1
+    },
+    {
+     "bdf": "06:00.0",
+     "name": "ASMedia Technology Inc. ASM1164 Serial ATA AHCI Controller",
+     "class_code": "0106",
+     "vendor_device": "1b21:1164",
+     "driver": "ahci",
+     "root_port": "00:01.0",
+     "upstream": [
+      "00:01.0",
+      "03:00.0",
+      "04:02.0"
+     ],
+     "lanes": "cpu",
+     "aspm_cap": "L1",
+     "aspm_ctl": "L1 Enabled",
+     "width": 1
+    }
+   ]
+  },
+  "sata_lpm_ext": {
+   "populated": 1,
+   "populated_ports": [
+    1
+   ],
+   "ports": 4
+  },
+  "drives": [
+   {
+    "ata": "ata1",
+    "label": "disk1 (WDC_WD40EFRX_EXAMPLE1)",
+    "pci": "0000:05:00.0",
+    "pci_path": [
+     "0000:00:01.0",
+     "0000:03:00.0",
+     "0000:04:01.0",
+     "0000:05:00.0"
+    ]
+   }
+  ],
+  "schema_version": 1
  }
 }

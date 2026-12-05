@@ -1,0 +1,114 @@
+#!/bin/bash
+# flux-run [--window S] [--reason page|manual|install|started] [--delay S] - run one read-only check and keep its result
+# in RAM (/var/run/unraid-flux-capacitor). The only way a check is started:
+#   page     the page opened with no result and nothing running (assets/flux.js, include/action.php)
+#   manual   "Run a check"
+#   install  20 s after a fresh install or an update (the .plg's post-install block)
+#   started  after the array started (event/started): by default 3 h later, so it samples the server's normal idle and
+#            not boot activity. AUTO_CHECK_DELAY_H in the plugin's cfg file sets the hours (0-48, ex. AUTO_CHECK_DELAY_H="6").
+#            While a parity check/sync, a disk rebuild or clear (var.ini mdResyncPos > 0) or the mover (/var/run/mover.pid
+#            with a live process) runs, it is postponed by 30 min at a time and given up 24 h after its planned time.
+#            A later array start supersedes a planned check that has not run yet.
+# One check at a time (flock). flux-collect itself reads only and wakes no disk; it runs at the lowest CPU and I/O priority.
+# Files in the RAM dir: facts.json (the result), last-run (how it was started), running (while sampling), scheduled (a
+# planned "started" check), auto-skipped (a "started" check that was given up), collect.err (the collector's errors).
+# Tests only: FLUX_TEST_ROOT (fixture root for var.ini and mover.pid), FLUX_FAKE_CLOCK (a file holding the epoch: the
+# clock reads it and a wait adds to it instead of sleeping; FLUX_ON_NAP runs after each such wait, to change the fixtures),
+# FLUX_RUN_DIR, FLUX_COLLECT, FLUX_CFG.
+set -u
+export LC_ALL=C
+R=${FLUX_TEST_ROOT:-}
+DIR=${FLUX_RUN_DIR:-/var/run/unraid-flux-capacitor}
+HERE=$(cd "$(dirname "$0")" && pwd)
+COLLECT=${FLUX_COLLECT:-$HERE/flux-collect}
+CFG=${FLUX_CFG:-$R/boot/config/plugins/unraid-flux-capacitor/unraid-flux-capacitor.cfg}
+WINDOW=30 REASON=manual DELAY=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --window) WINDOW=${2:-}; shift 2 ;;
+    --reason) REASON=${2:-}; shift 2 ;;
+    --delay) DELAY=${2:-}; shift 2 ;;
+    *) echo "flux-run: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+case $WINDOW in ''|*[!0-9]*) echo "flux-run: --window takes whole seconds" >&2; exit 2 ;; esac
+[ "$WINDOW" -ge 10 ] && [ "$WINDOW" -le 120 ] || { echo "flux-run: --window is 10-120 seconds" >&2; exit 2; }
+case $REASON in page|manual|install|started) ;; *) echo "flux-run: --reason is page, manual, install or started" >&2; exit 2 ;; esac
+case $DELAY in '') ;; *[!0-9]*) echo "flux-run: --delay takes whole seconds" >&2; exit 2 ;; esac
+
+now() { if [ -n "${FLUX_FAKE_CLOCK:-}" ]; then cat "$FLUX_FAKE_CLOCK"; else date +%s; fi; }
+nap() { if [ -n "${FLUX_FAKE_CLOCK:-}" ]; then echo $(( $(now) + $1 )) >"$FLUX_FAKE_CLOCK"; [ -z "${FLUX_ON_NAP:-}" ] || "$FLUX_ON_NAP"; else sleep "$1"; fi; }
+cfg() { { tr -d '\r' <"$1"; } 2>/dev/null | sed -n "s/^$2=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" | head -1; }
+# busy: what maintenance runs now, in words (empty = none). Unraid's own pages read the same keys and file
+# (nchan/update_2: mdResyncPos/mdResyncAction; DashStats.page: /var/run/mover.pid).
+busy() {
+  local pos act pid out=()
+  pos=$(cfg "$R/var/local/emhttp/var.ini" mdResyncPos); act=$(cfg "$R/var/local/emhttp/var.ini" mdResyncAction)
+  case $pos in ''|*[!0-9]*) pos=0 ;; esac
+  if [ "$pos" -gt 0 ]; then
+    case $act in
+      'recon P'*) out+=("a parity sync") ;;
+      recon*) out+=("a disk rebuild") ;;
+      'check '?*) out+=("a parity check") ;;
+      check*) out+=("a read check") ;;
+      clear*) out+=("a disk clear") ;;
+      *) out+=("an array operation") ;;
+    esac
+  fi
+  if [ -f "$R/var/run/mover.pid" ]; then
+    pid=; read -r pid <"$R/var/run/mover.pid" 2>/dev/null || pid=
+    case $pid in ''|*[!0-9]*) ;; *) kill -0 "$pid" 2>/dev/null && out+=("the mover") ;; esac
+  fi
+  local IFS=,; printf '%s' "${out[*]-}" | sed 's/,/ and /g'
+}
+
+mkdir -p "$DIR" || exit 1
+T0=$(now)
+WAITED='' POSTPONED=0 DELAY_H=''
+if [ "$REASON" = started ]; then
+  if [ -z "$DELAY" ]; then
+    DELAY_H=$(cfg "$CFG" AUTO_CHECK_DELAY_H); case $DELAY_H in ''|*[!0-9.]*|*.*.*|.) DELAY_H=3 ;; esac
+    DELAY=$(awk -v h="$DELAY_H" 'BEGIN{ if (h > 48) h = 48; printf "%d", h * 3600 }')
+  fi
+  TARGET=$((T0 + DELAY))
+  echo "$$ $TARGET" >"$DIR/scheduled"
+  rm -f "$DIR/auto-skipped"
+  while [ "$(now)" -lt "$TARGET" ]; do t=$((TARGET - $(now))); nap $((t > 600 ? 600 : t)); done
+  while :; do
+    # superseded by a later array start, or the plugin was removed meanwhile
+    read -r spid _ <"$DIR/scheduled" 2>/dev/null || exit 0
+    [ "$spid" = "$$" ] && [ -x "$COLLECT" ] || exit 0
+    b=$(busy)
+    [ -z "$b" ] && break
+    case ",$WAITED," in *",$b,"*) ;; *) WAITED=${WAITED:+$WAITED,}$b ;; esac
+    if [ "$(now)" -ge $((TARGET + 86400)) ]; then
+      printf 'epoch=%s\nwaited=%s\n' "$(now)" "$(sed 's/,/; /g' <<<"$WAITED")" >"$DIR/auto-skipped"
+      rm -f "$DIR/scheduled"; exit 0
+    fi
+    nap 1800
+  done
+  POSTPONED=$(( $(now) - TARGET ))
+elif [ -n "$DELAY" ]; then
+  nap "$DELAY"
+  [ -d "$DIR" ] && [ -x "$COLLECT" ] || exit 0
+fi
+
+exec 9>"$DIR/lock"
+flock -n 9 || { echo "flux-run: a check is running already" >&2; [ "$REASON" = started ] && rm -f "$DIR/scheduled"; exit 0; }
+# a delayed install check is not needed when a check ran meanwhile (ex. the page started one)
+if [ "$REASON" = install ] && [ -s "$DIR/facts.json" ] && [ "$(stat -c %Y "$DIR/facts.json")" -ge "$T0" ]; then exit 0; fi
+START=$(now)
+echo "$START $WINDOW $REASON" >"$DIR/running"
+PRIO=()
+command -v nice >/dev/null 2>&1 && PRIO+=(nice -n 19)
+command -v ionice >/dev/null 2>&1 && PRIO+=(ionice -c 3)
+"${PRIO[@]}" "$COLLECT" --window "$WINDOW" >"$DIR/facts.json.tmp" 2>"$DIR/collect.err"
+RC=$?
+if [ -s "$DIR/facts.json.tmp" ]; then
+  mv "$DIR/facts.json.tmp" "$DIR/facts.json"
+  printf 'epoch=%s\nreason=%s\nwindow=%s\ndelay_h=%s\npostponed_s=%s\nwaited=%s\n' "$(now)" "$REASON" "$WINDOW" "$DELAY_H" "$POSTPONED" \
+    "$(sed 's/,/; /g' <<<"$WAITED")" >"$DIR/last-run"
+fi
+[ "$REASON" = started ] && rm -f "$DIR/scheduled"
+rm -f "$DIR/running"
+exit $RC
