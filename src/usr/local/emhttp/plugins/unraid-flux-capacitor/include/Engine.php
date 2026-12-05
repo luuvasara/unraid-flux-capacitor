@@ -518,17 +518,34 @@ final class FluxEngine
         return $d;
     }
 
-    /** payback of a hardware swap on the card's own draw alone (FluxEcon::paybackYears, sim.py payback) */
+    /** payback of a hardware swap on the card's own draw alone (FluxEcon::paybackYears, sim.py payback). The rules' hardware
+     *  costs are EUR estimates: a payback in years is given only when the currency label is EUR; with another label the
+     *  saving is shown in kWh and in that currency at the user's price, and the card price is left to compare by hand (no
+     *  computation mixes EUR with another currency). */
     public static function payback(?array $sw): ?string
     {
         if (!$sw || !is_numeric($sw['cost_eur'] ?? null) || !is_array($sw['saving_w'] ?? null)) {
             return null;
         }
         $p = FluxEcon::kwhPrice();
+        $cur = FluxEcon::cur();
         [$lo, $hi] = $sw['saving_w'];
-        return sprintf('replacing it with %s saves %s-%s W of card draw alone, %.0f-%.0f ' . FluxEcon::cur() . '/year: payback %.1f-%.1f years. Any package-state gain comes on top, and only once the blockers above it are gone.',
-            $sw['by'] ?? 'a lower-power part', $lo, $hi, FluxEcon::annual((float)$lo, $p)[1], FluxEcon::annual((float)$hi, $p)[1],
-            FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$hi, $p), FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$lo, $p));
+        [$kLo, $mLo] = FluxEcon::annual((float)$lo, $p);
+        [$kHi, $mHi] = FluxEcon::annual((float)$hi, $p);
+        $txt = sprintf('replacing it with %s (about %.0f EUR, estimate) saves %s-%s W of card draw alone: %.0f-%.0f kWh a year, which is %.0f-%.0f %s at %s',
+            trim((string)preg_replace('/\babout \d+(?:\.\d+)? EUR,?\s*/', '', (string)($sw['by'] ?? 'a lower-power part'))), (float)$sw['cost_eur'], $lo, $hi, $kLo, $kHi, $mLo, $mHi, $cur, FluxEcon::kwhIsDefault() ? 'the EU average price' : 'your price');
+        if (self::isEur($cur)) {
+            $txt .= sprintf(': payback %.1f-%.1f years.', FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$hi, $p), FluxEcon::paybackYears((float)$sw['cost_eur'], (float)$lo, $p));
+        } else {
+            $txt .= sprintf('. Compare the card price in your currency with %.0f-%.0f %s a year.', $mLo, $mHi, $cur);
+        }
+        return $txt . ' Any package-state gain comes on top, and only once the blockers above it are gone.';
+    }
+
+    /** the currency label means euros (EUR or the euro sign, any case) */
+    public static function isEur(string $cur): bool
+    {
+        return in_array(strtoupper(trim($cur)), ['EUR', '€', 'EURO', 'EUROS'], true);
     }
 
     /** interrupt rates measured on hosts in our case corpus, next to the package state they reached (research/power-lens/

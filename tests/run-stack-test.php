@@ -7,7 +7,7 @@ $root = __DIR__ . '/../src/usr/local/emhttp/plugins/unraid-flux-capacitor';
 require_once "$root/include/Engine.php";
 $rules = FluxEngine::loadRules("$root/rules");
 $fails = 0; $n = 0;
-function check(string $what, bool $ok): void { global $fails, $n; $n++; echo ($ok ? 'ok   ' : 'FAIL ') . "$what\n"; if (!$ok) $fails++; }
+function check(string $what, bool $ok, string $got = ""): void { global $fails, $n; $n++; echo ($ok ? 'ok   ' : 'FAIL ') . "$what\n"; if (!$ok) $fails++; }
 function load(string $h, bool $overlay): array {
     $f = json_decode((string)file_get_contents(__DIR__ . "/hosts/run/$h.facts.json"), true);
     if ($overlay) {
@@ -66,6 +66,30 @@ check(sprintf('example-a 3.2: quiet drives priced from datasheets (%.0f-%.0f EUR
 // example-a layer 3/4 and ranked list: HBA payback, the PSU question, the UPS's own draw, the wakers to expect once spin-down is on
 $hba = array_values(array_filter($st['blockers'], fn($x) => $x['rule'] === 'hba-no-l1'));
 check('example-a rank 5: HBA swap payback 2.0-3.2 years on card draw alone', $hba && str_contains((string)$hba[0]['effect']['payback'], 'payback 2.0-3.2 years'));
+// currency label not EUR: the rules' hardware costs are EUR estimates, so no line may compute with both (2026.12.05h)
+require_once "$root/include/Page.php";
+$mixed = function (string $cur) use ($rules): array {
+    FluxEcon::setMoney(0.35, $cur);
+    $f = load('example-a', true);
+    $st = (new FluxEngine($f, $rules))->stack();
+    $html = FluxLayoutE::render($f, $st, '');
+    FluxEcon::setMoney(null, null);
+    $text = html_entity_decode(strip_tags(str_replace(['<br>', '</p>', '</li>', '</td>'], "\n", $html)));
+    $lines = [];
+    foreach (preg_split('/\n|(?<=\.)\s+(?=[A-Z])/', $text) as $l) {
+        $l2 = preg_replace('/\(about \d+ EUR, estimate\)/', '', $l);   // the stated estimate, not a computation
+        if (str_contains($l2, $cur) && str_contains($l2, 'EUR')) $lines[] = trim($l);
+    }
+    $pb = array_values(array_filter($st['blockers'], fn($x) => $x['rule'] === 'hba-no-l1'))[0]['effect']['payback'] ?? '';
+    return [$lines, $pb, $html];
+};
+[$lines, $pb, $html] = $mixed('CHF');
+check('label CHF: no line uses CHF and EUR in one computation' . ($lines ? ': ' . $lines[0] : ''), !$lines && str_contains($html, ' CHF'));
+check('label CHF: no payback in years; the saving in kWh and CHF, the card cost as a EUR estimate', !str_contains($pb, 'years') && str_contains($pb, 'kWh a year, which is') && str_contains($pb, 'CHF at your price')
+    && str_contains($pb, '(about 40 EUR, estimate)') && str_contains($pb, 'Compare the card price in your currency'), $pb);
+[$l2, $pbE] = $mixed('EUR');
+check('control: label EUR keeps the payback in years', str_contains($pbE, 'payback ') && str_contains($pbE, ' years.'), $pbE);
+check('control: the line scan finds a mixed line when one is planted', (function () { $l = preg_replace('/\(about \d+ EUR, estimate\)/', '', 'saves 15 CHF: payback on 40 EUR'); return str_contains($l, 'CHF') && str_contains($l, 'EUR'); })());
 check('example-a 4.1: PSU model unknown is asked', in_array('psu-unknown', $ids($st, 'box'), true));
 check('example-a 4.2: the UPS own draw is a finding', in_array('ups-own-draw', $ids($st, 'box'), true));
 check('example-a 3.3: likely wakers once spin-down is on (scrutiny, qbittorrent, plex, *arr)', in_array('wakers-once-on', $ids($st, 'disk'), true));

@@ -2,6 +2,8 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.05h
+- With a currency label other than EUR, a hardware swap shows its cost as a EUR estimate and the saving in kWh and in your currency, without a payback that mixes the two; compare the card price in your currency with the yearly saving. With EUR the payback in years stays.
 ## 2026.12.05g
 - Prices are now settings with EU defaults, under "Optional: your prices": the electricity price per kWh (default the EU average), the drive price per TB (default an example price from a German price check) and a currency label. Every drive is priced by its capacity.
 ## 2026.12.05f
