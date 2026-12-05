@@ -1,6 +1,6 @@
 <?php
 /* sata-ext-test.php - SATA ports flagged external/hot-plug, one row each with the drive named by the kit's DriveMap.
- * Host: unraid-16bay-sata-jbod from the hardware fixtures (kit/render/hwfx): a JBOD host card with four AHCI controllers
+ * Host: 16bay-sata-jbod from the hardware fixtures (kit/render/hwfx): a JBOD host card with four AHCI controllers
  * behind one PCIe switch, 12 drives. Added to it here: one onboard chipset port (00:17.0) and one plain add-in card
  * (0a:00.0) with a drive each, so all three kinds are in one table. The PCI devices are built from DriveMap's pci_path. */
 declare(strict_types=1);
@@ -14,7 +14,7 @@ function check(string $what, bool $ok, string $got = ''): void { global $fails, 
 
 $t = sys_get_temp_dir() . '/fc-sata-' . getmypid();
 mkdir($t, 0700);
-hwfx_load("$kit/render/hwfx/hosts/unraid-16bay-sata-jbod", $t);
+hwfx_load("$kit/render/hwfx/hosts/16bay-sata-jbod", $t);
 $drives = [];
 foreach ((new DriveMap(['root' => $t, 'cache' => null]))->drives() as $d) {
     if ($d['ata'] !== '') $drives[] = ['ata' => $d['ata'], 'label' => DriveMap::label($d), 'pci' => $d['pci'], 'pci_path' => $d['pci_path']];

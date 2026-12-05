@@ -2,6 +2,10 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.05e
+- A new result layout: one sentence with the answer, a chart of where the watts go (from the measured total through each reading to the part no reading explains), and every cause in one sortable table with where it is, whether it sets the floor now or waits, what fixing it saves now, the effort and how to undo it. Choosing a part of the chart lists only its causes; a row opens the full finding as before.
+- The busy-workload finding's effort reads "Container or VM change" (it said Unraid setting).
+- The README says when checks run by themselves (it still said nothing is sampled at install time).
 ## 2026.12.05d
 - The Plugins page shows the plugin as Flux Capacitor, with a short description, like our other plugins (it showed unraid-flux-capacitor).
 - Results arrive without a click: opening the page with no result starts a 30 s check and shows its progress; a check also runs by itself shortly after install or update, and 3 h after the array starts (set the hours with AUTO_CHECK_DELAY_H in the plugin's cfg file). That one waits while a parity check, a disk rebuild or the mover runs, so it measures the normal idle. Every result says when and how it was taken.

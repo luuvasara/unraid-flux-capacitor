@@ -18,18 +18,21 @@ Community Applications yet; install it with the address above.
 Each version is also on the [Releases page](https://github.com/luuvasara/unraid-flux-capacitor/releases), with its
 changes, package, `.md5` and `.plg`.
 
-Nothing is sampled at install time or at boot. Open **Settings, Flux Capacitor** and press **Run a check**.
+A first check runs by itself shortly after install or update, and another 3 h after the array starts (the hours are set
+by AUTO_CHECK_DELAY_H in the plugin's cfg file); that one waits while a parity check, a disk rebuild or the mover runs.
+Opening **Settings, Flux Capacitor** with no result starts a 30 s check; **Run a check** samples again. Results are kept
+in RAM until the next check or a reboot.
 
 ## What the page shows
 
-1. What holds the CPU package out of deep sleep: the limiting blocker first (a BIOS limit, the workload, a device
-   without ASPM), then the blockers hidden behind it, which save 0 W until the one above is fixed.
-2. What keeps the disks spinning (spin-down settings, reconstruct write, wakers), and what spin-down is worth for each
-   drive against its wear.
-3. Device draw, and the watts no reading explains (wall or UPS minus what is measured).
-
-Each finding gives the evidence it read, the effect, the reason with an example, the existing setting or tool that
-makes the change, and its sources.
+1. One sentence: what the server draws, how deep the CPU package sleeps and what holds it.
+2. Where the watts go: a chart from the measured total through each reading (CPU package, disks, cards, power supply
+   loss) to the part no reading explains. Choosing a part lists only its causes in the table.
+3. Every cause in one table, the limiting one first: where it is, whether it sets the package floor now or waits
+   behind it (a waiting one saves 0 W until the one above is fixed), what fixing it saves now, the effort and how to
+   undo it. A row opens the full finding: the evidence it read, the effect, the reason with an example, the existing
+   setting or tool that makes the change, and its sources.
+4. Below the table: spin-down disk by disk against its wear, the board and its slots, and notes on reading the numbers.
 
 ## Screenshots
 

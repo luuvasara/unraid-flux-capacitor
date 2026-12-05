@@ -71,7 +71,7 @@ final class FluxEcon
         'intel_desktop_modern' => ['PC2' => 22.0, 'PC3' => 18.0, 'PC6' => 10.1, 'PC8' => 9.5, 'PC10' => 9.5],
     ];
 
-    public const EFFORT = ['unraid_setting' => 1.0, 'existing_plugin' => 1.5, 'boot_param_or_go' => 2.0, 'bios_change' => 3.0, 'hardware_swap' => 5.0];
+    public const EFFORT = ['unraid_setting' => 1.0, 'workload_change' => 1.0, 'existing_plugin' => 1.5, 'boot_param_or_go' => 2.0, 'bios_change' => 3.0, 'hardware_swap' => 5.0];
     public const RISK = ['none' => 0.0, 'recoverable' => 0.15, 'link_or_device_drop' => 0.4, 'data_path' => 0.7];
 
     public static function spinupBreakEvenS(float $pIdle, float $pStandby, float $eJ): float

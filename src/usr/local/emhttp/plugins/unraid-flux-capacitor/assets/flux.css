@@ -60,3 +60,90 @@
 .fc a.fc-ui { text-decoration: underline; }
 .fc .fc-hw { padding: 0.4rem 1rem; border: 1px solid var(--fc-line); border-radius: 4px; margin: 0.8rem 0; }
 .fc .fc-risk { font-weight: 600; }
+
+/* layout-e.css - the result layout (LayoutE.php) (waterfall + cause table), on top of the plugin's assets/flux.css (2026.12.05d WIP): it uses
+ * flux.css's own tokens (--fc-line, --fc-surface, --fc-muted, --fc-lim, --fc-hid, --fc-disk, --fc-draw), which map onto
+ * Unraid's theme variables, so it follows the Black, White, Gray and Azure themes. Sizes in em: Unraid sets the root
+ * font to 62.5 %, so 1 rem is 10 px there. Status is told by text and line style, never by colour alone. */
+.fc { --fe-bar: var(--text-color, currentColor); --fe-range: color-mix(in srgb, var(--text-color, currentColor) 30%, var(--background-color, transparent));
+  --fe-total: var(--brand-orange, #f2994a); --fe-focus: var(--fc-hid); }
+.fc .fe-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fc .fe-answer { font-size: 1.35em; line-height: 1.45; max-width: 62em; margin: 0.6em 0 0.4em; text-align: left; }
+.fc button:focus-visible { outline: 3px solid var(--fe-focus); outline-offset: 2px; }
+
+/* the waterfall: label | bar track | watts | what a fix saves */
+.fc .fe-chart { display: grid; grid-template-columns: minmax(15em, 22em) 1fr 6.5em minmax(13em, 21em); column-gap: 1.2em; }
+.fc .fe-axis { grid-column: 2; display: flex; justify-content: space-between; color: var(--fc-muted); font-size: 0.85em; border-bottom: 1px solid var(--fc-line); }
+.fc .fe-row { display: contents; }
+.fc .fe-row > * { padding: 0.45em 0; border-bottom: 1px solid var(--fc-line); }
+.fc .fe-row > .fe-val, .fc .fe-row > .fe-fix { display: flex; align-items: center; }
+.fc .fe-label { grid-column: 1; }
+.fc .fe-track { grid-column: 2; position: relative; min-height: 1.8em; overflow: hidden; }
+.fc .fe-bar, .fc .fe-range { position: absolute; top: 25%; height: 50%; }
+.fc .fe-bar { background: var(--fe-bar); }
+.fc .fe-range { background: var(--fe-range); }
+.fc .fe-total .fe-bar { background: var(--fe-total); }
+.fc .fe-total > * { font-weight: 700; }
+.fc .fe-rest .fe-bar, .fc .fe-rest .fe-range { background: repeating-linear-gradient(45deg, var(--fe-range) 0 4px, transparent 4px 8px); outline: 1px solid var(--fe-range); }
+.fc .fe-val { grid-column: 3; justify-content: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fc .fe-fix { grid-column: 4; flex-wrap: wrap; gap: 0.3em; }
+.fc .fe-chip { display: inline-block; font-size: 0.9em; padding: 0 0.6em; border: 1px solid var(--fc-line); border-radius: 4px; }
+.fc .fe-chip-wait { border-style: dashed; color: var(--fc-muted); }
+/* a part button reads as a link-like label; pressed = the table is filtered to it */
+.fc button.fe-part { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; min-height: 24px; display: inline-flex; align-items: center; gap: 0.3em; }
+.fc button.fe-part::before { content: "\25B8"; display: inline-block; width: 1em; text-decoration: none; }
+.fc button.fe-part[aria-pressed="true"] { font-weight: 700; text-decoration-thickness: 2px; }
+.fc button.fe-part[aria-pressed="true"]::before { content: "\25BE"; }
+.fc button.fe-part:focus-visible { outline: 3px solid var(--fe-focus); outline-offset: 2px; }
+
+/* the cause table */
+.fc .fe-filter { margin: 0.4em 0; min-height: 2em; display: flex; align-items: center; gap: 1em; }
+.fc .fe-filter button { margin: 0; }
+.fc table.fe-t { border-collapse: collapse; width: 100%; margin: 0.4em 0; }
+.fc table.fe-t th, .fc table.fe-t td { text-align: left; vertical-align: top; padding: 0.5em 0.6em; border-bottom: 1px solid var(--fc-line); white-space: normal; }
+.fc table.fe-t thead th { border-bottom: 2px solid var(--border-color, var(--fc-line)); font-weight: 600; }
+.fc table.fe-t .fe-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fc table.fe-t td:nth-child(6), .fc table.fe-t td:nth-child(7) { min-width: 9em; }
+.fc table.fe-t thead th button, .fc button.fe-x { all: unset; cursor: pointer; min-height: 24px; }
+.fc table.fe-t thead th button { font-weight: 600; }
+.fc table.fe-t thead th button::after { content: " \2195"; color: var(--fc-muted); }
+.fc table.fe-t thead th[aria-sort="ascending"] button::after { content: " \2191"; color: inherit; }
+.fc table.fe-t thead th[aria-sort="descending"] button::after { content: " \2193"; color: inherit; }
+.fc table.fe-t thead th button:focus-visible, .fc button.fe-x:focus-visible { outline: 3px solid var(--fe-focus); outline-offset: 2px; }
+.fc button.fe-x { display: flex; gap: 0.5em; }
+.fc button.fe-x::before { content: "+"; font-weight: 700; flex: 0 0 1em; }
+.fc button.fe-x[aria-expanded="true"]::before { content: "\2212"; }
+.fc button.fe-x:hover { text-decoration: underline; }
+.fc table.fe-t tbody tr:first-child:hover { background: var(--hover-table-row-background-color, var(--fc-surface)); }
+.fc tr.fe-det > td { padding: 0 0.6em 0.6em; }
+.fc tr.fe-det .fc-card { margin: 0; }
+.fc .fe-g:has(tr.fe-det:not([hidden])) tr:first-child > td { border-bottom-color: transparent; }
+.fc .fe-st { display: inline-block; padding: 0 0.5em; border: 1px solid; border-radius: 4px; font-size: 0.9em; font-weight: 600; white-space: nowrap; }
+.fc .fe-st-floor { color: var(--fc-lim); border-width: 2px; }
+.fc .fe-st-wait { color: var(--fc-muted); border-style: dashed; font-weight: 400; }
+.fc .fe-st-disk { color: var(--fc-disk); }
+.fc .fe-st-draw { color: var(--fc-muted); font-weight: 400; }
+.fc .fe-sub { display: block; font-size: 0.85em; color: var(--fc-muted); margin-top: 0.2em; }
+.fc .fe-more { border-top: 1px solid var(--fc-line); padding: 0.4em 0; margin: 0; }
+.fc .fe-more > summary { cursor: pointer; font-weight: 600; min-height: 24px; padding: 0.3em 0; }
+.fc details.fe-more.fc-econ { border: 0; border-top: 1px solid var(--fc-line); border-radius: 0; background: transparent; padding: 0.4em 0; }
+
+/* phones and narrow windows: the chart stacks (label + watts, bar, chips); table rows become blocks */
+@media (max-width: 760px) {
+  .fc .fe-answer { font-size: 1.2em; }
+  .fc .fe-chart { grid-template-columns: 1fr 5.5em; grid-auto-flow: row dense; }
+  .fc .fe-axis, .fc .fe-track, .fc .fe-fix { grid-column: 1 / -1; }
+  .fc .fe-track { border-bottom: 0; }
+  .fc .fe-val { grid-column: 2; }
+  .fc table.fe-t thead { display: none; }
+  .fc table.fe-t, .fc table.fe-t tbody, .fc table.fe-t tr, .fc table.fe-t td { display: block; width: auto; min-width: 0; }
+  .fc table.fe-t tr.fe-det[hidden], .fc table.fe-t tbody[hidden] { display: none; }
+  .fc table.fe-t td { border: 0; padding: 0.2em 0; text-align: left; }
+  .fc table.fe-t td:first-child { display: none; }
+  .fc table.fe-t td.fe-num { text-align: left; }
+  .fc table.fe-t tbody { border-bottom: 1px solid var(--fc-line); padding: 0.5em 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+.fc .fe-key, .fc .fe-src, .fc .fe-answer { text-align: left; }

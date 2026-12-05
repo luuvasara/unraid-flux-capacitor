@@ -697,6 +697,7 @@ final class FluxEngine
             foreach ($dd as $j => $x) {
                 if (!$x['d']['endpoint'] || ($x['d']['slot'] ?? null) !== $row['slot'] || $row['slot'] === '') continue;
                 $row['device'] = $x['d']['label'];
+                $row['bdf'] = self::bdfKey((string)($x['bdf'] ?? ''));
                 $row['port'] = $x['root_port'] ?? null;
                 $row['side'] = ['cpu' => 'CPU', 'chipset' => 'chipset'][$x['lanes'] ?? ''] ?? 'not stated';
                 $byDev[$j] = $i;
@@ -713,7 +714,7 @@ final class FluxEngine
         }
         foreach ($dd as $j => $x) {
             if (!$x['d']['endpoint'] || isset($byDev[$j]) || preg_match('/^(0000:)?00:/', (string)($x['bdf'] ?? ''))) continue;
-            $rows[] = ['slot' => null, 'kind' => 'none', 'usage' => 'In Use', 'device' => $x['d']['label'], 'port' => $x['root_port'] ?? null,
+            $rows[] = ['slot' => null, 'kind' => 'none', 'usage' => 'In Use', 'device' => $x['d']['label'], 'bdf' => self::bdfKey((string)($x['bdf'] ?? '')), 'port' => $x['root_port'] ?? null,
                        'side' => ['cpu' => 'CPU', 'chipset' => 'chipset'][$x['lanes'] ?? ''] ?? 'not stated'];
         }
         // per device: the ids as Tools > System Devices lists them, and the test move for a device on CPU lanes
@@ -743,7 +744,7 @@ final class FluxEngine
     }
 
     /** "bb:dd.f" without the PCI domain, lower case */
-    private static function bdfKey(string $b): string
+    public static function bdfKey(string $b): string
     {
         return strtolower((string)preg_replace('/^[0-9a-f]{4}:(?=[0-9a-f]{2}:)/i', '', trim($b)));
     }
@@ -959,12 +960,15 @@ final class FluxEngine
                 }
                 $out[] = [
                     'rule' => $r['id'], 'catalog' => $r['catalog'] ?? [], 'layer' => $r['layer'] ?? '', 'question' => $r['question'] ?? '',
+                    'bdf' => is_array($it) && isset($it['bdf']) ? (string)$it['bdf'] : null,
+                    'item_kind' => is_array($it) && isset($it['d']['kind']) ? (string)$it['d']['kind'] : null,
                     'title' => $this->fill((string)($r['title'] ?? $r['id']), $it),
                     'subject' => $it !== null ? $this->fill((string)($r['subject'] ?? '{item.d.label}'), $it) : ($r['subject'] ?? null),
                     'evidence' => array_merge(array_map(fn($e) => $this->fill($e, $it), $r['evidence'] ?? []),
                         $more ? ['the same applies to ' . count($more) . ' more: ' . implode('; ', $more)] : []),
                     'effect' => ['kind' => $eff['kind'] ?? 'info', 'cap' => $cap, 'text' => $this->fill((string)($eff['text'] ?? ''), $it),
-                        'watts' => $eff['watts'] ?? null, 'device_draw_w' => $eff['device_draw_w'] ?? null, 'payback' => self::payback($eff['swap'] ?? null)],
+                        'watts' => $eff['watts'] ?? null, 'device_draw_w' => $eff['device_draw_w'] ?? null, 'payback' => self::payback($eff['swap'] ?? null),
+                        'swap_w' => is_array($eff['swap']['saving_w'] ?? null) ? array_map('floatval', $eff['swap']['saving_w']) : null],
                     'confidence' => $r['confidence'] ?? 'medium',
                     'explanation' => ['reason' => $this->fill((string)($r['explanation']['reason'] ?? ''), $it),
                         'example' => $this->fill((string)($r['explanation']['example'] ?? ''), $it)],
@@ -1301,11 +1305,16 @@ final class FluxEngine
             return null;
         }
         $lines = [];
+        $parts = [];   // the same readings as data: key (cpu, hdd, ssd, nvme, card, psu, rest), label, w_min, w_max, line
+        $part = function (string $key, string $label, float $a, float $b) use (&$lines, &$parts): void {
+            $parts[] = ['key' => $key, 'label' => $label, 'w_min' => $a, 'w_max' => $b, 'line' => end($lines)];
+        };
         $lo = 0.0;
         $hi = 0.0;
         $pkgW = $this->facts['rapl']['package_w'] ?? null;
         if (is_numeric($pkgW)) {
             $lines[] = sprintf('CPU package %.1f W (measured, RAPL)', $pkgW);
+            $part('cpu', 'CPU package', (float)$pkgW, (float)$pkgW);
             $lo += (float)$pkgW;
             $hi += (float)$pkgW;
         }
@@ -1328,6 +1337,7 @@ final class FluxEngine
             }
             $lines[] = sprintf('%d spinning HDDs, %d in standby: %.0f-%.0f W (%s)', $sp, $sb, $hl, $hh,
                 $known ? "datasheet idle of $known model(s), 3.1-6.6 W for the rest" : 'datasheet range 3.1-6.6 W spinning, 0.3-1.2 W standby');
+            $part('hdd', sprintf('%d spinning HDDs, %d in standby', $sp, $sb), $hl, $hh);
             $lo += $hl;
             $hi += $hh;
         }
@@ -1340,29 +1350,36 @@ final class FluxEngine
         }
         if ($ssd) {
             $lines[] = sprintf('%d SATA SSDs x 0.5-1.3 W idle (datacenter SATA SSD datasheet: 1.3 W)', $ssd);
+            $part('ssd', sprintf('%d SATA SSD%s', $ssd, $ssd === 1 ? '' : 's'), $ssd * 0.5, $ssd * 1.3);
             $lo += $ssd * 0.5;
             $hi += $ssd * 1.3;
         }
         $nv = count(array_filter($this->d['endpoints'], fn($x) => $x['d']['kind'] === 'nvme'));
         if ($nv) {
             $lines[] = sprintf('%d NVMe drives x 0.5-3 W idle (typical datasheet range)', $nv);
+            $part('nvme', sprintf('%d NVMe drive%s', $nv, $nv === 1 ? '' : 's'), $nv * 0.5, $nv * 3.0);
             $lo += $nv * 0.5;
             $hi += $nv * 3;
         }
         foreach ($this->d['endpoints'] as $x) {
             if ($x['d']['kind'] === 'hba') {
                 $lines[] = $x['d']['label'] . ' 8-13 W (card draw, product briefs and forum reports)';
+                $part('card', self::shortName((string)($x['name'] ?? $x['d']['label'])) . ' card', 8.0, 13.0);
+                $parts[count($parts) - 1]['bdf'] = (string)($x['bdf'] ?? '');
                 $lo += 8;
                 $hi += 13;
             }
         }
         // PSU loss at 80-87 % efficiency (RM750 low-load points; an unknown PSU can be worse)
         $lines[] = $this->d['psu_refined'] ? 'power supply loss, ' . $this->d['psu_basis'] : 'power supply loss at 80-87 % efficiency (one reviewed PSU; yours may differ)';
+        $part('psu', 'Power supply loss', (float)$this->d['psu_loss_lo'], (float)$this->d['psu_loss_hi']);
         $lo += $this->d['psu_loss_lo'];
         $hi += $this->d['psu_loss_hi'];
+        $note = 'motherboard, RAM, fans, NICs and add-in cards are in the remainder; they have no reading here. The UPS load is taken as this server: a switch or KVM on the same UPS would add a few W (an 8-port gigabit switch: 3 W max; a 24-port: 13.6 W max, vendor datasheets)';
+        $parts[] = ['key' => 'rest', 'label' => 'No reading: board, RAM, fans, network', 'w_min' => max(0.0, $wall - $hi), 'w_max' => max(0.0, $wall - $lo), 'line' => $note];
         return ['wall_w' => $wall, 'source' => $this->d['wall_source'], 'explained_w' => [$lo, $hi],
-            'unattributed_w' => [max(0.0, $wall - $hi), max(0.0, $wall - $lo)], 'lines' => $lines,
-            'note' => 'motherboard, RAM, fans, NICs and add-in cards are in the remainder; they have no reading here. The UPS load is taken as this server: a switch or KVM on the same UPS would add a few W (an 8-port gigabit switch: 3 W max; a 24-port: 13.6 W max, vendor datasheets)'];
+            'unattributed_w' => [max(0.0, $wall - $hi), max(0.0, $wall - $lo)], 'lines' => $lines, 'parts' => $parts,
+            'note' => $note];
     }
 
     /** the causes this run names, for the replay scorer: limiting blockers + disk/outside/trap findings of medium+ confidence */

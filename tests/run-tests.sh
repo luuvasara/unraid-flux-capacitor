@@ -90,6 +90,7 @@ step "terms control: stripped buttons must fail" terms_control
 step "slots: place, slot map, test move (Intel, AMD, none)" php tests/slot-test.php
 step "SATA hot-plug ports with DriveMap names" php tests/sata-ext-test.php
 step "text: page links, units, command fixes, verdicts, words" php tests/text-lint-test.php
+step "result layout: waterfall, cause table, keyed on rule ids" php tests/layout-test.php
 step "CLI" cli
 step "replay score + catalog coverage" scores
 step "no write paths" no_writes

@@ -76,7 +76,7 @@ rule("10-platform.json", id="workload-holds-package", catalog=["X7"], layer="wor
                "example": "A seeding torrent client over a VPN tunnel: about 23,000 timer and 22,000 NIC interrupts per second, cores 90 % idle, package 0 % in any C-state."},
   sources=S("x7", "x7_sth", "pitfall_core"), fix_via=[{"tool": "the workload", "how": "stop, move or schedule the busy container/VM; nothing to configure if the work is wanted"}],
   discriminating_test="stop the busiest containers for 10 minutes and collect again: if the package reaches PC2 or deeper, the workload was the cap",
-  risk="none", effort="unraid_setting")
+  risk="none", effort="workload_change")
 
 rule("10-platform.json", id="workload-residue", catalog=["X7"], layer="workload", named=False,
   question="Will the package sleep once the cap above is gone?",

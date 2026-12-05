@@ -131,7 +131,7 @@
   ],
   "discriminating_test": "stop the busiest containers for 10 minutes and collect again: if the package reaches PC2 or deeper, the workload was the cap",
   "risk": "none",
-  "effort": "unraid_setting"
+  "effort": "workload_change"
  },
  {
   "id": "workload-residue",

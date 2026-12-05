@@ -4,6 +4,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/Engine.php';
 require_once __DIR__ . '/Render.php';
+require_once __DIR__ . '/LayoutE.php';
 require_once __DIR__ . '/Glossary.php';
 
 final class FluxPage
@@ -162,7 +163,7 @@ final class FluxPage
             $o[] = '<p class="fc-empty">' . ($running || !$failed ? 'The result appears here when the check ends; the page reloads by itself.' : 'No result yet. "Run a check" samples the server for the chosen time.') . ' A result stays until the next check or a reboot.</p>';
         } else {
             $st = (new FluxEngine($facts, FluxEngine::loadRules("$root/rules")))->stack();
-            $o[] = self::render($facts, $st, self::takenLine($dir, $facts));
+            $o[] = FluxLayoutE::render($facts, $st, self::takenLine($dir, $facts));   // the result layout (2026.12.05e); render() stays for reference and tests
         }
         // every technical term gets its explanation where it is shown (Glossary.php), plus the list at the end; Unraid page
         // names and the server's disk names become links

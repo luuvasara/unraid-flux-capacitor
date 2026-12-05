@@ -104,7 +104,7 @@ for h in example-a example-b; do
 done
 # example-a again: term popovers and axe in both themes, then every Unraid page link it shows plus the fixed list
 scp -q -P "$FC_VM_PORT" "$OUT/example-a.facts.json" "root@$FC_VM_HOST:/var/run/unraid-flux-capacitor/facts.json"
-for t in black white; do settheme $t; shot "tips-$t" "tips-$t" tips; shot "axe-$t" "axe-$t" axe; done
+for t in black white; do settheme $t; shot "tips-$t" "tips-$t" tips; shot "axe-$t" "axe-$t" axe; shot "layout-$t" "layout-$t" layout; done
 LINKS=$(php -r 'require "src/usr/local/emhttp/plugins/unraid-flux-capacitor/include/Glossary.php"; echo implode(" ", array_unique(array_values(FluxGlossary::PATHS))), " /Main/Device?name=disk1";')
 export LINKS; shot links links links
 $R 'rm -f /var/run/unraid-flux-capacitor/facts.json'

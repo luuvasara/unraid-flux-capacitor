@@ -134,3 +134,57 @@
     }
   });
 })();
+
+/* the result layout (LayoutE.php) behaviour, next to the plugin's assets/flux.js (which keeps the run button, the progress, the
+ * term popovers and the copy buttons):
+ *  - a waterfall part button (aria-pressed) filters the cause table to that part's rows, scrolls the table into view
+ *    and says so in the status line; pressing it again, or "Show all causes", lists every cause again;
+ *  - each cause row's button opens the full finding below it (WAI-ARIA APG disclosure: aria-expanded + aria-controls);
+ *  - the column headers sort the table (aria-sort on the header). */
+(function () {
+  'use strict';
+  var root = document.getElementById('fc-stack');
+  var t = document.getElementById('fe-t');
+  if (!root || !t) return;
+  var txt = document.getElementById('fe-filter-txt');
+  var all = document.getElementById('fe-all');
+  var groups = function () { return Array.prototype.slice.call(t.querySelectorAll('tbody.fe-g')); };
+  var total = groups().length;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function filter(part, label) {
+    var n = 0;
+    groups().forEach(function (g) { var on = !part || g.getAttribute('data-part') === part; g.hidden = !on; if (on) n++; });
+    root.querySelectorAll('button.fe-part').forEach(function (b) { b.setAttribute('aria-pressed', part && b.getAttribute('data-part') === part ? 'true' : 'false'); });
+    txt.textContent = part ? 'Showing ' + n + ' of ' + total + ' causes: ' + label + '.' : 'All ' + total + ' causes.';
+    all.hidden = !part;
+  }
+  root.addEventListener('click', function (e) {
+    var p = e.target.closest('button.fe-part');
+    if (p) {
+      var on = p.getAttribute('aria-pressed') === 'true';
+      filter(on ? null : p.getAttribute('data-part'), p.firstChild.textContent.trim());
+      if (!on) document.getElementById('fe-t-h').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      return;
+    }
+    if (e.target.closest('#fe-all')) { filter(null); return; }
+    var x = e.target.closest('button.fe-x');
+    if (x) {
+      var open = x.getAttribute('aria-expanded') !== 'true';
+      x.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.getElementById(x.getAttribute('aria-controls')).hidden = !open;
+    }
+  });
+  t.querySelectorAll('thead button[data-sort]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var th = b.closest('th'), col = +b.getAttribute('data-sort'), num = b.getAttribute('data-type') === 'num';
+      var dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+      t.querySelectorAll('thead th').forEach(function (h) { h.removeAttribute('aria-sort'); });
+      th.setAttribute('aria-sort', dir);
+      groups().sort(function (a, c) {
+        var x = a.rows[0].cells[col].getAttribute('data-v'), y = c.rows[0].cells[col].getAttribute('data-v');
+        var r = num ? (+x) - (+y) : x.localeCompare(y);
+        return dir === 'ascending' ? r : -r;
+      }).forEach(function (g) { t.appendChild(g); });
+    });
+  });
+}());

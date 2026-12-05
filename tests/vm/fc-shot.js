@@ -1,4 +1,4 @@
-// usage: node fc-shot.js <outdir> <prefix> [run|auto|plugins|tips|links|axe] [psu]
+// usage: node fc-shot.js <outdir> <prefix> [run|auto|plugins|tips|links|axe|layout] [psu]
 // Test VM only. Logs in, opens Settings > Flux Capacitor; with "run" starts a 10 s check and waits for the reload.
 // Saves single-panel screenshots of the stack tab (#fc-stack, glossary open) and the About tab (.kit-about), the page
 // text, and page errors. With "psu" it also saves the optional PSU form (model below) and records the reply.
@@ -53,6 +53,30 @@ if(run==='tips'){
   save('tips.txt',res.join('\n')+'\n');
   fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
 }
+if(run==='layout'){
+  // the result layout: the chart, a part chosen as a filter, a row opened, a column sorted
+  const res=[]; const hideF=()=>p.evaluate(()=>{for(const e of document.querySelectorAll('body *')){const ps=getComputedStyle(e).position;if(ps==='fixed'||ps==='sticky')e.style.setProperty('visibility','hidden','important');}});
+  await hideF();
+  const wf=p.locator('.fe-wf'); res.push('chart: '+await wf.count());
+  if(await wf.count()) await wf.screenshot({path:`${out}/${prefix}-chart.png`});
+  const tb=p.locator('#fe-t tbody.fe-g'); const total=await tb.count(); res.push('rows: '+total);
+  const part=p.locator('button.fe-part').first();
+  if(await part.count()){ const key=await part.getAttribute('data-part'); await part.click(); await p.waitForTimeout(600);
+    res.push('filter '+key+': pressed='+await part.getAttribute('aria-pressed')+' visible='+await p.locator('#fe-t tbody.fe-g:not([hidden])').count()+' status="'+await p.locator('#fe-filter-txt').innerText()+'"');
+    await hideF(); await p.locator('.fe-causes').screenshot({path:`${out}/${prefix}-filtered.png`});
+    await p.click('#fe-all'); await p.waitForTimeout(300); res.push('after Show all: visible='+await p.locator('#fe-t tbody.fe-g:not([hidden])').count()); }
+  const x=p.locator('button.fe-x').first(); await x.click(); await p.waitForTimeout(400);
+  res.push('row open: expanded='+await x.getAttribute('aria-expanded')+' detail visible='+await p.locator('tr.fe-det:not([hidden])').count());
+  await hideF(); await p.locator('.fe-causes').screenshot({path:`${out}/${prefix}-row-open.png`});
+  await x.click(); await p.waitForTimeout(200);
+  const sb=p.locator('thead button[data-sort="4"]'); await sb.click(); await p.waitForTimeout(300);
+  res.push('sort saves-now: aria-sort='+await p.locator('thead th').nth(4).getAttribute('aria-sort')+' first row='+(await p.locator('#fe-t tbody.fe-g').first().locator('td').nth(4).getAttribute('data-v')));
+  // keyboard: Tab to the first cause button and open it with Enter
+  await p.locator('button.fe-x').first().focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  res.push('keyboard open: expanded='+await p.locator('button.fe-x').first().getAttribute('aria-expanded'));
+  save('layout.txt',res.join('\n')+'\n');
+  fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
+}
 if(run==='links'){
   // every Unraid page link the result shows, plus the fixed list given in LINKS: HTTP status and title
   const hrefs=await p.evaluate(()=>[...new Set([...document.querySelectorAll('#fc-stack a.fc-ui, .fc-tips a.fc-ui')].map(a=>a.getAttribute('href')))]);
@@ -67,7 +91,7 @@ if(run==='links'){
   fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
 }
 if(run==='axe'){
-  await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
+  await p.evaluate(()=>{document.querySelectorAll('details').forEach(d=>d.open=true);document.querySelectorAll('tr.fe-det').forEach(r=>r.hidden=false);document.querySelectorAll('button.fe-x').forEach(b=>b.setAttribute('aria-expanded','true'));});
   await p.addScriptTag({path:'/nm/node_modules/axe-core/axe.min.js'});
   const r=await p.evaluate(async()=>{const x=await axe.run(document.querySelector('#fc-stack'),{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']});return {violations:x.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,help:v.help,first:v.nodes.slice(0,3).map(n=>n.target.join(' ')+' :: '+(n.failureSummary||'').replace(/\s+/g,' ').slice(0,200))})),passes:x.passes.length};});
   save('axe.json',JSON.stringify(r,null,1)+'\n');
