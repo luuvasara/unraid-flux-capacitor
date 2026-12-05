@@ -1,4 +1,4 @@
-// usage: node fc-shot.js <outdir> <prefix> [run|auto|plugins|tips|links|axe|layout] [psu]
+// usage: node fc-shot.js <outdir> <prefix> [run|auto|plugins|tips|links|axe|layout|history] [psu]
 // Test VM only. Logs in, opens Settings > Flux Capacitor; with "run" starts a 10 s check and waits for the reload.
 // Saves single-panel screenshots of the stack tab (#fc-stack, glossary open) and the About tab (.kit-about), the page
 // text, and page errors. With "psu" it also saves the optional PSU form (model below) and records the reply.
@@ -19,6 +19,7 @@ errs.push('DIAG '+JSON.stringify(await p.evaluate(()=>({started:(document.getEle
 errs.push('PROBE '+await p.evaluate(async()=>{const cs=document.getElementById('fc-stack').getAttribute('data-csrf')||'';const fd=new URLSearchParams({action:'status',csrf_token:cs});const c=new AbortController();setTimeout(()=>c.abort(),8000);try{const r=await fetch('/plugins/unraid-flux-capacitor/include/action.php',{method:'POST',body:fd,signal:c.signal,credentials:'same-origin'});return 'csrf len '+cs.length+' '+r.status+' '+(await r.text()).slice(0,300)}catch(e){return 'csrf len '+cs.length+' ERR '+e}}));
 // extra modes (2026.12.05d): auto | plugins | tips | links | axe; each saves its files and ends the run
 const save=(n,t)=>fs.writeFileSync(`${out}/${prefix}-${n}`,t);
+const hideFixed0=()=>p.evaluate(()=>{for(const e of document.querySelectorAll('body *')){const ps=getComputedStyle(e).position;if(ps==='fixed'||ps==='sticky')e.style.setProperty('visibility','hidden','important');}});
 if(run==='plugins'){
   await p.goto(B+'/Plugins'); await p.waitForTimeout(6000);
   const row=p.locator('tr',{hasText:/flux.capacitor/i}).first();
@@ -75,6 +76,16 @@ if(run==='layout'){
   await p.locator('button.fe-x').first().focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   res.push('keyboard open: expanded='+await p.locator('button.fe-x').first().getAttribute('aria-expanded'));
   save('layout.txt',res.join('\n')+'\n');
+  fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
+}
+if(run==='history'){
+  // the background history block: screenshot, text, axe on it with every details open
+  await hideFixed0();
+  const hb=p.locator('.fc-hist'); const n=await hb.count(); save('hist.txt','blocks: '+n+'\n'+(n?await hb.innerText():'')+'\n');
+  if(n){ await p.evaluate(()=>document.querySelectorAll('.fc-hist details').forEach(d=>d.open=true)); await hideFixed0(); await hb.screenshot({path:`${out}/${prefix}-hist.png`});
+    await p.addScriptTag({path:'/nm/node_modules/axe-core/axe.min.js'});
+    const r=await p.evaluate(async()=>{const x=await axe.run(document.querySelector('.fc-hist'),{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']});return {violations:x.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,help:v.help})),passes:x.passes.length};});
+    save('hist-axe.json',JSON.stringify(r,null,1)+'\n'); }
   fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
 }
 if(run==='links'){

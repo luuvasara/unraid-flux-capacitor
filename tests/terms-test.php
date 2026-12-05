@@ -23,7 +23,7 @@ const PLAIN = ['CPU', 'CPUs', 'RAM', 'USB', 'VM', 'VMs', 'SSD', 'SSDs', 'HDD', '
     // names and brands written in capitals, emphasis, the bare marks (shown as [SRC]/[INF], a glossary term), CLI-only
     // headings and words in code comments that the page never shows
     'TrueNAS', 'JMicron', 'ASMedia', 'TV', 'UI', 'KiB', 'DB', 'TBS', 'EMU', 'ALL', 'INF', 'SRC', 'SUMMARY', 'PLATFORMS',
-    'DRIVES', 'ONE', 'EFFORT', 'RISK', 'NOT', 'EXPLAINED'];
+    'DRIVES', 'ONE', 'EFFORT', 'RISK', 'NOT', 'EXPLAINED', 'FIX', 'KEY', 'CDON'];
 $glossRe = '~' . implode('|', array_map(fn($t) => '(?:' . $t[1] . ')', FluxGlossary::TERMS)) . '~u';
 $texts = [];
 foreach (glob("$root/rules/*.json") as $f) {
@@ -41,7 +41,7 @@ foreach (glob("$root/rules/*.json") as $f) {
         if ($risk !== 'none') check("risk level \"$risk\" ({$r['id']}) has a glossary label", isset(FluxGlossary::TERMS["risk-$risk"]));
     }
 }
-foreach (['Engine.php', 'Econ.php', 'Render.php', 'Page.php'] as $f) {
+foreach (['Engine.php', 'Econ.php', 'Render.php', 'Page.php', 'LayoutE.php', 'HistoryView.php', 'History.php', 'Wear.php'] as $f) {
     preg_match_all("~'((?:[^'\\\\]|\\\\.)*)'~", (string)file_get_contents("$root/include/$f"), $m);
     foreach ($m[1] as $s) if (str_contains($s, ' ')) $texts[] = $s;   // sentences, not array keys
 }

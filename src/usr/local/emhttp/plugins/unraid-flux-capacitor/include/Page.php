@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/Engine.php';
 require_once __DIR__ . '/Render.php';
 require_once __DIR__ . '/LayoutE.php';
+require_once __DIR__ . '/HistoryView.php';
 require_once __DIR__ . '/Glossary.php';
 
 final class FluxPage
@@ -157,8 +158,14 @@ final class FluxPage
             $o[] = '<p class="fc-error" role="alert">The last check ended without a result. '
                 . ($err !== '' ? 'Its error output: ' . self::h($err) : 'It printed no error.') . ' Earlier results, if any, are shown below.</p>';
         }
+        // the background history (scripts/flux-sampler): its own block, and its measured gaps feed the disk economics
+        $hist = FluxHistory::summary(time());
+        $o[] = FluxHistoryView::html($hist, FluxHistory::enabled(), is_file(FluxHistory::runDir() . '/sampler.pid'));
         $o[] = self::refineHtml($root);
         $facts = is_file("$dir/facts.json") ? json_decode((string)file_get_contents("$dir/facts.json"), true) : null;
+        if (is_array($facts) && $hist !== null && $hist['days'] >= 1 && !isset($facts['disk_access'])) {
+            $facts['disk_access'] = FluxHistory::diskAccess(time());
+        }
         if (!is_array($facts) || (int)($facts['schema_version'] ?? 0) !== 1) {
             $o[] = '<p class="fc-empty">' . ($running || !$failed ? 'The result appears here when the check ends; the page reloads by itself.' : 'No result yet. "Run a check" samples the server for the chosen time.') . ' A result stays until the next check or a reboot.</p>';
         } else {

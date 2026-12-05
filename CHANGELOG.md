@@ -2,6 +2,11 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.05f
+- Background history, on by default: once a minute Flux Capacitor samples what wakes nothing (each hard disk's I/O counters, its spin state as Unraid keeps it, interrupts, package C-states) and keeps 14 days in RAM. 30 seconds show a moment; a day shows the daily pattern, 14 days the real one. A snapshot of a few KB goes to the flash drive once a day and when the array stops, never to an array or pool disk. Switch it off on the page; removing the plugin removes it.
+- The page says what the history is based on (days, the share of minutes sampled) and, per hard disk, scores the wake rate against the drive's break-even: spin-down pays, the data cannot decide, or something wakes the disk often enough that spinning costs less and the waker is worth finding.
+- Per disk, what each spin-down delay (15 min to 4 h) would mean: wakes a day, energy saved, and the net per year under three readings of wear (the drive price over its load/unload rating, the IDEMA example, no wear effect), with drive prices and power from a dated list or, for other models, the capacity at the Finnish median price per TB. The access times download as JSON.
+- The 30 s check stays for an instant view; with a day or more of history its disk economics use the measured gaps.
 ## 2026.12.05e
 - A new result layout: one sentence with the answer, a chart of where the watts go (from the measured total through each reading to the part no reading explains), and every cause in one sortable table with where it is, whether it sets the floor now or waits, what fixing it saves now, the effort and how to undo it. Choosing a part of the chart lists only its causes; a row opens the full finding as before.
 - The busy-workload finding's effort reads "Container or VM change" (it said Unraid setting).

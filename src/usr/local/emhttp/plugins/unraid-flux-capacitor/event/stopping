@@ -1,0 +1,5 @@
+#!/bin/bash
+# emhttp event "stopping" (before the array stops, also at shutdown): write the background history's snapshot to the
+# flash drive now, so a reboot keeps it (scripts/flux-sampler; quick, a few KB). The loop itself keeps running.
+/usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-sampler snapshot >/dev/null 2>&1
+exit 0

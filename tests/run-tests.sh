@@ -10,8 +10,8 @@ step() { local name=$1; shift; echo "== $name"; if "$@"; then echo "PASS $name";
 
 lint_shell() {
   local f ok=0
-  for f in "$P/scripts/flux-collect" "$P/scripts/flux-run" "$P/event/started" tests/*.sh build.sh; do bash -n "$f" || ok=1; done
-  if command -v shellcheck >/dev/null; then shellcheck -S warning -x "$P/scripts/flux-collect" "$P/scripts/flux-run" "$P/event/started" tests/*.sh build.sh || ok=1; else echo "shellcheck not installed: skipped"; fi
+  for f in "$P/scripts/flux-collect" "$P/scripts/flux-run" "$P/event/started" "$P/event/stopping" tests/*.sh build.sh; do bash -n "$f" || ok=1; done
+  if command -v shellcheck >/dev/null; then shellcheck -S warning -x "$P/scripts/flux-collect" "$P/scripts/flux-run" "$P/event/started" "$P/event/stopping" tests/*.sh build.sh || ok=1; else echo "shellcheck not installed: skipped"; fi
   return $ok
 }
 lint_php() {
@@ -19,13 +19,13 @@ lint_php() {
   while IFS= read -r -d '' f; do
     out=$(php -d short_open_tag=1 -l "$f" 2>&1) || { echo "$out"; ok=1; }
     if command -v php8.2 >/dev/null; then out=$(php8.2 -n -d short_open_tag=1 -l "$f" 2>&1) || { echo "php8.2: $out"; ok=1; }; fi
-  done < <(find "$P" tests \( -name '*.php' -o -name '*.page' \) -print0; printf '%s\0' "$P/scripts/flux-capacitor")
+  done < <(find "$P" tests \( -name '*.php' -o -name '*.page' \) -print0; printf '%s\0' "$P/scripts/flux-capacitor" "$P/scripts/flux-sampler")
   command -v php8.2 >/dev/null && echo "php 8.2 lint: done" || echo "php8.2 not installed here: 8.2 lint skipped (install it to lint for the oldest supported PHP)"
   return $ok
 }
 json_valid() {
   local f ok=0
-  for f in "$P"/rules/*.json tests/replay/cases/*.json tests/replay/negative/*.json tests/rules/positive.json tests/hosts/*.json tests/hosts/run/*.json tests/sim/vectors.json; do
+  for f in "$P"/rules/*.json tests/replay/cases/*.json tests/replay/negative/*.json tests/rules/positive.json tests/hosts/*.json tests/hosts/run/*.json tests/sim/vectors.json tests/wear/vectors.json; do
     jq -e . "$f" >/dev/null || { echo "invalid JSON: $f"; ok=1; }
   done
   return $ok
@@ -39,6 +39,11 @@ sim_port() {
   python3 tests/sim/make-vectors.py >"$W/vectors.json" || return 1
   diff -q "$W/vectors.json" tests/sim/vectors.json || { echo "tests/sim/vectors.json is stale"; return 1; }
   php tests/sim-test.php
+}
+wear_port() {
+  python3 -I tests/wear/make-vectors.py >"$W/wear-vectors.json" || return 1
+  diff -q "$W/wear-vectors.json" tests/wear/vectors.json || { echo "tests/wear/vectors.json is stale"; return 1; }
+  php tests/wear-test.php
 }
 cli() {
   local out rc
@@ -91,6 +96,8 @@ step "slots: place, slot map, test move (Intel, AMD, none)" php tests/slot-test.
 step "SATA hot-plug ports with DriveMap names" php tests/sata-ext-test.php
 step "text: page links, units, command fixes, verdicts, words" php tests/text-lint-test.php
 step "result layout: waterfall, cause table, keyed on rule ids" php tests/layout-test.php
+step "spin-down vs wear: model.py port (vectors from model.py)" wear_port
+step "background history: 15 days on a fake clock, writes only RAM + flash snapshot" php tests/history-test.php
 step "CLI" cli
 step "replay score + catalog coverage" scores
 step "no write paths" no_writes

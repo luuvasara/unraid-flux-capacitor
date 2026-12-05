@@ -23,6 +23,11 @@ by AUTO_CHECK_DELAY_H in the plugin's cfg file); that one waits while a parity c
 Opening **Settings, Flux Capacitor** with no result starts a 30 s check; **Run a check** samples again. Results are kept
 in RAM until the next check or a reboot.
 
+The background history, on by default, samples once a minute what wakes nothing (each hard disk's I/O counters, its
+spin state as Unraid keeps it, interrupts, package C-states) and keeps 14 days. The page then scores each hard disk's
+wake rate against the drive's break-even and shows what each spin-down delay would mean in energy and wear. It can be
+switched off on the page.
+
 ## What the page shows
 
 1. One sentence: what the server draws, how deep the CPU package sleeps and what holds it.
@@ -57,8 +62,11 @@ efficiency points come from.
   folder of the array or the pools, so it wakes no disk.
 - It changes no setting and loads no kernel module.
 - The result is kept in RAM until the next check or a reboot.
-- The only file it writes on the flash drive is its own settings file, and only when you save the optional power
-  supply form. Removing the plugin removes it.
+- The background history reads the same kind of sources once a minute and keeps them in RAM. Once a day and when the
+  array stops it writes one compressed snapshot of a few KB to the plugin's folder on the flash drive, so a reboot
+  keeps it; it never writes to an array or pool disk.
+- The other file it writes on the flash drive is its settings file, when you save the optional power supply form or
+  switch the history off. Removing the plugin removes both.
 
 ## Command line
 

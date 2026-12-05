@@ -1,0 +1,84 @@
+#!/usr/bin/php
+<?php
+/* flux-sampler start|stop|run [--duration S] [--interval S]|tick|snapshot|export NAME|status - the background history.
+ * One sample a minute (include/History.php: /proc/diskstats, disks.ini, /proc/stat, the MSR residency counters when
+ * /dev/cpu/0/msr exists), kept 14 days in RAM, a gzip snapshot on the flash drive once a day and at array stop.
+ *   start     starts the loop detached at the lowest CPU and I/O priority, unless SAMPLER="off" in the plugin's cfg or one
+ *             runs already (the .plg at install and at every boot, event/started)
+ *   stop      snapshot, then end the loop (the .plg on remove and update, the page's off switch)
+ *   snapshot  write the snapshot now (event/stopping_svcs: before the array stops)
+ *   export    model.py load_gaps() input for one disk, as JSON
+ * Nothing here sends a command to a disk or writes under /mnt. PHP 8.2 compatible. */
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/include/History.php';
+
+$cmd = $argv[1] ?? '';
+$run = FluxHistory::runDir();
+$pidf = "$run/sampler.pid";
+@mkdir($run, 0755, true);
+
+function samplerPid(string $pidf): ?int
+{
+    $p = (int)trim((string)@file_get_contents($pidf));
+    if ($p <= 0 || !is_dir("/proc/$p")) return null;
+    return str_contains((string)@file_get_contents("/proc/$p/cmdline"), 'flux-sampler') ? $p : null;
+}
+
+switch ($cmd) {
+    case 'start':
+        if (!FluxHistory::enabled()) { echo "background history is off (SAMPLER=\"off\")\n"; exit(0); }
+        if (($p = samplerPid($pidf)) !== null) { echo "running (pid $p)\n"; exit(0); }
+        exec(sprintf('nohup setsid nice -n 19 ionice -c 3 %s run >/dev/null 2>>%s </dev/null &', escapeshellarg(__FILE__), escapeshellarg("$run/sampler.err")));
+        echo "started\n";
+        exit(0);
+    case 'stop':
+        $b = FluxHistory::snapshot(time());
+        if (($p = samplerPid($pidf)) !== null) exec('kill ' . $p);
+        @unlink($pidf);
+        echo 'stopped' . ($b !== null ? ", snapshot $b bytes" : '') . "\n";
+        exit(0);
+    case 'run':
+        // options after the command word (PHP's getopt() stops at the first non-option, "run")
+        $o = [];
+        for ($i = 2; $i < $argc; $i++) {
+            if (preg_match('/^--(duration|interval)(?:=(\d+))?$/', $argv[$i], $m)) $o[$m[1]] = ($m[2] ?? '') !== '' ? $m[2] : ($argv[++$i] ?? '');
+        }
+        $dur = isset($o['duration']) ? (int)$o['duration'] : 0;
+        $int = max(10, (int)($o['interval'] ?? 60));
+        $me = getmypid();
+        file_put_contents($pidf, (string)$me);
+        FluxHistory::restore();
+        $end = $dur > 0 ? time() + $dur : PHP_INT_MAX;
+        while (time() < $end) {
+            try {
+                FluxHistory::tick(time());
+            } catch (Throwable $e) {
+                fwrite(STDERR, date('c') . ' ' . $e->getMessage() . "\n");
+            }
+            sleep($int - time() % $int ?: $int);
+            if ((int)trim((string)@file_get_contents($pidf)) !== $me || !FluxHistory::enabled()) break;   // stopped or switched off
+        }
+        if ((int)trim((string)@file_get_contents($pidf)) === $me) @unlink($pidf);
+        exit(0);
+    case 'tick':
+        FluxHistory::tick((int)($argv[2] ?? time()));
+        exit(0);
+    case 'snapshot':
+        $b = FluxHistory::snapshot((int)($argv[2] ?? time()));
+        echo $b === null ? "no history yet\n" : "snapshot $b bytes\n";
+        exit(0);
+    case 'export':
+        $j = FluxHistory::export((string)($argv[2] ?? ''), time());
+        if ($j === null) { fwrite(STDERR, "no history for that disk\n"); exit(1); }
+        echo json_encode($j), "\n";
+        exit(0);
+    case 'status':
+        $p = samplerPid($pidf);
+        $s = FluxHistory::summary(time());
+        printf("%s; %s\n", $p !== null ? "running (pid $p)" : 'not running',
+            $s === null ? 'no history yet' : sprintf('%.1f days, %.0f %% covered, %d samples, %d disks', $s['days'], $s['coverage_pct'], $s['samples'], count($s['disks'])));
+        exit(0);
+    default:
+        fwrite(STDERR, "usage: flux-sampler start|stop|run [--duration S] [--interval S]|tick [EPOCH]|snapshot|export NAME|status\n");
+        exit(2);
+}

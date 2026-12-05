@@ -17,6 +17,12 @@
     body.append('csrf_token', root.getAttribute('data-csrf') || '');
     return fetch(url, { method: 'POST', body: body, credentials: 'same-origin' }).then(function (r) { return r.json(); });
   }
+  // the background history's on/off switch: saves SAMPLER in the cfg, starts or stops the sampler, then reloads
+  var ht = root.querySelector('#fc-hist-toggle');
+  if (ht) ht.addEventListener('click', function () {
+    ht.disabled = true;
+    post({ action: 'sampler', on: ht.getAttribute('data-on') }).then(function () { location.reload(); }, function () { ht.disabled = false; });
+  });
   // the progress block: a bar and a line with the time left (updated every second, not a live region); the status
   // line #fc-msg (role=status) is told once at the start and once at the end, so a screen reader is not flooded
   function progress(win, elapsed) {

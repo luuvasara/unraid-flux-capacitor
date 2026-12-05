@@ -1,6 +1,7 @@
 #!/bin/bash
-# event/started - emhttpd runs this when the array has started and waits for it to finish (sbin/emhttp_event), so it
-# only hands off: scripts/flux-run plans one read-only check, by default 3 h later (AUTO_CHECK_DELAY_H in the plugin's
-# cfg file), postponed while a parity check, rebuild or the mover runs. Nothing is sampled here.
+# emhttp event "started" (the array is up): plan the automatic check (scripts/flux-run, by default 3 h later), and make
+# sure the background history runs (scripts/flux-sampler start: nothing if it runs already or is switched off).
+# emhttp waits for event scripts, so both detach.
 nohup setsid /usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-run --reason started >/dev/null 2>&1 </dev/null &
+/usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-sampler start >/dev/null 2>&1 </dev/null
 exit 0

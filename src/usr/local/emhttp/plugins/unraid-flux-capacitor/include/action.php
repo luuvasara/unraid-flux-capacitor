@@ -1,10 +1,12 @@
 <?php
 /* action.php - POST action=run [window=10..120] [reason=page]: start one read-only check in the background (scripts/flux-run); POST action=status:
- * whether a check runs; POST action=psu model=.. curve=..: save the optional PSU refinement. Unraid's request prologue
+ * whether a check runs; POST action=psu model=.. curve=..: save the optional PSU refinement; POST action=sampler on=0|1:
+ * switch the background history (scripts/flux-sampler) off or on (SAMPLER in the cfg; the history in RAM is kept). Unraid's request prologue
  * checks the csrf token before this runs. Writes only the plugin's own files: the check's results in
  * /var/run/unraid-flux-capacitor (RAM) and, for action=psu, its settings file on the flash drive. */
 declare(strict_types=1);
 require_once __DIR__ . '/Page.php';
+require_once __DIR__ . '/History.php';
 header('Content-Type: application/json');
 $dir = '/var/run/unraid-flux-capacitor';
 $root = dirname(__DIR__);
@@ -29,10 +31,15 @@ if ($act === 'psu') {   // the optional refinement: the plugin's own cfg on the 
         echo json_encode(['error' => $err]);
         exit;
     }
-    $cfgDir = '/boot/config/plugins/unraid-flux-capacitor';
-    @mkdir($cfgDir, 0755, true);
-    $ok = file_put_contents("$cfgDir/unraid-flux-capacitor.cfg", "PSU_MODEL=\"$model\"\nPSU_CURVE=\"$curve\"\n") !== false;
+    $ok = FluxHistory::cfgSet('PSU_MODEL', $model) && FluxHistory::cfgSet('PSU_CURVE', $curve);   // other keys (SAMPLER) kept
     echo json_encode(['saved' => $ok, 'note' => 'applies from the next check']);
+    exit;
+}
+if ($act === 'sampler') {
+    $on = ($_POST['on'] ?? '') === '1';
+    $ok = FluxHistory::cfgSet('SAMPLER', $on ? 'on' : 'off');
+    exec(escapeshellarg("$root/scripts/flux-sampler") . ($on ? ' start' : ' stop') . ' >/dev/null 2>&1');
+    echo json_encode(['saved' => $ok, 'on' => $on]);
     exit;
 }
 if ($act !== 'run') {

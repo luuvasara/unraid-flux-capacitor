@@ -147,3 +147,16 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 .fc .fe-key, .fc .fe-src, .fc .fe-answer { text-align: left; }
+
+/* the background history block (HistoryView.php): status by text and border style, not colour alone */
+.fc .fc-hist { border: 1px solid var(--fc-line); border-radius: 4px; padding: 0.4em 1em 0.8em; margin: 0.8em 0; background: var(--fc-surface); }
+.fc .fc-hist .fc-h { margin-top: 0.6em; }
+.fc .fc-hist-cov { text-align: left; }
+.fc .fc-hv { display: inline-block; padding: 0 0.4em; margin-right: 0.3em; border: 1px solid currentColor; border-radius: 3px; font-weight: 600; white-space: nowrap; }
+.fc .fc-hv-good { color: var(--fc-disk); }
+.fc .fc-hv-bad { color: var(--fc-lim); border-width: 2px; }
+.fc .fc-hv-open, .fc .fc-hv-wait { color: var(--fc-muted); border-style: dashed; }
+.fc-hist table.fc-table.fc-hist-t { width: 100%; table-layout: auto; }
+.fc-hist table.fc-table.fc-hist-t th, .fc-hist table.fc-table.fc-hist-t td { white-space: normal; }
+.fc-hist table.fc-table.fc-hist-t td:first-child { white-space: nowrap; }
+.fc-hist table.fc-table.fc-hist-t td:last-child { min-width: 22em; }
