@@ -1,0 +1,440 @@
+[
+ {
+  "key": "QEMU_HARDDISK_VDISK1_35000c50000000001",
+  "slot": "parity",
+  "slot_type": "Parity",
+  "pool": "array",
+  "unraid_id": "QEMU_HARDDISK_VDISK1_35000c50000000001",
+  "device": "sda",
+  "partitions": [
+   "sda1"
+  ],
+  "md": [],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:0:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK1",
+  "wwn": "0x5000c50000000001",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000001",
+   "wwn-0x5000c50000000001"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:0:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000001-part1",
+   "wwn-0x5000c50000000001-part1",
+   "pci-0000:00:03.0-scsi-0:0:0:0-part1"
+  ],
+  "fs": "",
+  "fs_uuid": "",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "QEMU_HARDDISK_VDISK2_35000c50000000002",
+  "slot": "disk1",
+  "slot_type": "Data",
+  "pool": "array",
+  "unraid_id": "QEMU_HARDDISK_VDISK2_35000c50000000002",
+  "device": "sdb",
+  "partitions": [
+   "sdb1"
+  ],
+  "md": [
+   "md1p1",
+   "md1"
+  ],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:1:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK2",
+  "wwn": "0x5000c50000000002",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000002",
+   "wwn-0x5000c50000000002"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:1:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000002-part1",
+   "wwn-0x5000c50000000002-part1",
+   "pci-0000:00:03.0-scsi-0:0:1:0-part1"
+  ],
+  "fs": "xfs",
+  "fs_uuid": "250fe145-56ed-4866-9854-7d791975aab9",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "QEMU_HARDDISK_VDISK6_35000c50000000006",
+  "slot": "dev5",
+  "slot_type": "Unassigned",
+  "pool": "",
+  "unraid_id": "QEMU_HARDDISK_VDISK6_35000c50000000006",
+  "device": "sdc",
+  "partitions": [
+   "sdc1"
+  ],
+  "md": [],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:5:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK6",
+  "wwn": "0x5000c50000000006",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000006",
+   "wwn-0x5000c50000000006"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:5:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000006-part1",
+   "wwn-0x5000c50000000006-part1",
+   "pci-0000:00:03.0-scsi-0:0:5:0-part1"
+  ],
+  "fs": "xfs",
+  "fs_uuid": "1dc479df-707e-474d-b7ff-edd21b5e2046",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "QEMU_HARDDISK_VDISK3_35000c50000000003",
+  "slot": "disk2",
+  "slot_type": "Data",
+  "pool": "array",
+  "unraid_id": "QEMU_HARDDISK_VDISK3_35000c50000000003",
+  "device": "sdd",
+  "partitions": [
+   "sdd1"
+  ],
+  "md": [
+   "md2p1",
+   "md2"
+  ],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:2:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK3",
+  "wwn": "0x5000c50000000003",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000003",
+   "wwn-0x5000c50000000003"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:2:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000003-part1",
+   "wwn-0x5000c50000000003-part1",
+   "pci-0000:00:03.0-scsi-0:0:2:0-part1"
+  ],
+  "fs": "xfs",
+  "fs_uuid": "05dc3278-6097-4dd7-9768-bbbe4c76d1ab",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "QEMU_HARDDISK_VDISK4_35000c50000000004",
+  "slot": "dev3",
+  "slot_type": "Unassigned",
+  "pool": "",
+  "unraid_id": "QEMU_HARDDISK_VDISK4_35000c50000000004",
+  "device": "sde",
+  "partitions": [
+   "sde1"
+  ],
+  "md": [],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:3:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK4",
+  "wwn": "0x5000c50000000004",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000004",
+   "wwn-0x5000c50000000004"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:3:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000004-part1",
+   "wwn-0x5000c50000000004-part1",
+   "pci-0000:00:03.0-scsi-0:0:3:0-part1"
+  ],
+  "fs": "",
+  "fs_uuid": "",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "QEMU_HARDDISK_VDISK7_35000c50000000007",
+  "slot": "dev4",
+  "slot_type": "Unassigned",
+  "pool": "",
+  "unraid_id": "QEMU_HARDDISK_VDISK7_35000c50000000007",
+  "device": "sdf",
+  "partitions": [
+   "sdf1"
+  ],
+  "md": [],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:6:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK7",
+  "wwn": "0x5000c50000000007",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000007",
+   "wwn-0x5000c50000000007"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:6:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000007-part1",
+   "wwn-0x5000c50000000007-part1",
+   "pci-0000:00:03.0-scsi-0:0:6:0-part1"
+  ],
+  "fs": "xfs",
+  "fs_uuid": "c24c0c73-ded0-4982-b7c6-4a1fba2ece72",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "QEMU_HARDDISK_VDISK8_35000c50000000008",
+  "slot": "dev2",
+  "slot_type": "Unassigned",
+  "pool": "",
+  "unraid_id": "QEMU_HARDDISK_VDISK8_35000c50000000008",
+  "device": "sdg",
+  "partitions": [
+   "sdg1"
+  ],
+  "md": [],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:7:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK8",
+  "wwn": "0x5000c50000000008",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000008",
+   "wwn-0x5000c50000000008"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:7:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000008-part1",
+   "wwn-0x5000c50000000008-part1",
+   "pci-0000:00:03.0-scsi-0:0:7:0-part1"
+  ],
+  "fs": "xfs",
+  "fs_uuid": "1bcdf988-92eb-475e-a021-5f1e640bcba2",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "QEMU_HARDDISK_VDISK5_35000c50000000005",
+  "slot": "dev1",
+  "slot_type": "Unassigned",
+  "pool": "",
+  "unraid_id": "QEMU_HARDDISK_VDISK5_35000c50000000005",
+  "device": "sdh",
+  "partitions": [
+   "sdh1"
+  ],
+  "md": [],
+  "mapper": [],
+  "transport": "virtio",
+  "ata": "",
+  "hctl": "0:0:4:0",
+  "scsi_host": "host0",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "",
+  "pci": "0000:00:03.0",
+  "pci_path": [
+   "0000:00:03.0"
+  ],
+  "port_no": null,
+  "model": "QEMU HARDDISK",
+  "serial": "VDISK5",
+  "wwn": "0x5000c50000000005",
+  "size": 17179869184,
+  "rotational": true,
+  "by_id": [
+   "scsi-35000c50000000005",
+   "wwn-0x5000c50000000005"
+  ],
+  "by_path": [
+   "pci-0000:00:03.0-scsi-0:0:4:0"
+  ],
+  "part_links": [
+   "scsi-35000c50000000005-part1",
+   "wwn-0x5000c50000000005-part1",
+   "pci-0000:00:03.0-scsi-0:0:4:0-part1"
+  ],
+  "fs": "xfs",
+  "fs_uuid": "1bcdf988-92eb-475e-a021-5f1e640bcba2",
+  "fs_label": "",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ },
+ {
+  "key": "Kingston_DT_100_G2_TESTSTICK0001-0:0",
+  "slot": "flash",
+  "slot_type": "Flash",
+  "pool": "flash",
+  "unraid_id": "Kingston_DT_100_G2_TESTSTICK0001-0:0",
+  "device": "sdi",
+  "partitions": [
+   "sdi1"
+  ],
+  "md": [],
+  "mapper": [],
+  "transport": "usb",
+  "ata": "",
+  "hctl": "7:0:0:0",
+  "scsi_host": "host7",
+  "sas_port": "",
+  "nvme": "",
+  "usb": "1-1",
+  "pci": "0000:00:02.0",
+  "pci_path": [
+   "0000:00:02.0"
+  ],
+  "port_no": null,
+  "model": "DT 100 G2",
+  "serial": "TESTSTICK0001",
+  "wwn": "",
+  "size": 4009754624,
+  "rotational": true,
+  "by_id": [
+   "usb-Kingston_DT_100_G2_TESTSTICK0001-0:0"
+  ],
+  "by_path": [
+   "pci-0000:00:02.0-usb-0:1:1.0-scsi-0:0:0:0",
+   "pci-0000:00:02.0-usbv2-0:1:1.0-scsi-0:0:0:0"
+  ],
+  "part_links": [
+   "usb-Kingston_DT_100_G2_TESTSTICK0001-0:0-part1",
+   "pci-0000:00:02.0-usb-0:1:1.0-scsi-0:0:0:0-part1",
+   "pci-0000:00:02.0-usbv2-0:1:1.0-scsi-0:0:0:0-part1"
+  ],
+  "fs": "vfat",
+  "fs_uuid": "C22C-1073",
+  "fs_label": "UNRAID",
+  "encrypted": false,
+  "btrfs": null,
+  "zfs": null
+ }
+]

@@ -110,5 +110,21 @@ foreach (glob(__DIR__ . '/replay/cases/*.json') as $c) {
 restore_error_handler();
 check('every replay case renders without a warning', !$bad, implode('; ', array_slice($bad, 0, 3)));
 
+// regression (2026.12.06a, found on the 7.4.0 VM): with a day or more of background history the page feeds
+// facts.disk_access; the engine then gives a measured disk one eur_year number, which crashed the layout (round(null))
+foreach (['example-a', 'example-b'] as $c) {
+    $f = json_decode((string)file_get_contents(__DIR__ . "/hosts/$c.facts.json"), true);
+    $f['disk_access'] = [];
+    foreach ($f['disks'] ?? [] as $d) $f['disk_access'][(string)($d['name'] ?? '')] = ['span_h' => 48.0, 'gaps_min' => array_fill(0, 16, 180.0)];
+    try {
+        $h = FluxLayoutE::render($f, (new FluxEngine($f, $rules))->stack(), '');
+        $okr = preg_match('~Is spin-down worth it, disk by disk.*?<td>\d+ ' . preg_quote(FluxEcon::cur(), '~') . '/year</td>~s', $h) === 1;
+        check("$c with two days of measured gaps: renders, one saving per measured disk", $okr, $okr ? '' : 'no single-number saving row');
+    } catch (Throwable $e) {
+        check("$c with two days of measured gaps: renders, one saving per measured disk", false, $e->getMessage());
+    }
+}
+check('eurYear: range, one number, nothing', FluxLayoutE::eurYear([1.2, 3.6]) === '1-4 ' . FluxEcon::cur() . '/year' && FluxLayoutE::eurYear(5.4) === '5 ' . FluxEcon::cur() . '/year' && FluxLayoutE::eurYear(null) === '-' && FluxLayoutE::eurYear([null, 1]) === '-');
+
 printf("%s: layout, %d checks, %d failure(s)\n", $fails ? 'FAILED' : 'OK', $n, $fails);
 exit($fails ? 1 : 0);

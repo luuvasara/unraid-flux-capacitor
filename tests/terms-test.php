@@ -41,7 +41,7 @@ foreach (glob("$root/rules/*.json") as $f) {
         if ($risk !== 'none') check("risk level \"$risk\" ({$r['id']}) has a glossary label", isset(FluxGlossary::TERMS["risk-$risk"]));
     }
 }
-foreach (['Engine.php', 'Econ.php', 'Render.php', 'Page.php', 'LayoutE.php', 'HistoryView.php', 'History.php', 'Wear.php'] as $f) {
+foreach (['Engine.php', 'Econ.php', 'Render.php', 'Page.php', 'LayoutE.php', 'HistoryView.php', 'History.php', 'Wear.php', 'DiskTalkers.php'] as $f) {
     preg_match_all("~'((?:[^'\\\\]|\\\\.)*)'~", (string)file_get_contents("$root/include/$f"), $m);
     foreach ($m[1] as $s) if (str_contains($s, ' ')) $texts[] = $s;   // sentences, not array keys
 }

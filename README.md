@@ -28,6 +28,11 @@ spin state as Unraid keeps it, interrupts, package C-states) and keeps 14 days. 
 wake rate against the drive's break-even and shows what each spin-down delay would mean in energy and wear. It can be
 switched off on the page.
 
+Flux Capacitor counts how often a disk wakes, not what wakes it. When the separate
+[Disk Talkers](https://forums.unraid.net/topic/198305-plugin-disk-talkers/) plugin is installed and its data is fresh,
+the page shows next to each disk's wake rate the sources Disk Talkers attributes to its newest spin-ups and its awake
+time, labelled as Disk Talkers' attribution. Without it, one note above the wake-rate table says it can add that detail.
+
 Prices are settings on the page (Optional: your prices): the electricity price per kWh, the drive price per TB and a
 currency label. The defaults are the EU average electricity price and an example drive price.
 
@@ -68,6 +73,8 @@ efficiency points come from.
 - The background history reads the same kind of sources once a minute and keeps them in RAM. Once a day and when the
   array stops it writes one compressed snapshot of a few KB to the plugin's folder on the flash drive, so a reboot
   keeps it; it never writes to an array or pool disk.
+- When Disk Talkers is installed, the page reads its data file in RAM (`/tmp/disk.talkers/state.json`). It never
+  writes that file, starts or stops Disk Talkers or calls its control API.
 - The other file it writes on the flash drive is its settings file, when you save the optional power supply form or
   switch the history off. Removing the plugin removes both.
 

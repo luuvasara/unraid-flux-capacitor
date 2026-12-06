@@ -25,7 +25,7 @@ lint_php() {
 }
 json_valid() {
   local f ok=0
-  for f in "$P"/rules/*.json tests/replay/cases/*.json tests/replay/negative/*.json tests/rules/positive.json tests/hosts/*.json tests/hosts/run/*.json tests/sim/vectors.json tests/wear/vectors.json; do
+  for f in "$P"/rules/*.json tests/replay/cases/*.json tests/replay/negative/*.json tests/rules/positive.json tests/hosts/*.json tests/hosts/run/*.json tests/sim/vectors.json tests/wear/vectors.json tests/disktalkers/*.json; do
     jq -e . "$f" >/dev/null || { echo "invalid JSON: $f"; ok=1; }
   done
   return $ok
@@ -98,6 +98,7 @@ step "text: page links, units, command fixes, verdicts, words" php tests/text-li
 step "result layout: waterfall, cause table, keyed on rule ids" php tests/layout-test.php
 step "spin-down vs wear: model.py port (vectors from model.py)" wear_port
 step "background history: 15 days on a fake clock, writes only RAM + flash snapshot" php tests/history-test.php
+step "Disk Talkers: who wakes each disk (VM captures: fresh, stale, absent, blocked, malformed, unknown shapes; DriveMap)" php tests/disktalkers-test.php
 step "CLI" cli
 step "replay score + catalog coverage" scores
 step "no write paths" no_writes

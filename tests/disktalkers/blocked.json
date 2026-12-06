@@ -1,0 +1,20 @@
+{
+ "ok": true,
+ "dependency_blocked": true,
+ "generated_at": "2026-12-06T17:42:44Z",
+ "collector_mode": "dependency-blocked",
+ "dependency": {
+  "name": "Python 3 for UNRAID (6.11+)",
+  "reason": "python3 binary not found on the Unraid host",
+  "support_url": "https://forums.unraid.net/topic/175402-plugin-python-3-for-unraid-611/",
+  "install_hint": "Install `Python 3 for UNRAID (6.11+)` from Community Applications, then refresh this page."
+ },
+ "warnings": [],
+ "mount_audit": [],
+ "array_talkers": [],
+ "disks": [],
+ "history": {
+  "default_period": "daily",
+  "periods": {}
+ }
+}

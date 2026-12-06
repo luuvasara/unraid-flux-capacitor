@@ -27,6 +27,15 @@ final class FluxLayoutE
         'empty-pool' => 'Remove the empty pool SSD', 'wol-on' => 'Turn off Wake-on-LAN', 'sata-lpm-off' => 'SATA link power management on',
         'bios-owns-aspm' => 'Hand ASPM to Linux in the BIOS', 'nvme-no-l1' => 'NVMe link power saving'];
 
+    /** a per-disk saving: a range [lo, hi] for a quiet disk, one number when the background history measured the gaps
+     *  (Engine sets eur_year as a float then; before 2026.12.06a this crashed the page with a day of history) */
+    public static function eurYear($v): string
+    {
+        if (is_array($v) && is_numeric($v[0] ?? null) && is_numeric($v[1] ?? null)) return round((float)$v[0]) . '-' . round((float)$v[1]) . ' ' . FluxEcon::cur() . '/year';
+        if (is_numeric($v)) return round((float)$v) . ' ' . FluxEcon::cur() . '/year';
+        return '-';
+    }
+
     private static function h($s): string
     {
         return FluxPage::h($s);
@@ -274,7 +283,7 @@ final class FluxLayoutE
             $tbl = '';
             if (!empty($e['per_disk']['rows'])) {
                 $rows = array_map(fn($r) => [$r['disk'], $r['verdict'] === 'quiet' ? 'quiet, no I/O' : preg_replace('/ in the .*$/', '', (string)$r['why']),
-                    isset($r['eur_year']) ? round($r['eur_year'][0]) . '-' . round($r['eur_year'][1]) . ' ' . FluxEcon::cur() . '/year' : '-'], $e['per_disk']['rows']);
+                    self::eurYear($r['eur_year'] ?? null)], $e['per_disk']['rows']);
                 $tbl = FluxPage::table(['Disk', 'In the sample', 'If it could spin down'], $rows);
             }
             $o[] = '<details class="fe-more fc-econ"><summary>Is spin-down worth it, disk by disk</summary>' . ($li !== '' ? '<ul>' . $li . '</ul>' : '') . $tbl

@@ -1,0 +1,2558 @@
+{
+ "ok": true,
+ "generated_at": "2026-12-06T17:53:36.073708+00:00",
+ "collector_mode": "fanotify+fuser",
+ "mount_audit": [
+  {
+   "id": "container:6d382e420d984e0addd55eb5f4f605ea4a1342af29429088b261f57f1c3723e2",
+   "name": "bookstack",
+   "kind": "container",
+   "icon": {
+    "type": "image",
+    "value": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/bookstack-logo.png"
+   },
+   "status": "created",
+   "config_url": "/Docker/UpdateContainer?xmlTemplate=edit%3A/boot/config/plugins/dockerMan/templates-user/my-bookstack.xml",
+   "severity": "high",
+   "mounts": [
+    {
+     "source": "/mnt/disk2/appdata/sim-bookstack",
+     "target": "/config",
+     "label": "array path",
+     "severity": "high",
+     "reason": "Direct array path or user0 path; this bypasses pool mounts.",
+     "suggestion": "Use a pool mount only if this data should stay on SSD."
+    }
+   ]
+  },
+  {
+   "id": "container:854cef5ae0ff47084ea67cbdc595eb7a42850943be6bbb361a59d47f0dffc7b9",
+   "name": "freshrss",
+   "kind": "container",
+   "icon": {
+    "type": "image",
+    "value": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/freshrss-icon.png"
+   },
+   "status": "exited",
+   "config_url": "/Docker/UpdateContainer?xmlTemplate=edit%3A/boot/config/plugins/dockerMan/templates-user/my-freshrss.xml",
+   "severity": "high",
+   "mounts": [
+    {
+     "source": "/mnt/disk2/appdata/sim-freshrss",
+     "target": "/config",
+     "label": "array path",
+     "severity": "high",
+     "reason": "Direct array path or user0 path; this bypasses pool mounts.",
+     "suggestion": "Use a pool mount only if this data should stay on SSD."
+    }
+   ]
+  },
+  {
+   "id": "container:f5de315bb3e9881bbba9fd64ddf9d0650d5223fa3a4b89edeec50c4cec599f8f",
+   "name": "healthchecks",
+   "kind": "container",
+   "icon": {
+    "type": "image",
+    "value": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/linuxserver-ls-logo.png"
+   },
+   "status": "created",
+   "config_url": "/Docker/UpdateContainer?xmlTemplate=edit%3A/boot/config/plugins/dockerMan/templates-user/my-healthchecks.xml",
+   "severity": "high",
+   "mounts": [
+    {
+     "source": "/mnt/disk2/appdata/sim-healthchecks",
+     "target": "/config",
+     "label": "array path",
+     "severity": "high",
+     "reason": "Direct array path or user0 path; this bypasses pool mounts.",
+     "suggestion": "Use a pool mount only if this data should stay on SSD."
+    }
+   ]
+  },
+  {
+   "id": "container:c83a5ac44b1e38f57757ed7564a7234f8dbc3b6d6e081d85cd1da4d788473666",
+   "name": "nginx",
+   "kind": "container",
+   "icon": {
+    "type": "image",
+    "value": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/nginx-icon.png"
+   },
+   "status": "created",
+   "config_url": "/Docker/UpdateContainer?xmlTemplate=edit%3A/boot/config/plugins/dockerMan/templates-user/my-nginx.xml",
+   "severity": "high",
+   "mounts": [
+    {
+     "source": "/mnt/disk2/appdata/sim-nginx",
+     "target": "/config",
+     "label": "array path",
+     "severity": "high",
+     "reason": "Direct array path or user0 path; this bypasses pool mounts.",
+     "suggestion": "Use a pool mount only if this data should stay on SSD."
+    },
+    {
+     "source": "/mnt/disk2/appdata/sim-nginx/extra",
+     "target": "/extra",
+     "label": "array path",
+     "severity": "high",
+     "reason": "Direct array path or user0 path; this bypasses pool mounts.",
+     "suggestion": "Use a pool mount only if this data should stay on SSD."
+    }
+   ]
+  }
+ ],
+ "array_talkers": [
+  {
+   "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+   "name": "fcdt-share-reader",
+   "kind": "container",
+   "icon": {
+    "type": "fa",
+    "value": "fa-cube"
+   },
+   "disks": [
+    "disk1",
+    "disk2"
+   ],
+   "disk_count": 2,
+   "active": false,
+   "event_count": 1829
+  },
+  {
+   "id": "service:md5sum",
+   "name": "md5sum",
+   "kind": "service",
+   "icon": {
+    "type": "fa",
+    "value": "fa-cog"
+   },
+   "disks": [
+    "disk2"
+   ],
+   "disk_count": 1,
+   "active": false,
+   "event_count": 120
+  }
+ ],
+ "fleet": {
+  "array_total": 2,
+  "array_spun_up": 2,
+  "pools_total": 0,
+  "nvme": 0,
+  "ssd": 0,
+  "hdd_pools": 0,
+  "unassigned_total": 0,
+  "unassigned_awake": 0
+ },
+ "warnings": [],
+ "disks": [
+  {
+   "id": "disk1",
+   "name": "disk1",
+   "mount": "/mnt/disk1",
+   "device": "md1p1",
+   "fstype": "xfs",
+   "kind": "disk",
+   "status": {
+    "state": "spun_up",
+    "label": "spun up"
+   },
+   "temperature_c": null,
+   "temperature_human": "-",
+   "rates": {
+    "read_bps": 812.9935907886273,
+    "write_bps": 8129.935907886273,
+    "read_human": "812 B/s",
+    "write_human": "7.9 KB/s"
+   },
+   "talkers": [
+    {
+     "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+     "name": "fcdt-share-reader",
+     "kind": "container",
+     "icon": {
+      "type": "fa",
+      "value": "fa-cube"
+     },
+     "active": false,
+     "active_pids": [],
+     "event_pids": [
+      828554
+     ],
+     "pids": [
+      828554
+     ],
+     "paths": [
+      "/mnt/user/absrc/src/AB.Restore.page",
+      "/mnt/user/absrc/src/AB.Settings.page",
+      "/mnt/user/absrc/src/include/ABSnapshot.php",
+      "/mnt/user/absrc/src/include/http.php",
+      "/mnt/user/absrc/src/include/ABIntegrity.php"
+     ],
+     "event_count": 1781,
+     "history_share": 1.0,
+     "estimated_read_bps": 812.9935907886273,
+     "estimated_write_bps": 8129.9359078862735,
+     "estimated_read_human": "812 B/s",
+     "estimated_write_human": "7.9 KB/s",
+     "pid_details": [
+      {
+       "pid": 828554,
+       "active": false,
+       "event_count": 1781,
+       "estimated_read_bps": 812.9935907886273,
+       "estimated_write_bps": 8129.9359078862735,
+       "estimated_read_human": "812 B/s",
+       "estimated_write_human": "7.9 KB/s",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/user/absrc/src/AB.Restore.page",
+        "/mnt/user/absrc/src/AB.Settings.page",
+        "/mnt/user/absrc/src/include/ABSnapshot.php",
+        "/mnt/user/absrc/src/include/http.php",
+        "/mnt/user/absrc/src/include/ABIntegrity.php"
+       ],
+       "open_paths": []
+      }
+     ],
+     "last_seen": "2026-12-06T17:50:30.460596+00:00",
+     "last_seen_ts": 1796579430.4605963
+    }
+   ],
+   "history_talkers": [
+    {
+     "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+     "name": "fcdt-share-reader",
+     "kind": "container",
+     "icon": {
+      "type": "fa",
+      "value": "fa-cube"
+     },
+     "history_share": 1.0
+    }
+   ]
+  },
+  {
+   "id": "disk2",
+   "name": "disk2",
+   "mount": "/mnt/disk2",
+   "device": "md2p1",
+   "fstype": "xfs",
+   "kind": "disk",
+   "status": {
+    "state": "spun_up",
+    "label": "spun up"
+   },
+   "temperature_c": null,
+   "temperature_human": "-",
+   "rates": {
+    "read_bps": 0.0,
+    "write_bps": 0.0,
+    "read_human": "-",
+    "write_human": "-"
+   },
+   "talkers": [
+    {
+     "id": "service:md5sum",
+     "name": "md5sum",
+     "kind": "service",
+     "icon": {
+      "type": "fa",
+      "value": "fa-cog"
+     },
+     "active": false,
+     "active_pids": [],
+     "event_pids": [
+      827549,
+      827620,
+      827667,
+      827800,
+      827849,
+      827896,
+      827941,
+      828003,
+      828065,
+      828103,
+      828233,
+      828281
+     ],
+     "pids": [
+      827549,
+      827620,
+      827667,
+      827800,
+      827849,
+      827896,
+      827941,
+      828003,
+      828065,
+      828103,
+      828233,
+      828281
+     ],
+     "paths": [
+      "/mnt/disk2/rand2.bin",
+      "/mnt/disk2/rand1.bin"
+     ],
+     "event_count": 120,
+     "history_share": 0.7142857142857143,
+     "estimated_read_bps": 0.0,
+     "estimated_write_bps": 0.0,
+     "estimated_read_human": "-",
+     "estimated_write_human": "-",
+     "pid_details": [
+      {
+       "pid": 827549,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 827620,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 827667,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 827800,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 827849,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 827896,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 827941,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 828003,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 828065,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 828103,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 828233,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      },
+      {
+       "pid": 828281,
+       "active": false,
+       "event_count": 4,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/disk2/rand2.bin",
+        "/mnt/disk2/rand1.bin"
+       ],
+       "open_paths": []
+      }
+     ],
+     "last_seen": "2026-12-06T17:49:47.457219+00:00",
+     "last_seen_ts": 1796579387.457219
+    },
+    {
+     "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+     "name": "fcdt-share-reader",
+     "kind": "container",
+     "icon": {
+      "type": "fa",
+      "value": "fa-cube"
+     },
+     "active": false,
+     "active_pids": [],
+     "event_pids": [
+      828554
+     ],
+     "pids": [
+      828554
+     ],
+     "paths": [
+      "/mnt/user/absrc"
+     ],
+     "event_count": 48,
+     "history_share": 0.2857142857142857,
+     "estimated_read_bps": 0.0,
+     "estimated_write_bps": 0.0,
+     "estimated_read_human": "-",
+     "estimated_write_human": "-",
+     "pid_details": [
+      {
+       "pid": 828554,
+       "active": false,
+       "event_count": 48,
+       "estimated_read_bps": 0.0,
+       "estimated_write_bps": 0.0,
+       "estimated_read_human": "-",
+       "estimated_write_human": "-",
+       "process_read_bps": 0.0,
+       "process_write_bps": 0.0,
+       "process_read_human": "-",
+       "process_write_human": "-",
+       "recent_paths": [
+        "/mnt/user/absrc"
+       ],
+       "open_paths": []
+      }
+     ],
+     "last_seen": "2026-12-06T17:50:30.460380+00:00",
+     "last_seen_ts": 1796579430.4603798
+    }
+   ],
+   "history_talkers": [
+    {
+     "id": "service:md5sum",
+     "name": "md5sum",
+     "kind": "service",
+     "icon": {
+      "type": "fa",
+      "value": "fa-cog"
+     },
+     "history_share": 0.7142857142857143
+    },
+    {
+     "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+     "name": "fcdt-share-reader",
+     "kind": "container",
+     "icon": {
+      "type": "fa",
+      "value": "fa-cube"
+     },
+     "history_share": 0.2857142857142857
+    }
+   ]
+  }
+ ],
+ "history": {
+  "default_period": "daily",
+  "periods": {
+   "daily": {
+    "window_seconds": 86400,
+    "window_human": "1d 0h",
+    "total_spun_up_seconds": 1204.7025475502014,
+    "total_spun_up_human": "20m",
+    "disk_hours": 0.3346395965417226,
+    "disk_hours_human": "0.3 disk-hours",
+    "avg_spun_up_disks": 0.013943316522571775,
+    "avg_spun_up_disks_human": "0.0",
+    "power": {
+     "min_w": 6.0,
+     "max_w": 9.0,
+     "energy_min_kwh": 0.0020078375792503354,
+     "energy_max_kwh": 0.0030117563688755035,
+     "energy_min_human": "2 Wh",
+     "energy_max_human": "3 Wh",
+     "assumption_human": "6-9 W per HDD",
+     "currency_symbol": "€",
+     "tariff_mode": "single",
+     "cost_min": 0.0,
+     "cost_max": 0.0,
+     "cost_min_human": "€0.00",
+     "cost_max_human": "€0.00",
+     "tariff_note_human": "Set your electricity tariff in Settings to estimate cost."
+    },
+    "top_array_talkers": [
+     {
+      "id": "service:Idle (spun up)",
+      "name": "Idle (spun up)",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-moon-o"
+      },
+      "duration_human": "10m",
+      "percent": 49.80482536706823,
+      "percent_human": "50%"
+     },
+     {
+      "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+      "name": "fcdt-share-reader",
+      "kind": "container",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cube"
+      },
+      "duration_human": "6m",
+      "percent": 31.996001062270206,
+      "percent_human": "32%"
+     },
+     {
+      "id": "service:md5sum",
+      "name": "md5sum",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "3m",
+      "percent": 18.03419447889764,
+      "percent_human": "18%"
+     },
+     {
+      "id": "pid:828362",
+      "name": "PID 828362",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "0m",
+      "percent": 0.16497909176391795,
+      "percent_human": "0.2%"
+     }
+    ],
+    "timeline": {
+     "group": "hour",
+     "max_spun_up_disks": 0.37636786562594077,
+     "max_spun_up_disks_human": "0.4",
+     "points": [
+      {
+       "timestamp": 1796493600,
+       "started_at": "2026-12-05T18:00:00+00:00",
+       "label": "20:00",
+       "short_label": "20:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796497200,
+       "started_at": "2026-12-05T19:00:00+00:00",
+       "label": "21:00",
+       "short_label": "21:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796500800,
+       "started_at": "2026-12-05T20:00:00+00:00",
+       "label": "22:00",
+       "short_label": "22:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796504400,
+       "started_at": "2026-12-05T21:00:00+00:00",
+       "label": "23:00",
+       "short_label": "23:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796508000,
+       "started_at": "2026-12-05T22:00:00+00:00",
+       "label": "00:00",
+       "short_label": "00:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796511600,
+       "started_at": "2026-12-05T23:00:00+00:00",
+       "label": "01:00",
+       "short_label": "01:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796515200,
+       "started_at": "2026-12-06T00:00:00+00:00",
+       "label": "02:00",
+       "short_label": "02:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796518800,
+       "started_at": "2026-12-06T01:00:00+00:00",
+       "label": "03:00",
+       "short_label": "03:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796522400,
+       "started_at": "2026-12-06T02:00:00+00:00",
+       "label": "04:00",
+       "short_label": "04:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796526000,
+       "started_at": "2026-12-06T03:00:00+00:00",
+       "label": "05:00",
+       "short_label": "05:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796529600,
+       "started_at": "2026-12-06T04:00:00+00:00",
+       "label": "06:00",
+       "short_label": "06:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796533200,
+       "started_at": "2026-12-06T05:00:00+00:00",
+       "label": "07:00",
+       "short_label": "07:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796536800,
+       "started_at": "2026-12-06T06:00:00+00:00",
+       "label": "08:00",
+       "short_label": "08:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796540400,
+       "started_at": "2026-12-06T07:00:00+00:00",
+       "label": "09:00",
+       "short_label": "09:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796544000,
+       "started_at": "2026-12-06T08:00:00+00:00",
+       "label": "10:00",
+       "short_label": "10:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796547600,
+       "started_at": "2026-12-06T09:00:00+00:00",
+       "label": "11:00",
+       "short_label": "11:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796551200,
+       "started_at": "2026-12-06T10:00:00+00:00",
+       "label": "12:00",
+       "short_label": "12:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796554800,
+       "started_at": "2026-12-06T11:00:00+00:00",
+       "label": "13:00",
+       "short_label": "13:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796558400,
+       "started_at": "2026-12-06T12:00:00+00:00",
+       "label": "14:00",
+       "short_label": "14:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796562000,
+       "started_at": "2026-12-06T13:00:00+00:00",
+       "label": "15:00",
+       "short_label": "15:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796565600,
+       "started_at": "2026-12-06T14:00:00+00:00",
+       "label": "16:00",
+       "short_label": "16:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796569200,
+       "started_at": "2026-12-06T15:00:00+00:00",
+       "label": "17:00",
+       "short_label": "17:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796572800,
+       "started_at": "2026-12-06T16:00:00+00:00",
+       "label": "18:00",
+       "short_label": "18:00",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796576400,
+       "started_at": "2026-12-06T17:00:00+00:00",
+       "label": "19:00",
+       "short_label": "19:00",
+       "avg_spun_up_disks": 0.37636786562594077,
+       "avg_spun_up_disks_human": "0.4",
+       "spun_up_seconds": 1204.7025475502014,
+       "spun_up_human": "20m",
+       "top_talkers": [
+        {
+         "id": "service:Idle (spun up)",
+         "name": "Idle (spun up)",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-moon-o"
+         },
+         "seconds": 600.0,
+         "duration_human": "10m",
+         "percent": 49.80482536706823,
+         "percent_human": "50%"
+        },
+        {
+         "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+         "name": "fcdt-share-reader",
+         "kind": "container",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cube"
+         },
+         "seconds": 385.4566399113587,
+         "duration_human": "6m",
+         "percent": 31.996001062270206,
+         "percent_human": "32%"
+        },
+        {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         },
+         "seconds": 217.25840031743763,
+         "duration_human": "3m",
+         "percent": 18.03419447889764,
+         "percent_human": "18%"
+        }
+       ]
+      }
+     ]
+    },
+    "disks": {
+     "disk1": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.6971658261285887,
+      "spun_up_percent_human": "0.7%",
+      "top_talkers": [
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 302.1742531230076,
+        "duration_human": "5m",
+        "percent": 50.16578635738556,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "pid:828362",
+        "name": "PID 828362",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 0.17702065209311968,
+        "duration_human": "0m",
+        "percent": 0.029388275546207893,
+        "percent_human": "0.0%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "pid:828362",
+         "name": "PID 828362",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk1/absrc/src/AB.Restore.page",
+         "/mnt/disk1/absrc/src/AB.Settings.page",
+         "/mnt/disk1/absrc/src/include/ABSnapshot.php",
+         "/mnt/disk1/absrc/src/include/http.php",
+         "/mnt/disk1/absrc/src/include/ABIntegrity.php"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     },
+     "disk2": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.6971658261285887,
+      "spun_up_percent_human": "0.7%",
+      "top_talkers": [
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:md5sum",
+        "name": "md5sum",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 217.25840031743763,
+        "duration_human": "3m",
+        "percent": 36.06838895779528,
+        "percent_human": "36%"
+       },
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 83.28238678835109,
+        "duration_human": "1m",
+        "percent": 13.826215767154856,
+        "percent_human": "14%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk2/rand2.bin",
+         "/mnt/disk2/rand1.bin"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     }
+    }
+   },
+   "weekly": {
+    "window_seconds": 604800,
+    "window_human": "7d 0h",
+    "total_spun_up_seconds": 1204.7025475502014,
+    "total_spun_up_human": "20m",
+    "disk_hours": 0.3346395965417226,
+    "disk_hours_human": "0.3 disk-hours",
+    "avg_spun_up_disks": 0.0019919023603673963,
+    "avg_spun_up_disks_human": "0.0",
+    "power": {
+     "min_w": 6.0,
+     "max_w": 9.0,
+     "energy_min_kwh": 0.0020078375792503354,
+     "energy_max_kwh": 0.0030117563688755035,
+     "energy_min_human": "2 Wh",
+     "energy_max_human": "3 Wh",
+     "assumption_human": "6-9 W per HDD",
+     "currency_symbol": "€",
+     "tariff_mode": "single",
+     "cost_min": 0.0,
+     "cost_max": 0.0,
+     "cost_min_human": "€0.00",
+     "cost_max_human": "€0.00",
+     "tariff_note_human": "Set your electricity tariff in Settings to estimate cost."
+    },
+    "top_array_talkers": [
+     {
+      "id": "service:Idle (spun up)",
+      "name": "Idle (spun up)",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-moon-o"
+      },
+      "duration_human": "10m",
+      "percent": 49.80482536706823,
+      "percent_human": "50%"
+     },
+     {
+      "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+      "name": "fcdt-share-reader",
+      "kind": "container",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cube"
+      },
+      "duration_human": "6m",
+      "percent": 31.996001062270206,
+      "percent_human": "32%"
+     },
+     {
+      "id": "service:md5sum",
+      "name": "md5sum",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "3m",
+      "percent": 18.03419447889764,
+      "percent_human": "18%"
+     },
+     {
+      "id": "pid:828362",
+      "name": "PID 828362",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "0m",
+      "percent": 0.16497909176391795,
+      "percent_human": "0.2%"
+     }
+    ],
+    "timeline": {
+     "group": "day",
+     "max_spun_up_disks": 0.016825251421562045,
+     "max_spun_up_disks_human": "0.0",
+     "points": [
+      {
+       "timestamp": 1795989600,
+       "started_at": "2026-11-29T22:00:00+00:00",
+       "label": "Mon 30 Nov",
+       "short_label": "Mon",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796076000,
+       "started_at": "2026-11-30T22:00:00+00:00",
+       "label": "Tue 01 Dec",
+       "short_label": "Tue",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796162400,
+       "started_at": "2026-12-01T22:00:00+00:00",
+       "label": "Wed 02 Dec",
+       "short_label": "Wed",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796248800,
+       "started_at": "2026-12-02T22:00:00+00:00",
+       "label": "Thu 03 Dec",
+       "short_label": "Thu",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796335200,
+       "started_at": "2026-12-03T22:00:00+00:00",
+       "label": "Fri 04 Dec",
+       "short_label": "Fri",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796421600,
+       "started_at": "2026-12-04T22:00:00+00:00",
+       "label": "Sat 05 Dec",
+       "short_label": "Sat",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796508000,
+       "started_at": "2026-12-05T22:00:00+00:00",
+       "label": "Sun 06 Dec",
+       "short_label": "Sun",
+       "avg_spun_up_disks": 0.016825251421562045,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 1204.7025475502014,
+       "spun_up_human": "20m",
+       "top_talkers": [
+        {
+         "id": "service:Idle (spun up)",
+         "name": "Idle (spun up)",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-moon-o"
+         },
+         "seconds": 600.0,
+         "duration_human": "10m",
+         "percent": 49.80482536706823,
+         "percent_human": "50%"
+        },
+        {
+         "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+         "name": "fcdt-share-reader",
+         "kind": "container",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cube"
+         },
+         "seconds": 385.4566399113587,
+         "duration_human": "6m",
+         "percent": 31.996001062270206,
+         "percent_human": "32%"
+        },
+        {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         },
+         "seconds": 217.25840031743763,
+         "duration_human": "3m",
+         "percent": 18.03419447889764,
+         "percent_human": "18%"
+        }
+       ]
+      }
+     ]
+    },
+    "disks": {
+     "disk1": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.09959511801836982,
+      "spun_up_percent_human": "0.1%",
+      "top_talkers": [
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 302.1742531230076,
+        "duration_human": "5m",
+        "percent": 50.16578635738556,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "pid:828362",
+        "name": "PID 828362",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 0.17702065209311968,
+        "duration_human": "0m",
+        "percent": 0.029388275546207893,
+        "percent_human": "0.0%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "pid:828362",
+         "name": "PID 828362",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk1/absrc/src/AB.Restore.page",
+         "/mnt/disk1/absrc/src/AB.Settings.page",
+         "/mnt/disk1/absrc/src/include/ABSnapshot.php",
+         "/mnt/disk1/absrc/src/include/http.php",
+         "/mnt/disk1/absrc/src/include/ABIntegrity.php"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     },
+     "disk2": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.09959511801836982,
+      "spun_up_percent_human": "0.1%",
+      "top_talkers": [
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:md5sum",
+        "name": "md5sum",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 217.25840031743763,
+        "duration_human": "3m",
+        "percent": 36.06838895779528,
+        "percent_human": "36%"
+       },
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 83.28238678835109,
+        "duration_human": "1m",
+        "percent": 13.826215767154856,
+        "percent_human": "14%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk2/rand2.bin",
+         "/mnt/disk2/rand1.bin"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     }
+    }
+   },
+   "monthly": {
+    "window_seconds": 2592000,
+    "window_human": "30d 0h",
+    "total_spun_up_seconds": 1204.7025475502014,
+    "total_spun_up_human": "20m",
+    "disk_hours": 0.3346395965417226,
+    "disk_hours_human": "0.3 disk-hours",
+    "avg_spun_up_disks": 0.0004647772174190592,
+    "avg_spun_up_disks_human": "0.0",
+    "power": {
+     "min_w": 6.0,
+     "max_w": 9.0,
+     "energy_min_kwh": 0.0020078375792503354,
+     "energy_max_kwh": 0.0030117563688755035,
+     "energy_min_human": "2 Wh",
+     "energy_max_human": "3 Wh",
+     "assumption_human": "6-9 W per HDD",
+     "currency_symbol": "€",
+     "tariff_mode": "single",
+     "cost_min": 0.0,
+     "cost_max": 0.0,
+     "cost_min_human": "€0.00",
+     "cost_max_human": "€0.00",
+     "tariff_note_human": "Set your electricity tariff in Settings to estimate cost."
+    },
+    "top_array_talkers": [
+     {
+      "id": "service:Idle (spun up)",
+      "name": "Idle (spun up)",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-moon-o"
+      },
+      "duration_human": "10m",
+      "percent": 49.80482536706823,
+      "percent_human": "50%"
+     },
+     {
+      "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+      "name": "fcdt-share-reader",
+      "kind": "container",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cube"
+      },
+      "duration_human": "6m",
+      "percent": 31.996001062270206,
+      "percent_human": "32%"
+     },
+     {
+      "id": "service:md5sum",
+      "name": "md5sum",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "3m",
+      "percent": 18.03419447889764,
+      "percent_human": "18%"
+     },
+     {
+      "id": "pid:828362",
+      "name": "PID 828362",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "0m",
+      "percent": 0.16497909176391795,
+      "percent_human": "0.2%"
+     }
+    ],
+    "timeline": {
+     "group": "day",
+     "max_spun_up_disks": 0.016825251421562045,
+     "max_spun_up_disks_human": "0.0",
+     "points": [
+      {
+       "timestamp": 1794002400,
+       "started_at": "2026-11-06T22:00:00+00:00",
+       "label": "Sat 07 Nov",
+       "short_label": "Sat",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794088800,
+       "started_at": "2026-11-07T22:00:00+00:00",
+       "label": "Sun 08 Nov",
+       "short_label": "Sun",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794175200,
+       "started_at": "2026-11-08T22:00:00+00:00",
+       "label": "Mon 09 Nov",
+       "short_label": "Mon",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794261600,
+       "started_at": "2026-11-09T22:00:00+00:00",
+       "label": "Tue 10 Nov",
+       "short_label": "Tue",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794348000,
+       "started_at": "2026-11-10T22:00:00+00:00",
+       "label": "Wed 11 Nov",
+       "short_label": "Wed",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794434400,
+       "started_at": "2026-11-11T22:00:00+00:00",
+       "label": "Thu 12 Nov",
+       "short_label": "Thu",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794520800,
+       "started_at": "2026-11-12T22:00:00+00:00",
+       "label": "Fri 13 Nov",
+       "short_label": "Fri",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794607200,
+       "started_at": "2026-11-13T22:00:00+00:00",
+       "label": "Sat 14 Nov",
+       "short_label": "Sat",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794693600,
+       "started_at": "2026-11-14T22:00:00+00:00",
+       "label": "Sun 15 Nov",
+       "short_label": "Sun",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794780000,
+       "started_at": "2026-11-15T22:00:00+00:00",
+       "label": "Mon 16 Nov",
+       "short_label": "Mon",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794866400,
+       "started_at": "2026-11-16T22:00:00+00:00",
+       "label": "Tue 17 Nov",
+       "short_label": "Tue",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1794952800,
+       "started_at": "2026-11-17T22:00:00+00:00",
+       "label": "Wed 18 Nov",
+       "short_label": "Wed",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795039200,
+       "started_at": "2026-11-18T22:00:00+00:00",
+       "label": "Thu 19 Nov",
+       "short_label": "Thu",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795125600,
+       "started_at": "2026-11-19T22:00:00+00:00",
+       "label": "Fri 20 Nov",
+       "short_label": "Fri",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795212000,
+       "started_at": "2026-11-20T22:00:00+00:00",
+       "label": "Sat 21 Nov",
+       "short_label": "Sat",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795298400,
+       "started_at": "2026-11-21T22:00:00+00:00",
+       "label": "Sun 22 Nov",
+       "short_label": "Sun",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795384800,
+       "started_at": "2026-11-22T22:00:00+00:00",
+       "label": "Mon 23 Nov",
+       "short_label": "Mon",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795471200,
+       "started_at": "2026-11-23T22:00:00+00:00",
+       "label": "Tue 24 Nov",
+       "short_label": "Tue",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795557600,
+       "started_at": "2026-11-24T22:00:00+00:00",
+       "label": "Wed 25 Nov",
+       "short_label": "Wed",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795644000,
+       "started_at": "2026-11-25T22:00:00+00:00",
+       "label": "Thu 26 Nov",
+       "short_label": "Thu",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795730400,
+       "started_at": "2026-11-26T22:00:00+00:00",
+       "label": "Fri 27 Nov",
+       "short_label": "Fri",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795816800,
+       "started_at": "2026-11-27T22:00:00+00:00",
+       "label": "Sat 28 Nov",
+       "short_label": "Sat",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795903200,
+       "started_at": "2026-11-28T22:00:00+00:00",
+       "label": "Sun 29 Nov",
+       "short_label": "Sun",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1795989600,
+       "started_at": "2026-11-29T22:00:00+00:00",
+       "label": "Mon 30 Nov",
+       "short_label": "Mon",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796076000,
+       "started_at": "2026-11-30T22:00:00+00:00",
+       "label": "Tue 01 Dec",
+       "short_label": "Tue",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796162400,
+       "started_at": "2026-12-01T22:00:00+00:00",
+       "label": "Wed 02 Dec",
+       "short_label": "Wed",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796248800,
+       "started_at": "2026-12-02T22:00:00+00:00",
+       "label": "Thu 03 Dec",
+       "short_label": "Thu",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796335200,
+       "started_at": "2026-12-03T22:00:00+00:00",
+       "label": "Fri 04 Dec",
+       "short_label": "Fri",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796421600,
+       "started_at": "2026-12-04T22:00:00+00:00",
+       "label": "Sat 05 Dec",
+       "short_label": "Sat",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796508000,
+       "started_at": "2026-12-05T22:00:00+00:00",
+       "label": "Sun 06 Dec",
+       "short_label": "Sun",
+       "avg_spun_up_disks": 0.016825251421562045,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 1204.7025475502014,
+       "spun_up_human": "20m",
+       "top_talkers": [
+        {
+         "id": "service:Idle (spun up)",
+         "name": "Idle (spun up)",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-moon-o"
+         },
+         "seconds": 600.0,
+         "duration_human": "10m",
+         "percent": 49.80482536706823,
+         "percent_human": "50%"
+        },
+        {
+         "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+         "name": "fcdt-share-reader",
+         "kind": "container",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cube"
+         },
+         "seconds": 385.4566399113587,
+         "duration_human": "6m",
+         "percent": 31.996001062270206,
+         "percent_human": "32%"
+        },
+        {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         },
+         "seconds": 217.25840031743763,
+         "duration_human": "3m",
+         "percent": 18.03419447889764,
+         "percent_human": "18%"
+        }
+       ]
+      }
+     ]
+    },
+    "disks": {
+     "disk1": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.02323886087095296,
+      "spun_up_percent_human": "0.0%",
+      "top_talkers": [
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 302.1742531230076,
+        "duration_human": "5m",
+        "percent": 50.16578635738556,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "pid:828362",
+        "name": "PID 828362",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 0.17702065209311968,
+        "duration_human": "0m",
+        "percent": 0.029388275546207893,
+        "percent_human": "0.0%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "pid:828362",
+         "name": "PID 828362",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk1/absrc/src/AB.Restore.page",
+         "/mnt/disk1/absrc/src/AB.Settings.page",
+         "/mnt/disk1/absrc/src/include/ABSnapshot.php",
+         "/mnt/disk1/absrc/src/include/http.php",
+         "/mnt/disk1/absrc/src/include/ABIntegrity.php"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     },
+     "disk2": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.02323886087095296,
+      "spun_up_percent_human": "0.0%",
+      "top_talkers": [
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:md5sum",
+        "name": "md5sum",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 217.25840031743763,
+        "duration_human": "3m",
+        "percent": 36.06838895779528,
+        "percent_human": "36%"
+       },
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 83.28238678835109,
+        "duration_human": "1m",
+        "percent": 13.826215767154856,
+        "percent_human": "14%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk2/rand2.bin",
+         "/mnt/disk2/rand1.bin"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     }
+    }
+   },
+   "yearly": {
+    "window_seconds": 31536000,
+    "window_human": "365d 0h",
+    "total_spun_up_seconds": 1204.7025475502014,
+    "total_spun_up_human": "20m",
+    "disk_hours": 0.3346395965417226,
+    "disk_hours_human": "0.3 disk-hours",
+    "avg_spun_up_disks": 3.820086718512815e-05,
+    "avg_spun_up_disks_human": "0.0",
+    "power": {
+     "min_w": 6.0,
+     "max_w": 9.0,
+     "energy_min_kwh": 0.0020078375792503354,
+     "energy_max_kwh": 0.0030117563688755035,
+     "energy_min_human": "2 Wh",
+     "energy_max_human": "3 Wh",
+     "assumption_human": "6-9 W per HDD",
+     "currency_symbol": "€",
+     "tariff_mode": "single",
+     "cost_min": 0.0,
+     "cost_max": 0.0,
+     "cost_min_human": "€0.00",
+     "cost_max_human": "€0.00",
+     "tariff_note_human": "Set your electricity tariff in Settings to estimate cost."
+    },
+    "top_array_talkers": [
+     {
+      "id": "service:Idle (spun up)",
+      "name": "Idle (spun up)",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-moon-o"
+      },
+      "duration_human": "10m",
+      "percent": 49.80482536706823,
+      "percent_human": "50%"
+     },
+     {
+      "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+      "name": "fcdt-share-reader",
+      "kind": "container",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cube"
+      },
+      "duration_human": "6m",
+      "percent": 31.996001062270206,
+      "percent_human": "32%"
+     },
+     {
+      "id": "service:md5sum",
+      "name": "md5sum",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "3m",
+      "percent": 18.03419447889764,
+      "percent_human": "18%"
+     },
+     {
+      "id": "pid:828362",
+      "name": "PID 828362",
+      "kind": "service",
+      "icon": {
+       "type": "fa",
+       "value": "fa-cog"
+      },
+      "duration_human": "0m",
+      "percent": 0.16497909176391795,
+      "percent_human": "0.2%"
+     }
+    ],
+    "timeline": {
+     "group": "month",
+     "max_spun_up_disks": 0.0023921772824962214,
+     "max_spun_up_disks_human": "0.0",
+     "points": [
+      {
+       "timestamp": 1767218400,
+       "started_at": "2025-12-31T22:00:00+00:00",
+       "label": "Jan 2026",
+       "short_label": "Jan",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1769896800,
+       "started_at": "2026-01-31T22:00:00+00:00",
+       "label": "Feb 2026",
+       "short_label": "Feb",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1772316000,
+       "started_at": "2026-02-28T22:00:00+00:00",
+       "label": "Mar 2026",
+       "short_label": "Mar",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1774994400,
+       "started_at": "2026-03-31T22:00:00+00:00",
+       "label": "Apr 2026",
+       "short_label": "Apr",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1777586400,
+       "started_at": "2026-04-30T22:00:00+00:00",
+       "label": "May 2026",
+       "short_label": "May",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1780264800,
+       "started_at": "2026-05-31T22:00:00+00:00",
+       "label": "Jun 2026",
+       "short_label": "Jun",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1782856800,
+       "started_at": "2026-06-30T22:00:00+00:00",
+       "label": "Jul 2026",
+       "short_label": "Jul",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1785535200,
+       "started_at": "2026-07-31T22:00:00+00:00",
+       "label": "Aug 2026",
+       "short_label": "Aug",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1788213600,
+       "started_at": "2026-08-31T22:00:00+00:00",
+       "label": "Sep 2026",
+       "short_label": "Sep",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1790805600,
+       "started_at": "2026-09-30T22:00:00+00:00",
+       "label": "Oct 2026",
+       "short_label": "Oct",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1793484000,
+       "started_at": "2026-10-31T22:00:00+00:00",
+       "label": "Nov 2026",
+       "short_label": "Nov",
+       "avg_spun_up_disks": 0.0,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 0.0,
+       "spun_up_human": "-",
+       "top_talkers": []
+      },
+      {
+       "timestamp": 1796076000,
+       "started_at": "2026-11-30T22:00:00+00:00",
+       "label": "Dec 2026",
+       "short_label": "Dec",
+       "avg_spun_up_disks": 0.0023921772824962214,
+       "avg_spun_up_disks_human": "0.0",
+       "spun_up_seconds": 1204.7025475502014,
+       "spun_up_human": "20m",
+       "top_talkers": [
+        {
+         "id": "service:Idle (spun up)",
+         "name": "Idle (spun up)",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-moon-o"
+         },
+         "seconds": 600.0,
+         "duration_human": "10m",
+         "percent": 49.80482536706823,
+         "percent_human": "50%"
+        },
+        {
+         "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+         "name": "fcdt-share-reader",
+         "kind": "container",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cube"
+         },
+         "seconds": 385.4566399113587,
+         "duration_human": "6m",
+         "percent": 31.996001062270206,
+         "percent_human": "32%"
+        },
+        {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         },
+         "seconds": 217.25840031743763,
+         "duration_human": "3m",
+         "percent": 18.03419447889764,
+         "percent_human": "18%"
+        }
+       ]
+      }
+     ]
+    },
+    "disks": {
+     "disk1": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.0019100433592564075,
+      "spun_up_percent_human": "0.0%",
+      "top_talkers": [
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 302.1742531230076,
+        "duration_human": "5m",
+        "percent": 50.16578635738556,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "pid:828362",
+        "name": "PID 828362",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 0.17702065209311968,
+        "duration_human": "0m",
+        "percent": 0.029388275546207893,
+        "percent_human": "0.0%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "pid:828362",
+         "name": "PID 828362",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk1/absrc/src/AB.Restore.page",
+         "/mnt/disk1/absrc/src/AB.Settings.page",
+         "/mnt/disk1/absrc/src/include/ABSnapshot.php",
+         "/mnt/disk1/absrc/src/include/http.php",
+         "/mnt/disk1/absrc/src/include/ABIntegrity.php"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     },
+     "disk2": {
+      "spun_up_seconds": 602.3512737751007,
+      "spun_up_human": "10m",
+      "spun_up_percent": 0.0019100433592564075,
+      "spun_up_percent_human": "0.0%",
+      "top_talkers": [
+       {
+        "id": "service:Idle (spun up)",
+        "name": "Idle (spun up)",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-moon-o"
+        },
+        "seconds": 300.0,
+        "duration_human": "5m",
+        "percent": 49.80482536706823,
+        "percent_human": "50%"
+       },
+       {
+        "id": "service:md5sum",
+        "name": "md5sum",
+        "kind": "service",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cog"
+        },
+        "seconds": 217.25840031743763,
+        "duration_human": "3m",
+        "percent": 36.06838895779528,
+        "percent_human": "36%"
+       },
+       {
+        "id": "container:f407eca9a917b818ff833e50231f2db7f99f7fe9ed9969fcfefb76df08e5ead8",
+        "name": "fcdt-share-reader",
+        "kind": "container",
+        "icon": {
+         "type": "fa",
+         "value": "fa-cube"
+        },
+        "seconds": 83.28238678835109,
+        "duration_human": "1m",
+        "percent": 13.826215767154856,
+        "percent_human": "14%"
+       }
+      ],
+      "sessions": [
+       {
+        "started_at_ts": 1796579116,
+        "started_at": "2026-12-06T17:45:16+00:00",
+        "ended_at_ts": null,
+        "ended_at": null,
+        "duration_seconds": 484.408855676651,
+        "duration_human": "8m",
+        "active": true,
+        "trigger_talker": {
+         "id": "service:md5sum",
+         "name": "md5sum",
+         "kind": "service",
+         "icon": {
+          "type": "fa",
+          "value": "fa-cog"
+         }
+        },
+        "trigger_paths": [
+         "/mnt/disk2/rand2.bin",
+         "/mnt/disk2/rand1.bin"
+        ]
+       }
+      ],
+      "temperature": {
+       "points": [],
+       "min_c": null,
+       "max_c": null,
+       "avg_c": null,
+       "min_human": "-",
+       "max_human": "-",
+       "avg_human": "-"
+      }
+     }
+    }
+   }
+  }
+ }
+}

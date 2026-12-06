@@ -160,3 +160,8 @@
 .fc-hist table.fc-table.fc-hist-t th, .fc-hist table.fc-table.fc-hist-t td { white-space: normal; }
 .fc-hist table.fc-table.fc-hist-t td:first-child { white-space: nowrap; }
 .fc-hist table.fc-table.fc-hist-t td:last-child { min-width: 22em; }
+/* Disk Talkers: who wakes each disk (2026.12.06a) */
+.fc .fc-dt { text-align: left; margin: 0.5em 0; }
+.fc .fc-dt-add { border-left: 3px solid var(--fc-disk); padding: 0.3em 0.7em; background: var(--fc-surface); }
+.fc .fc-dt-warn { border-left: 3px dashed var(--fc-muted); padding: 0.3em 0.7em; }
+.fc .fc-dt-who { display: inline-block; margin-top: 0.2em; }

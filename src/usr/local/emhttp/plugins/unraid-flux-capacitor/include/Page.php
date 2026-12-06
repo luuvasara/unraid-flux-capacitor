@@ -178,7 +178,13 @@ final class FluxPage
         FluxHistory::applyMoney();
         // the background history (scripts/flux-sampler): its own block, and its measured gaps feed the disk economics
         $hist = FluxHistory::summary(time());
-        $o[] = FluxHistoryView::html($hist, FluxHistory::enabled(), is_file(FluxHistory::runDir() . '/sampler.pid'));
+        // who wakes each disk, read-only from the separate Disk Talkers plugin's state file (DiskTalkers.php), matched by DriveMap
+        $dt = FluxDiskTalkers::read(time());
+        $map = [];
+        if ($dt['state'] === 'ok' && $hist !== null && $hist['disks']) {
+            $map = FluxDiskTalkers::match($dt['disks'], array_column($hist['disks'], 'dev', 'name'), FluxDiskTalkers::drives());
+        }
+        $o[] = FluxHistoryView::html($hist, FluxHistory::enabled(), is_file(FluxHistory::runDir() . '/sampler.pid'), $dt, $map);
         $o[] = self::refineHtml($root);
         $facts = is_file("$dir/facts.json") ? json_decode((string)file_get_contents("$dir/facts.json"), true) : null;
         if (is_array($facts) && $hist !== null && $hist['days'] >= 1 && !isset($facts['disk_access'])) {

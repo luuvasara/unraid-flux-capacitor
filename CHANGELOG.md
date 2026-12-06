@@ -2,6 +2,10 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.06a
+- Who wakes each hard disk: when the separate Disk Talkers plugin is installed and its data is fresh, the background history names, next to each disk's wake rate, the sources Disk Talkers attributes to the disk's newest spin-ups and to its awake time (for example a container or a host service), with a link to its page. Flux Capacitor only reads Disk Talkers' data file and labels the names as Disk Talkers' attribution.
+- Without Disk Talkers, one note above the wake-rate table says it can add that detail and how to get it; it is not shown when no hard disk wakes. When its data is missing, old or in a format Flux Capacitor does not know, the page says so and names no source.
+- Fixed: with a day or more of background history and a check result, the page stopped with an error instead of showing the result (the per-disk savings table expected a range where the measured history gives one number).
 ## 2026.12.05h
 - With a currency label other than EUR, a hardware swap shows its cost as a EUR estimate and the saving in kWh and in your currency, without a payback that mixes the two; compare the card price in your currency with the yearly saving. With EUR the payback in years stays.
 ## 2026.12.05g
