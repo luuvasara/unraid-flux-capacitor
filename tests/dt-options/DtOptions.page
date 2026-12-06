@@ -1,0 +1,18 @@
+Menu="FluxCapacitor:9"
+Title="Disk Talkers per disk"
+Markdown="false"
+---
+<?php
+/* Render harness page (tests only, never shipped): the background history block with example data, scenario
+ * ?sc=tower|mixed|on (fixture.php). Works on the 2026.12.06a tree too (its html() ignores the spin-down argument). */
+$fc_root = ($docroot ?? '/usr/local/emhttp') . '/plugins/unraid-flux-capacitor';
+require_once "$fc_root/include/Page.php";
+require_once "$fc_root/dt-fixture.php";
+$sc = preg_replace('/[^a-z]/', '', (string)($_GET['sc'] ?? 'tower'));
+[$s, $dt, $map, $spin] = dt_fixture($sc);
+$fc_dark = in_array(getenv('THEME'), ['black', 'gray'], true);
+?>
+<link rel="stylesheet" href="/plugins/unraid-flux-capacitor/assets/flux.css?v=<?=md5_file("$fc_root/assets/flux.css")?>">
+<div class="fc<?=$fc_dark ? ' fc-dark' : ''?>" id="fc-stack">
+<?=FluxGlossary::mark(FluxHistoryView::html($s, true, true, $dt, $map, $spin), [])?>
+</div>

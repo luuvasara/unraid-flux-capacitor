@@ -7,6 +7,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/History.php';
 require_once __DIR__ . '/DiskTalkers.php';
+require_once __DIR__ . '/SpinDown.php';
 
 final class FluxHistoryView
 {
@@ -18,9 +19,10 @@ final class FluxHistoryView
     }
 
     /** the verdict on one disk's wake rate at a 15 min delay: [class, sentence] */
-    public static function verdict(array $d, float $days): array
+    public static function verdict(array $d, float $days, ?array $spin = null): array
     {
         $r = $d['delays'][0];
+        if ($spin !== null && $spin['min'] === 0) return self::offVerdict($d, $days, $spin);
         $lo = min($r['be']['a_linear_lu'], $r['be']['b_idema']);
         $hi = max($r['be']['a_linear_lu'], $r['be']['b_idema']);
         $seen = $d['spinups'] > 0;
@@ -29,6 +31,11 @@ final class FluxHistoryView
         $be = sprintf('break-even %s (wear as load/unload rating) to %s (IDEMA example) wakes a day', self::num($r['be']['a_linear_lu']), self::num($r['be']['b_idema']));
         if ($days < 1) {
             return ['wait', "$what; less than a day of data is too little to judge"];
+        }
+        // no wake and no energy saved: the disk had no quiet 15 minutes at all (found on the test VM, 2026-12-07: a disk
+        // busy the whole time read "Spin-down pays ... save about 0 EUR a year")
+        if ($rate <= 0 && self::alwaysBusy($r)) {
+            return ['busy', sprintf('no quiet 15 minutes in %s days: it is always in use, so spin-down would not stop it and there is nothing to save', self::num($days))];
         }
         if ($rate <= 0) {
             return ['good', sprintf('no wake in %s days: spin-down would save about %s %s a year, with no wear to pay for', self::num($days), self::num($r['net']['c_none']), FluxEcon::cur())];
@@ -42,6 +49,12 @@ final class FluxHistoryView
         return ['open', "$what: between the $be. The data cannot decide; the most spin-down saves here is about " . self::num($r['net']['c_none']) . ' ' . FluxEcon::cur() . ' a year'];
     }
 
+    /** no energy saved at the 15 min delay: the disk never had a quiet 15 minutes */
+    private static function alwaysBusy(array $r): bool
+    {
+        return (float)$r['kwh_year'] < 0.05;
+    }
+
     /** a hard disk in the table wakes: spin-ups were seen, or it would wake at a 15 min delay */
     public static function anyWakes(array $disks): bool
     {
@@ -51,8 +64,9 @@ final class FluxHistoryView
         return false;
     }
 
-    /** the one line about Disk Talkers above the wake-rate table (once per page); '' when there is nothing to say */
-    public static function dtHtml(?array $dt, array $disks): string
+    /** the one line about Disk Talkers above the wake-rate table (once per page); '' when there is nothing to say.
+     *  $rows: disk name => its Disk Talkers entry (dtOf), for the line that names a source on most disks */
+    public static function dtHtml(?array $dt, array $disks, array $rows = []): string
     {
         if ($dt === null) return '';
         $page = sprintf('<a href="%s">Open Disk Talkers</a>', FluxDiskTalkers::PageUrl);
@@ -63,41 +77,149 @@ final class FluxHistoryView
                 . '<b>Who wakes these disks?</b> This page counts how often each hard disk wakes, not what wakes it. Disk Talkers, a separate plugin by another author, adds that detail: which container, VM, host service or file wakes each disk. '
                 . 'Install it from Apps (Community Applications), search for "Disk Talkers"; see ' . $forum . '. This note goes away when its data is here.</p>';
         }
-        if ($dt['state'] === 'ok') {
-            $span = $dt['period'] ? 'over its last ' . self::h(FluxDiskTalkers::ago((int)$dt['period'])) : 'no history period yet';
-            return '<p class="fc-dt" title="Disk Talkers infers the source from the file access it saw when a disk spun up; Flux Capacitor did not measure it. Ex. &quot;started with plex (container) 2 of 3&quot; = in 2 of the 3 newest spin-ups Disk Talkers kept, plex opened files on the disk first; &quot;its awake time plex (container) 60 %&quot; = plex used the disk for 60 % of the time it was spun up.">'
-                . 'Who wakes each disk, as Disk Talkers attributes it (inferred from file access, ' . $span . '; its data is ' . self::h(FluxDiskTalkers::ago((int)$dt['age'])) . ' old). ' . $page . '.</p>';
-        }
+        if ($dt['state'] === 'ok') return self::dtStatus($dt, $rows);
         return '<p class="fc-dt fc-dt-warn" title="Flux Capacitor names a waker only from fresh Disk Talkers data; it never guesses one. Ex. data older than ' . (FluxDiskTalkers::STALE_S / 60) . ' minutes counts as stale, because its collector writes every 5 seconds.">Who wakes each disk: ' . self::h($dt['why']) . ' ' . $page . '.</p>';
     }
 
-    /** the per-disk line from Disk Talkers ('' unless its data is fresh) */
-    public static function whoHtml(?array $dt, array $map, string $name): string
+    /** spin-down is off for this disk (its own delay or the default is Never): no wake can happen, so no "too early" and
+     *  no measured rate; with a day of gaps, what turning it on would do at 15 min */
+    private static function offVerdict(array $d, float $days, array $spin): array
     {
-        if ($dt === null || $dt['state'] !== 'ok') return '';
-        $id = $map[$name] ?? null;
-        if ($id === null || !isset($dt['disks'][$id])) {
-            return '<br><span class="fc-dt-who fc-muted">Disk Talkers has no entry for this disk (it watches disks with a mounted file system; parity has none).</span>';
-        }
-        $d = $dt['disks'][$id];
-        $lab = fn($n, $k) => self::h($n) . (FluxDiskTalkers::kindLabel($k, $n) !== '' ? ' (' . self::h(FluxDiskTalkers::kindLabel($k, $n)) . ')' : '');
-        $parts = [];
-        if ($d['triggers']) {
-            $total = array_sum(array_column($d['triggers'], 2));
-            $t = [];
-            foreach (array_slice($d['triggers'], 0, 3) as [$n, $k, $c]) $t[] = $lab($n, $k) . ' ' . $c . ' of ' . $total;
-            $parts[] = 'the spin-ups it kept started with ' . implode(', ', $t);
-        }
-        if ($d['awake']) {
-            $t = [];
-            foreach (array_slice($d['awake'], 0, 3) as [$n, $k, $p]) if ($p >= 0.5) $t[] = $lab($n, $k) . ' ' . self::num($p, 0) . ' %';
-            if ($t) $parts[] = 'its awake time ' . implode(', ', $t);
-        }
-        $via = $id !== $name ? ' (as ' . self::h($id) . ')' : '';
-        return '<br><span class="fc-dt-who">Disk Talkers' . $via . ': ' . ($parts ? implode('; ', $parts) : 'no spin-up or access recorded in its window') . '.</span>';
+        $r = $d['delays'][0];
+        $lo = min($r['be']['a_linear_lu'], $r['be']['b_idema']);
+        $hi = max($r['be']['a_linear_lu'], $r['be']['b_idema']);
+        // the default is said once above the table (spinNote); a disk's own Never is said here
+        $own = $spin['own'] ? 'Its own delay is Never. ' : '';
+        if ($days < 1) return ['off', $own . 'Never stops, so no wake to count; a day of history shows what turning spin-down on would do'];
+        $rate = (float)$r['wakes_per_day'];
+        $if = 'If it spun down after 15 min: ' . self::num($rate) . ' wakes a day';
+        $be = sprintf('the break-even %s-%s', self::num($lo), self::num($hi));
+        $max = self::num($r['net']['c_none']) . ' ' . FluxEcon::cur() . ' a year';
+        if ($rate <= 0 && self::alwaysBusy($r)) return ['off', $own . 'In use in every 15 minutes of ' . self::num($days) . ' days: spin-down would not stop it, so turning it on saves nothing here'];
+        if ($rate <= 0) return ['off', $own . "No quiet gap long enough to wake from in " . self::num($days) . " days: turning spin-down on would save about $max, with no wear"];
+        if ($rate < $lo) return ['off', $own . "$if, below $be, so turning it on pays (up to about $max)"];
+        if ($rate > $hi) return ['off', $own . "$if, above $be, so leaving it spinning costs less unless what keeps it busy moves"];
+        return ['off', $own . "$if, between $be: the data cannot decide"];
     }
 
-    public static function html(?array $s, bool $enabled, bool $running, ?array $dt = null, array $map = []): string
+    /** the one line about spin-down settings above the table; '' when every disk spins down */
+    public static function spinNote(?array $spin, array $disks): string
+    {
+        if ($spin === null || !$disks) return '';
+        $off = 0;
+        $own = $ownOff = [];
+        foreach ($disks as $d) {
+            $n = (string)$d['name'];
+            $e = FluxSpinDown::effective($spin, $n);
+            if ($e['min'] === 0) { $off++; if ($e['own']) $ownOff[] = $n; }
+            elseif ($e['own'] && $e['min'] !== null) $own[] = self::h($n) . ' ' . FluxSpinDown::label($e['min']);
+        }
+        if (!$off) return '';
+        $def = FluxSpinDown::minutes($spin['default'] ?? null);
+        $n = count($disks);
+        $txt = '<b>Spin-down is off for ' . ($off === $n ? 'every hard disk' : "$off of $n hard disks") . '.</b> Default spin down delay: ' . ($def === null ? 'not set' : FluxSpinDown::label($def));
+        $txt .= $own ? '; own delay: ' . implode(', ', $own) : ($off === $n && !$ownOff ? ', and no disk has a delay of its own' : '');
+        if ($ownOff) $txt .= '; own delay Never: ' . self::h(implode(', ', $ownOff));
+        return '<p class="fc-sd">' . $txt . '. A disk that never stops never wakes, so for those the Wake rate column says what would happen if it spun down after 15 minutes. '
+            . 'Why it matters: a stopped 3.5-inch disk draws 0.3-1.2 W instead of 3-7 W spinning. Ex. set Settings > Disk Settings, Default spin down delay, to 30 minutes, or give one disk its own delay on its page under Main.</p>';
+    }
+
+    // ------------------------------------------------------------ Disk Talkers per disk: "Woke it" + "Awake time" under each verdict
+
+    /** a Disk Talkers source as the page writes it: placeholders get short plain names */
+    private static function src(string $n): string
+    {
+        if (str_starts_with($n, 'no source seen (idle')) return 'no file access';
+        if (str_starts_with($n, 'no source seen (unattributed')) return 'unattributed access';
+        return $n;
+    }
+
+    /** the kind shown next to a source: containers are the common case and stay unmarked (the status line says so) */
+    private static function kind(string $k, string $n): string
+    {
+        return str_starts_with($n, 'no source seen') || $k === 'container' ? '' : FluxDiskTalkers::kindLabel($k, $n);
+    }
+
+    /** one disk's Disk Talkers entry: null = none for it */
+    private static function dtOf(?array $dt, array $map, string $name): ?array
+    {
+        $id = $map[$name] ?? null;
+        return $id !== null && isset($dt['disks'][$id]) ? $dt['disks'][$id] + ['via' => $id !== $name ? $id : ''] : null;
+    }
+
+    /** the status line: source, window, age and units, said once; then, when one source is the top user of most disks,
+     *  one line naming it (the per-disk chips repeat it on every row, this says the pattern once) */
+    private static function dtStatus(array $dt, array $rows = []): string
+    {
+        $span = $dt['period'] ? 'its last ' . self::h(FluxDiskTalkers::ago((int)$dt['period'])) : 'no history period yet';
+        $o = '<p class="fc-dt"><b>Who uses each disk</b>, from Disk Talkers: inferred from file access over ' . $span
+            . ', data ' . self::h(FluxDiskTalkers::ago((int)$dt['age'])) . ' old. A percentage is the share of the disk\'s awake time; names are containers unless marked (VM, host service, script). '
+            . sprintf('<a href="%s">Open Disk Talkers</a>', FluxDiskTalkers::PageUrl) . '</p>';
+        $lead = self::leadSource($rows);
+        if ($lead !== null) {
+            [$n, $k, $ps, $of] = $lead;
+            $kl = self::kind($k, $n);
+            $o .= '<p class="fc-dt-lead"><b>' . self::h($n) . '</b>' . ($kl !== '' ? ' (' . self::h($kl) . ')' : '') . ' is the top source on ' . count($ps) . ' of ' . $of . ' disks: '
+                . self::num(min($ps), 0) . (min($ps) != max($ps) ? '-' . self::num(max($ps), 0) : '') . ' % of their awake time. Moving its data, or its schedule, changes the most disks.</p>';
+        }
+        return $o;
+    }
+
+    /** the named source that is the top user (largest awake-time share) of more than half the disks Disk Talkers has an
+     *  entry for, at least 3 of them: [name, kind, [disk => percent], disks with an entry]; null when none is. More than
+     *  half means at most one source can qualify, so there are no ties to break. */
+    public static function leadSource(array $rows): ?array
+    {
+        $top = [];
+        $of = 0;
+        foreach ($rows as $disk => $e) {
+            if ($e === null) continue;
+            $of++;
+            $t = $e['awake'][0] ?? null;
+            if ($t === null || self::src((string)$t[0]) !== $t[0]) continue;   // "no file access" is not a source to move
+            $top[$t[0]] ??= [$t[0], (string)$t[1], [], 0];
+            $top[$t[0]][2][$disk] = (float)$t[2];
+        }
+        foreach ($top as $t) if (count($t[2]) >= 3 && count($t[2]) * 2 > $of) { $t[3] = $of; return $t; }
+        return null;
+    }
+
+    /** a source chip with its share as a bar behind the text */
+    private static function chip(string $n, string $k, float $p): string
+    {
+        $s = self::src($n);
+        $kl = self::kind($k, $n);
+        return '<span class="fc-dtc' . ($s !== $n ? ' fc-dtc-none' : '') . '" style="--p:' . (int)round(max(0, min(100, $p))) . '%">' . self::h($s)
+            . ($kl !== '' ? ' <span class="fc-dtc-k">' . self::h($kl) . '</span>' : '') . ' <b>' . self::num($p, 0) . ' %</b></span>';
+    }
+
+    private static function triggersTxt(array $e): string
+    {
+        $total = array_sum(array_column($e['triggers'], 2));
+        $t = [];
+        foreach (array_slice($e['triggers'], 0, 3) as [$n, $k, $c]) {
+            $kl = self::kind($k, $n);
+            $t[] = self::h(self::src($n)) . ($kl !== '' ? ' <span class="fc-dtc-k">' . self::h($kl) . '</span>' : '') . ' <b>' . $c . ' of ' . $total . '</b>';
+        }
+        return implode(', ', $t);
+    }
+
+    /** per disk, under the verdict: "Woke it" (the sources that started its recent spin-ups, with "N of M") and
+     *  "Awake time" (a chip per source with its share); with spin-down off "Busy with" only, since no spin-up then comes from a waker */
+    private static function cellA(?array $e, bool $off): string
+    {
+        if ($e === null) return '<div class="fc-dtw fc-muted">Disk Talkers: no entry for this disk (it watches disks with a mounted file system; parity has none).</div>';
+        // divs, not dl: Unraid's stylesheets lay out dl/dt/dd as its settings form grid
+        $o = '<div class="fc-dtw">';
+        if ($e['triggers'] && !$off) $o .= '<div class="fc-dtw-r"><span class="fc-dtw-k">Woke it</span><span>' . self::triggersTxt($e) . ' <span class="fc-muted">of its recent spin-ups</span></span></div>';
+        $c = [];
+        foreach (array_slice($e['awake'], 0, 3) as [$n, $k, $p]) if ($p >= 0.5) $c[] = self::chip($n, $k, $p);
+        $o .= '<div class="fc-dtw-r"><span class="fc-dtw-k">' . ($off ? 'Busy with' : 'Awake time') . '</span><span>' . ($c ? implode(' ', $c) : '<span class="fc-muted">no access recorded</span>') . '</span></div>';
+        if ($e['via'] !== '') $o .= '<div class="fc-muted">' . (($e['kind'] ?? '') === 'pool' ? 'Disk Talkers counts the pool ' . self::h($e['via']) . ' as one disk; these numbers are for the whole pool.' : 'Disk Talkers calls this disk ' . self::h($e['via']) . '.') . '</div>';
+        return $o . '</div>';
+    }
+
+    public static function html(?array $s, bool $enabled, bool $running, ?array $dt = null, array $map = [], ?array $spin = null): string
     {
         $o = ['<section class="fc-hist fc-scope" aria-labelledby="fc-hist-h"><h3 class="fc-h" id="fc-hist-h">Background history</h3>'];
         $btn = '<button type="button" id="fc-hist-toggle" data-on="' . ($enabled ? '0' : '1') . '">' . ($enabled ? 'Turn background history off' : 'Turn background history on') . '</button>';
@@ -117,16 +239,22 @@ final class FluxHistoryView
             . ($s['last_snapshot'] ? ' Saved to the flash drive ' . self::h(date('Y-m-d H:i', (int)$s['last_snapshot'])) . ($s['snapshot_bytes'] ? ' (' . self::h(number_format((int)$s['snapshot_bytes'])) . ' bytes, once a day and when the array stops)' : '') . '.' : '')
             . ' ' . $btn . '</p>';
         if ($s['disks']) {
-            $note = self::dtHtml($dt, $s['disks']);
+            $o[] = self::spinNote($spin, $s['disks']);
+            $fresh = $dt !== null && $dt['state'] === 'ok';
+            $rows = [];
+            if ($fresh) foreach ($s['disks'] as $d) $rows[(string)$d['name']] = self::dtOf($dt, $map, (string)$d['name']);
+            $note = self::dtHtml($dt, $s['disks'], $rows);
             if ($note !== '') $o[] = $note;
             $o[] = '<div class="fc-tablewrap"><table class="fc-table fc-hist-t"><caption class="fe-vh">Hard disks: wake rate against the break-even</caption><thead><tr>'
                 . '<th scope="col">Disk</th><th scope="col">Drive</th><th scope="col" class="fe-num">Minutes with I/O</th><th scope="col" class="fe-num">Spin-ups a day</th><th scope="col">Wake rate</th></tr></thead><tbody>';
             foreach ($s['disks'] as $d) {
-                [$cls, $txt] = self::verdict($d, $days);
+                $sp = $spin === null ? null : FluxSpinDown::effective($spin, (string)$d['name']);
+                [$cls, $txt] = self::verdict($d, $days, $sp);
+                $who = $fresh ? self::cellA($rows[(string)$d['name']], $sp !== null && $sp['min'] === 0) : '';
                 $p = $d['profile'];
                 $drive = self::h($p['name']) . ' <span class="fc-muted">(' . self::h(number_format($p['price_eur'], 0)) . ' ' . self::h(FluxEcon::cur()) . ')</span>';
                 $o[] = '<tr><td>' . self::h($d['name']) . '</td><td>' . $drive . '</td><td class="fe-num">' . self::h($d['minutes_with_io']) . '</td><td class="fe-num">'
-                    . self::num((float)$d['spinups_per_day']) . '</td><td><span class="fc-hv fc-hv-' . $cls . '">' . self::h(['good' => 'Spin-down pays', 'bad' => 'Find the waker', 'open' => 'Cannot decide', 'wait' => 'Too early'][$cls]) . '</span> ' . self::h($txt) . '.' . self::whoHtml($dt, $map, (string)$d['name']) . '</td></tr>';
+                    . self::num((float)$d['spinups_per_day']) . '</td><td><span class="fc-hv fc-hv-' . $cls . '">' . self::h(['good' => 'Spin-down pays', 'bad' => 'Find the waker', 'open' => 'Cannot decide', 'wait' => 'Too early', 'off' => 'Spin-down off', 'busy' => 'Always busy'][$cls]) . '</span> ' . self::h($txt) . '.' . $who . '</td></tr>';
             }
             $o[] = '</tbody></table></div>';
             foreach ($s['disks'] as $d) {

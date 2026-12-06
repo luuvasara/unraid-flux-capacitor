@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name      "unraid-flux-capacitor">
   <!ENTITY author    "Flux Capacitor project">
-  <!ENTITY version   "2026.12.06a">
+  <!ENTITY version   "2026.12.07a">
   <!ENTITY gitURL    "https://raw.githubusercontent.com/luuvasara/unraid-flux-capacitor/main">
   <!ENTITY pluginURL "&gitURL;/&name;.plg">
   <!ENTITY pkg       "&name;-&version;-x86_64-1.txz">
   <!ENTITY pkgURL    "&gitURL;/packages/&pkg;">
-  <!ENTITY md5       "3acfa4b7b706374c27426eb081a1b537">
+  <!ENTITY md5       "84670c0525bf8e7f44e117ee82e30d38">
 ]>
 <!-- Explains why the server does not idle lower (package C-state blockers, disk wakers, the economics) with sources.
      Install: Plugins, Install Plugin, https://raw.githubusercontent.com/luuvasara/unraid-flux-capacitor/main/unraid-flux-capacitor.plg
@@ -20,6 +20,11 @@
         launch="Settings/FluxCapacitor" pluginURL="&pluginURL;" support="https://github.com/luuvasara/unraid-flux-capacitor/issues">
 
 <CHANGES>
+###2026.12.07a
+- Disk Talkers' attribution now reads per disk: under each wake-rate verdict, "Woke it" names what started the disk's recent spin-ups (for example "plex 2 of 3" of the spin-ups Disk Talkers keeps) and "Awake time" shows each source with its share of the time the disk was spinning, written as a number and drawn as a bar along the bottom of the source's box. One line above the table says once where the data comes from, how old it is and what a percentage means; when one source is the top user of most disks, one more line names it, since moving its data or its schedule changes the most disks.
+- Spin-down set to Never (the default under Settings, Disk Settings, or a disk's own setting) is now said as such: those disks read "Spin-down off" instead of "Too early", which never changed, and with a day of history the page says what a 15 minute delay would do against the break-even. One note above the table says what is set and why it matters: a stopped 3.5-inch disk draws about 0.3-1.2 W instead of 3-7 W. For those disks "Busy with" names what keeps them busy; "Woke it" is left out, because a disk that never stops is not woken by anything.
+- Easier to read: Disk Talkers' placeholders read "no file access" and "unattributed access"; Spin down delay, Woke it, Awake time and No file access open their explanation by click, tap or keyboard; wrapped lines in the wake-rate table are no longer double-spaced, and in a narrow window it shows one block per disk.
+- Fixed: a hard disk in use in every 15 minutes of the history read "Spin-down pays" with a saving of about 0 a year; it now reads "Always busy": spin-down would not stop it, so there is nothing to save.
 ###2026.12.06a
 - Who wakes each hard disk: when the separate Disk Talkers plugin is installed and its data is fresh, the background history names, next to each disk's wake rate, the sources Disk Talkers attributes to the disk's newest spin-ups and to its awake time (for example a container or a host service), with a link to its page. Flux Capacitor only reads Disk Talkers' data file and labels the names as Disk Talkers' attribution.
 - Without Disk Talkers, one note above the wake-rate table says it can add that detail and how to get it; it is not shown when no hard disk wakes. When its data is missing, old or in a format Flux Capacitor does not know, the page says so and names no source.

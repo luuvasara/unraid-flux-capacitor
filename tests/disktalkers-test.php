@@ -150,23 +150,54 @@ $hAbs = FluxHistoryView::html($wake, true, true, $ab, []);
 check('not installed + a disk wakes: the note once per page', substr_count($hAbs, 'Who wakes these disks?') === 1 && substr_count($hAbs, 'fc-dt-add') === 1, (string)substr_count($hAbs, 'Who wakes these disks?'));
 check('the note: what it adds, CA name, forum link, a reason + example tooltip', str_contains($hAbs, 'which container, VM, host service or file wakes each disk') && str_contains($hAbs, '"Disk Talkers"')
     && str_contains($hAbs, 'href="' . FluxDiskTalkers::ForumUrl . '"') && preg_match('/class="fc-dt fc-dt-add" title="Why: [^"]+Ex\. /', $hAbs) === 1);
-check('the note: no per-disk lines', !str_contains($hAbs, 'fc-dt-who'));
+check('the note: no per-disk lines', !str_contains($hAbs, 'fc-dtw'));
 check('not installed + no disk wakes: no note', !str_contains(FluxHistoryView::html($calm, true, true, $ab, []), 'Who wakes these disks?'));
 check('not installed + no hard disk: no note', !str_contains(FluxHistoryView::html(hist([]), true, true, $ab, []), 'Disk Talkers'));
 check('control: wakes only at the 15 min delay (no spin-up seen) also shows it', str_contains(FluxHistoryView::html(hist($names, 0.0, 1.0), true, true, $ab, []), 'Who wakes these disks?'));
 $hOk = FluxHistoryView::html($wake, true, true, $ok, $map);
 check('fresh: the note is gone', !str_contains($hOk, 'Who wakes these disks?'));
-check('fresh: one status line with the age, the window and a link to the Disk Talkers page', substr_count($hOk, 'as Disk Talkers attributes it') === 1 && str_contains($hOk, '10 seconds old') && str_contains($hOk, 'href="/Tools/DiskTalkers"'));
-check('fresh: the attribution is labelled inferred, with a reason + example tooltip', str_contains($hOk, 'inferred from file access') && preg_match('/class="fc-dt" title="[^"]+Ex\. /', $hOk) === 1);
-check('fresh: parity says Disk Talkers has no entry for it', !isset($names['parity']) || str_contains($hOk, 'Disk Talkers has no entry for this disk'));
+check('fresh: one status line with the age, the window and a link to the Disk Talkers page', substr_count($hOk, '<b>Who uses each disk</b>, from Disk Talkers') === 1 && str_contains($hOk, '10 seconds old') && str_contains($hOk, 'href="/Tools/DiskTalkers"'));
+check('fresh: the attribution is labelled inferred and the unit is said once (share of the awake time; containers unmarked)', str_contains($hOk, 'inferred from file access')
+    && substr_count($hOk, "A percentage is the share of the disk's awake time") === 1 && str_contains($hOk, 'names are containers unless marked'));
+check('fresh: the status line explains nothing in a hover-only title any more', preg_match('/class="fc-dt" title=/', $hOk) === 0);
+check('fresh: parity says Disk Talkers has no entry for it', !isset($names['parity']) || str_contains($hOk, 'Disk Talkers: no entry for this disk'));
+// per disk under the verdict: "Woke it" (N of M recent spin-ups) and "Awake time" chips; the 06a sentence is gone
+$withAwake = array_filter($map, fn($id) => !empty($ok['disks'][$id]['awake']));
+$withTrig = array_filter($map, fn($id) => !empty($ok['disks'][$id]['triggers']));
+check('fresh: the example data has disks with awake time and with spin-ups', $withAwake !== [] && $withTrig !== [], count($withAwake) . ' / ' . count($withTrig));
+check('fresh: an "Awake time" line per disk with awake time, each source a chip with its number', substr_count($hOk, '<span class="fc-dtw-k">Awake time</span>') === count($withAwake)
+    && preg_match('~<span class="fc-dtc[^"]*" style="--p:\d+%">[^<]+(?:<span class="fc-dtc-k">[^<]+</span>)? <b>\d+ %</b></span>~', $hOk) === 1, (string)substr_count($hOk, 'fc-dtw-k">Awake time'));
+check('fresh: a "Woke it" line per disk with spin-ups, saying what the count is of', substr_count($hOk, '<span class="fc-dtw-k">Woke it</span>') === count($withTrig)
+    && preg_match('~fc-dtw-k">Woke it</span><span>.*? <b>\d+ of \d+</b>.*?of its recent spin-ups~', $hOk) === 1);
+check('fresh: the 06a sentence is gone (no "the spin-ups it kept", no "(container)", no repeated "Disk Talkers:" per row)', !str_contains($hOk, 'the spin-ups it kept') && !str_contains($hOk, '(container)')
+    && !str_contains($hOk, 'as Disk Talkers attributes it') && substr_count($hOk, 'Disk Talkers:') - substr_count($hOk, 'from Disk Talkers:') <= substr_count($hOk, 'Disk Talkers: no entry'),
+    json_encode([str_contains($hOk, 'the spin-ups it kept'), str_contains($hOk, '(container)'), substr_count($hOk, 'Disk Talkers:'), substr_count($hOk, 'Disk Talkers: no entry')]));
 $hSt = FluxHistoryView::html($wake, true, true, $st, []);
-check('stale: says so, names no source', str_contains($hSt, 'not running now') && !str_contains($hSt, 'fc-dt-who') && !str_contains($hSt, 'Who wakes these disks?'));
+check('stale: says so, names no source', str_contains($hSt, 'not running now') && !str_contains($hSt, 'fc-dtw') && !str_contains($hSt, 'fc-dtc') && !str_contains($hSt, 'Who wakes these disks?'));
 $hBl = FluxHistoryView::html($wake, true, true, $bl, []);
-check('blocked: says the collector is not running', str_contains($hBl, 'collector is not running') && !str_contains($hBl, 'fc-dt-who'));
+check('blocked: says the collector is not running', str_contains($hBl, 'collector is not running') && !str_contains($hBl, 'fc-dtw'));
 $evil = $ok; $k0 = array_key_first($evil['disks']); $evil['disks'][$k0]['triggers'] = [['<img src=x onerror=alert(1)>', 'container', 1]];
 check('a source name with markup is escaped', !str_contains(FluxHistoryView::html(hist([$k0 => 'sdb'], 1.0), true, true, $evil, [$k0 => $k0]), '<img src=x'));
 $page = FluxGlossary::mark($hAbs);
 check('glossary: "Disk Talkers" opens its explanation', str_contains($page, 'popovertarget="fc-tip-disktalkers"') && str_contains($page, 'id="fc-tip-disktalkers"'));
+$pOk = FluxGlossary::mark($hOk);
+check('glossary: "Woke it" and "Awake time" open their explanation (a button: keyboard Tab + Enter, touch)', preg_match('~<button[^>]*popovertarget="fc-tip-dt-woke"~', $pOk) === 1 && preg_match('~<button[^>]*popovertarget="fc-tip-dt-awake"~', $pOk) === 1
+    && str_contains($pOk, 'id="fc-tip-dt-woke"') && str_contains($pOk, 'id="fc-tip-dt-awake"'));
+
+// ------------------------------------------------------------ the line naming a source that tops most disks (example data: 8 array disks, parity, a pool)
+require_once __DIR__ . '/dt-options/fixture.php';
+[$xs, $xdt, $xmap, $xspin] = dt_fixture('on');
+$hx = FluxHistoryView::html($xs, true, true, $xdt, $xmap, $xspin);
+check('lead: qbittorrent named once as the top source on 7 of 9 disks, with the range', substr_count($hx, 'class="fc-dt-lead"') === 1 && str_contains($hx, '<b>qbittorrent</b> is the top source on 7 of 9 disks: 58-71 % of their awake time'),
+    preg_match('~<p class="fc-dt-lead">.*?</p>~', $hx, $mm) ? strip_tags($mm[0]) : 'none');
+$split = $xdt;
+foreach (['disk1', 'disk2', 'disk4'] as $d) { [$a0, $a1] = $split['disks'][$d]['awake']; $split['disks'][$d]['awake'][0] = $a1; $split['disks'][$d]['awake'][1] = $a0; }
+check('lead control: on 4 of 9 disks (not more than half) no source is named', !str_contains(FluxHistoryView::html($xs, true, true, $split, $xmap, $xspin), 'fc-dt-lead'));
+$idle = $xdt;
+foreach ($idle['disks'] as $d => $e) $idle['disks'][$d]['awake'] = [['no source seen (idle while spun up)', 'service', 90.0]];
+check('lead: "no file access" is never named as the source to move', !str_contains(FluxHistoryView::html($xs, true, true, $idle, $xmap, $xspin), 'fc-dt-lead'));
+$two = array_slice($xdt['disks'], 0, 2, true);
+check('lead: with fewer than 3 disks no line (one row says it already)', FluxHistoryView::leadSource(array_map(fn($e) => $e + ['via' => ''], $two)) === null);
 
 // ------------------------------------------------------------ read-only: nothing here writes, starts, stops or calls Disk Talkers
 $src = (string)file_get_contents("$root/include/DiskTalkers.php");

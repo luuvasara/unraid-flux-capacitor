@@ -184,7 +184,8 @@ final class FluxPage
         if ($dt['state'] === 'ok' && $hist !== null && $hist['disks']) {
             $map = FluxDiskTalkers::match($dt['disks'], array_column($hist['disks'], 'dev', 'name'), FluxDiskTalkers::drives());
         }
-        $o[] = FluxHistoryView::html($hist, FluxHistory::enabled(), is_file(FluxHistory::runDir() . '/sampler.pid'), $dt, $map);
+        // each hard disk's spin-down delay from Unraid's own state/config (SpinDown.php): "Never" is said as such, not as "too early"
+        $o[] = FluxHistoryView::html($hist, FluxHistory::enabled(), is_file(FluxHistory::runDir() . '/sampler.pid'), $dt, $map, FluxSpinDown::read());
         $o[] = self::refineHtml($root);
         $facts = is_file("$dir/facts.json") ? json_decode((string)file_get_contents("$dir/facts.json"), true) : null;
         if (is_array($facts) && $hist !== null && $hist['days'] >= 1 && !isset($facts['disk_access'])) {

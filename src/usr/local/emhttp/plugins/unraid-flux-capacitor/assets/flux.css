@@ -155,7 +155,7 @@
 .fc .fc-hv { display: inline-block; padding: 0 0.4em; margin-right: 0.3em; border: 1px solid currentColor; border-radius: 3px; font-weight: 600; white-space: nowrap; }
 .fc .fc-hv-good { color: var(--fc-disk); }
 .fc .fc-hv-bad { color: var(--fc-lim); border-width: 2px; }
-.fc .fc-hv-open, .fc .fc-hv-wait { color: var(--fc-muted); border-style: dashed; }
+.fc .fc-hv-open, .fc .fc-hv-wait, .fc .fc-hv-busy { color: var(--fc-muted); border-style: dashed; }
 .fc-hist table.fc-table.fc-hist-t { width: 100%; table-layout: auto; }
 .fc-hist table.fc-table.fc-hist-t th, .fc-hist table.fc-table.fc-hist-t td { white-space: normal; }
 .fc-hist table.fc-table.fc-hist-t td:first-child { white-space: nowrap; }
@@ -164,4 +164,33 @@
 .fc .fc-dt { text-align: left; margin: 0.5em 0; }
 .fc .fc-dt-add { border-left: 3px solid var(--fc-disk); padding: 0.3em 0.7em; background: var(--fc-surface); }
 .fc .fc-dt-warn { border-left: 3px dashed var(--fc-muted); padding: 0.3em 0.7em; }
-.fc .fc-dt-who { display: inline-block; margin-top: 0.2em; }
+/* spin-down settings + Disk Talkers per disk (2026.12.07a) */
+.fc .fc-sd { text-align: left; border-left: 3px solid var(--fc-hid); padding: 0.3em 0.7em; background: var(--fc-surface); margin: 0.5em 0; }
+.fc .fc-hv-off { color: var(--fc-muted); border-style: dotted; }
+/* a source chip: the share is a bar along its bottom edge (the text stays on the page background, so its contrast is
+ * the theme's own), the number is always written */
+.fc .fc-dtc { display: inline-block; min-width: 9em; padding: 0.05em 0.5em 0.25em; margin: 0.1em 0.3em 0.1em 0; border: 1px solid var(--fc-line); border-radius: 3px;
+  background: linear-gradient(var(--fc-disk), var(--fc-disk)) left bottom / var(--p) 4px no-repeat; white-space: nowrap; }
+.fc .fc-dtc b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fc .fc-dtc-none { border-style: dashed; }
+.fc .fc-dtc-k { color: var(--fc-muted); font-size: 0.85em; }
+/* two labelled lines under the verdict: "Woke it" and "Awake time" (or "Busy with") */
+.fc .fc-dt-lead { text-align: left; margin: 0.2em 0 0.5em; }
+.fc .fc-dtw { margin: 0.4em 0 0; padding-top: 0.3em; border-top: 1px dotted var(--fc-line); }
+.fc .fc-dtw-r { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.8em; margin: 0.15em 0; }
+.fc .fc-dtw-k { font-weight: 600; min-width: 6.5em; }
+/* Unraid's tables set every body cell to height and line-height 2.6rem with nowrap (default-base.css, table:where(...) tbody td):
+ * fine for one-line rows, but wrapped text then runs at double spacing and, in the narrow layout, out of its cell */
+.fc-hist table.fc-table td, .fc-hist table.fc-table th { line-height: 1.5; height: auto; padding-top: 0.45em; padding-bottom: 0.45em; }
+/* narrow windows: the wake-rate table becomes one block per disk */
+@media (max-width: 760px) {
+  .fc-hist table.fc-table.fc-hist-t thead { display: none; }
+  .fc-hist table.fc-table.fc-hist-t, .fc-hist table.fc-table.fc-hist-t tbody, .fc-hist table.fc-table.fc-hist-t tr, .fc-hist table.fc-table.fc-hist-t td { display: block; width: auto; min-width: 0; }
+  .fc-hist table.fc-table.fc-hist-t tr { border-bottom: 1px solid var(--fc-line); padding: 0.4em 0; }
+  .fc-hist table.fc-table.fc-hist-t td { border: 0; padding: 0.1em 0; }
+  .fc-hist table.fc-table.fc-hist-t td:first-child { font-weight: 600; }
+  .fc-hist table.fc-table.fc-hist-t td:last-child { min-width: 0; }
+  .fc-hist table.fc-table.fc-hist-t td:nth-child(3)::before { content: "Minutes with I/O: "; color: var(--fc-muted); }
+  .fc-hist table.fc-table.fc-hist-t td:nth-child(4)::before { content: "Spin-ups a day: "; color: var(--fc-muted); }
+  .fc .fc-dtc { min-width: 0; }
+}

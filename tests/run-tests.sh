@@ -99,6 +99,7 @@ step "result layout: waterfall, cause table, keyed on rule ids" php tests/layout
 step "spin-down vs wear: model.py port (vectors from model.py)" wear_port
 step "background history: 15 days on a fake clock, writes only RAM + flash snapshot" php tests/history-test.php
 step "Disk Talkers: who wakes each disk (VM captures: fresh, stale, absent, blocked, malformed, unknown shapes; DriveMap)" php tests/disktalkers-test.php
+step "spin-down settings from Unraid (Never, own delays, pools, flash fallback) + Disk Talkers per disk (Woke it / Awake time / Busy with)" php tests/spindown-test.php
 step "CLI" cli
 step "replay score + catalog coverage" scores
 step "no write paths" no_writes
