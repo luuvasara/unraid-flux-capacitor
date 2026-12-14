@@ -42,8 +42,16 @@ foreach ($hosts as $h => $facts) {
     check("$h: no term button inside a waterfall or cause button", !preg_match('/<button[^>]*class="fe-(part|x)"[^>]*>(?:(?!<\/button>).)*<button/s', $page));
 }
 
+// example-a's HBA has 7 drives behind it and the capture predates the drive vendor: no SATA card can be suggested for it
+// (F12). For the payback text, a variant: every drive reads vendor "ATA" (as SATA drives do) and the 7th HBA drive is gone,
+// so 6 SATA drives fit an ASM1166-class card
+function sataHba(array $f): array {
+    unset($f['block']['sdg']);
+    foreach ($f['block'] as $dv => $b) if (!str_starts_with((string)$dv, 'nvme')) $f['block'][$dv]['vendor'] = 'ATA';
+    return $f;
+}
 // placement by rule id, PCI address and item kind
-$facts = $hosts['example-a'];
+$facts = sataHba($hosts['example-a']);
 $st = (new FluxEngine($facts, $rules))->stack();
 $parts = FluxLayoutE::parts($st['remainder']);
 $all = array_merge(array_map(fn($b) => [$b, $b['status'] === 'limiting' ? 'floor' : 'waiting'], $st['blockers']),

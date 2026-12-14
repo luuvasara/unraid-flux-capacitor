@@ -8,6 +8,14 @@ require_once "$root/include/Engine.php";
 $rules = FluxEngine::loadRules("$root/rules");
 $fails = 0; $n = 0;
 function check(string $what, bool $ok, string $got = ""): void { global $fails, $n; $n++; echo ($ok ? 'ok   ' : 'FAIL ') . "$what\n"; if (!$ok) $fails++; }
+// example-a's HBA has 7 drives behind it and the capture predates the drive vendor: no SATA card can be suggested for it
+// (F12). For the payback text, a variant: every drive reads vendor "ATA" (as SATA drives do) and the 7th HBA drive is gone,
+// so 6 SATA drives fit an ASM1166-class card
+function sataHba(array $f): array {
+    unset($f['block']['sdg']);
+    foreach ($f['block'] as $dv => $b) if (!str_starts_with((string)$dv, 'nvme')) $f['block'][$dv]['vendor'] = 'ATA';
+    return $f;
+}
 function load(string $h, bool $overlay): array {
     $f = json_decode((string)file_get_contents(__DIR__ . "/hosts/run/$h.facts.json"), true);
     if ($overlay) {
@@ -65,12 +73,17 @@ $q = $st['economics']['quiet'] ?? [];
 check(sprintf('example-a 3.2: quiet drives priced from datasheets (%.0f-%.0f EUR/year for 5 drives)', $q['eur_year'][0] ?? -1, $q['eur_year'][1] ?? -1), str_contains($q['text'] ?? '', "each model's datasheet") && ($q['eur_year'][1] ?? 0) > 25 && ($q['eur_year'][1] ?? 0) < 100);
 // example-a layer 3/4 and ranked list: HBA payback, the PSU question, the UPS's own draw, the wakers to expect once spin-down is on
 $hba = array_values(array_filter($st['blockers'], fn($x) => $x['rule'] === 'hba-no-l1'));
-check('example-a rank 5: HBA swap payback 2.0-3.2 years on card draw alone', $hba && str_contains((string)$hba[0]['effect']['payback'], 'payback 2.0-3.2 years'));
+check('example-a as captured (7 drives on the HBA, drive type not read): no swap saving, the fix says to check first', $hba && $hba[0]['effect']['payback'] === null && $hba[0]['effect']['swap_w'] === null
+    && str_contains(json_encode($hba[0]['fix_via']), 'check before replacing it') && !str_contains(json_encode($hba[0]['fix_via']), 'instead of the HBA'), json_encode($hba[0]['fix_via'] ?? null));
+$stS = (new FluxEngine(sataHba(load('example-a', true)), $rules))->stack();
+$hba = array_values(array_filter($stS['blockers'], fn($x) => $x['rule'] === 'hba-no-l1'));
+check('example-a with 6 SATA drives on the HBA, rank 5: HBA swap payback 2.0-3.2 years on card draw alone', $hba && str_contains((string)$hba[0]['effect']['payback'], 'payback 2.0-3.2 years')
+    && str_contains(json_encode($hba[0]['fix_via']), 'instead of the HBA') && !str_contains(json_encode($hba[0]['fix_via']), 'check before replacing it'));
 // currency label not EUR: the rules' hardware costs are EUR estimates, so no line may compute with both (2026.12.05h)
 require_once "$root/include/Page.php";
 $mixed = function (string $cur) use ($rules): array {
     FluxEcon::setMoney(0.35, $cur);
-    $f = load('example-a', true);
+    $f = sataHba(load('example-a', true));
     $st = (new FluxEngine($f, $rules))->stack();
     $html = FluxLayoutE::render($f, $st, '');
     FluxEcon::setMoney(null, null);

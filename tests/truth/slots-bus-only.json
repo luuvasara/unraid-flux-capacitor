@@ -1,0 +1,995 @@
+{
+ "schema_version": 1,
+ "pcie": {
+  "aspm_policy": "powersave",
+  "devices": [
+   {
+    "bdf": "00:00.0",
+    "class": "Host bridge",
+    "class_code": "0600",
+    "vendor_device": "8086:4660",
+    "name": "Intel Corporation 12th Gen Core Processor Host Bridge/DRAM Registers",
+    "driver": null,
+    "root_port": "00:00.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:02.0",
+    "class": "VGA compatible controller",
+    "class_code": "0300",
+    "vendor_device": "8086:4680",
+    "name": "Intel Corporation Alder Lake-S GT1 [UHD Graphics 770]",
+    "driver": "i915",
+    "root_port": "00:02.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:04.0",
+    "class": "Signal processing controller",
+    "class_code": "1180",
+    "vendor_device": "8086:461d",
+    "name": "Intel Corporation Alder Lake Innovation Platform Framework Processor Participant",
+    "driver": "proc_thermal_pci",
+    "root_port": "00:04.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:06.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:464d",
+    "name": "Intel Corporation 12th Gen Core Processor PCI Express x4 Controller #0",
+    "driver": "pcieport",
+    "root_port": "00:06.0",
+    "upstream": [],
+    "lanes": "cpu",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "16GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:08.0",
+    "class": "System peripheral",
+    "class_code": "0880",
+    "vendor_device": "8086:464f",
+    "name": "Intel Corporation 12th Gen Core Processor Gaussian & Neural Accelerator",
+    "driver": null,
+    "root_port": "00:08.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:0a.0",
+    "class": "Signal processing controller",
+    "class_code": "1180",
+    "vendor_device": "8086:467d",
+    "name": "Intel Corporation Platform Monitoring Technology",
+    "driver": null,
+    "root_port": "00:0a.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:14.0",
+    "class": "USB controller",
+    "class_code": "0c03",
+    "vendor_device": "8086:7ae0",
+    "name": "Intel Corporation 600 Series Chipset Family USB 3.2 Gen 2x2 (20Gbs) XHCI Host Controller",
+    "driver": "xhci_hcd",
+    "root_port": "00:14.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:14.2",
+    "class": "RAM memory",
+    "class_code": "0500",
+    "vendor_device": "8086:7aa7",
+    "name": "Intel Corporation 600 Series Chipset Family Shared SRAM",
+    "driver": null,
+    "root_port": "00:14.2",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:15.0",
+    "class": "Serial bus controller",
+    "class_code": "0c80",
+    "vendor_device": "8086:7acc",
+    "name": "Intel Corporation 600 Series Chipset Family I2C Controller #0",
+    "driver": "intel-lpss",
+    "root_port": "00:15.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:15.1",
+    "class": "Serial bus controller",
+    "class_code": "0c80",
+    "vendor_device": "8086:7acd",
+    "name": "Intel Corporation 600 Series Chipset Family I2C Controller #1",
+    "driver": "intel-lpss",
+    "root_port": "00:15.1",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:15.2",
+    "class": "Serial bus controller",
+    "class_code": "0c80",
+    "vendor_device": "8086:7ace",
+    "name": "Intel Corporation 600 Series Chipset Family I2C Controller #2",
+    "driver": "intel-lpss",
+    "root_port": "00:15.2",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:16.0",
+    "class": "Communication controller",
+    "class_code": "0780",
+    "vendor_device": "8086:7ae8",
+    "name": "Intel Corporation 600 Series Chipset Family CSME HECI #1",
+    "driver": "mei_me",
+    "root_port": "00:16.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:17.0",
+    "class": "SATA controller",
+    "class_code": "0106",
+    "vendor_device": "8086:7ae2",
+    "name": "Intel Corporation 600 Series Chipset Family SATA Controller (AHCI)",
+    "driver": "ahci",
+    "root_port": "00:17.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:1a.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7ac8",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #25",
+    "driver": "pcieport",
+    "root_port": "00:1a.0",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "16GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:1b.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7ac0",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #17",
+    "driver": "pcieport",
+    "root_port": "00:1b.0",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "L0s L1 Enabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 1,
+    "speed": "2.5GT/s",
+    "width": 0,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:1b.4",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7ac4",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #21",
+    "driver": "pcieport",
+    "root_port": "00:1b.4",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:1c.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7ab8",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #1",
+    "driver": "pcieport",
+    "root_port": "00:1c.0",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "L0s L1 Enabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 1,
+    "speed": "2.5GT/s",
+    "width": 0,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:1c.2",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7aba",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #3",
+    "driver": "pcieport",
+    "root_port": "00:1c.2",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 1,
+    "speed": "5GT/s",
+    "width": 1,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:1c.4",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7abc",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #5",
+    "driver": "pcieport",
+    "root_port": "00:1c.4",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:1d.0",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7ab0",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #9",
+    "driver": "pcieport",
+    "root_port": "00:1d.0",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:1d.4",
+    "class": "PCI bridge",
+    "class_code": "0604",
+    "vendor_device": "8086:7ab4",
+    "name": "Intel Corporation 600 Series Chipset Family PCIe Root Port #13",
+    "driver": "pcieport",
+    "root_port": "00:1d.4",
+    "upstream": [],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "16GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "00:1f.0",
+    "class": "ISA bridge",
+    "class_code": "0601",
+    "vendor_device": "8086:7a84",
+    "name": "Intel Corporation Z690 Chipset eSPI Controller",
+    "driver": null,
+    "root_port": "00:1f.0",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:1f.4",
+    "class": "SMBus",
+    "class_code": "0c05",
+    "vendor_device": "8086:7aa3",
+    "name": "Intel Corporation 600 Series Chipset Family SMBus",
+    "driver": "i801_smbus",
+    "root_port": "00:1f.4",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "00:1f.5",
+    "class": "Serial bus controller",
+    "class_code": "0c80",
+    "vendor_device": "8086:7aa4",
+    "name": "Intel Corporation 600 Series Chipset Family SPI (flash) Controller",
+    "driver": null,
+    "root_port": "00:1f.5",
+    "upstream": [],
+    "lanes": "root-complex",
+    "aspm_cap": null,
+    "aspm_ctl": null,
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": null,
+    "width_cap": null,
+    "speed": null,
+    "width": null,
+    "runtime_control": "auto",
+    "runtime_status": "suspended"
+   },
+   {
+    "bdf": "01:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "144d:a808",
+    "name": "Samsung Electronics Co Ltd NVMe SSD Controller SM981/PM981/PM983",
+    "driver": "nvme",
+    "root_port": "00:06.0",
+    "upstream": [
+     "00:06.0"
+    ],
+    "lanes": "cpu",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "16GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "02:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "144d:a808",
+    "name": "Samsung Electronics Co Ltd NVMe SSD Controller SM981/PM981/PM983",
+    "driver": "nvme",
+    "root_port": "00:1a.0",
+    "upstream": [
+     "00:1a.0"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "16GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "04:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "8086:f1aa",
+    "name": "Intel Corporation SSD 670P Series [Keystone Harbor]",
+    "driver": "nvme",
+    "root_port": "00:1b.4",
+    "upstream": [
+     "00:1b.4"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "8GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "06:00.0",
+    "class": "Ethernet controller",
+    "class_code": "0200",
+    "vendor_device": "10ec:8125",
+    "name": "Realtek Semiconductor Co., Ltd. RTL8125 2.5GbE Controller",
+    "driver": "r8125",
+    "root_port": "00:1c.2",
+    "upstream": [
+     "00:1c.2"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L0s L1",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "5GT/s",
+    "width_cap": 1,
+    "speed": "5GT/s",
+    "width": 1,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "07:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "144d:a808",
+    "name": "Samsung Electronics Co Ltd NVMe SSD Controller SM981/PM981/PM983",
+    "driver": "nvme",
+    "root_port": "00:1c.4",
+    "upstream": [
+     "00:1c.4"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "8GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "08:00.0",
+    "class": "Serial Attached SCSI controller",
+    "class_code": "0107",
+    "vendor_device": "1000:0072",
+    "name": "Broadcom / LSI SAS2008 PCI-Express Fusion-MPT SAS-2 [Falcon]",
+    "driver": "mpt3sas",
+    "root_port": "00:1d.0",
+    "upstream": [
+     "00:1d.0"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L0s",
+    "aspm_ctl": "Disabled",
+    "l1ss_cap": null,
+    "l1ss_ctl": null,
+    "speed_cap": "5GT/s",
+    "width_cap": 8,
+    "speed": "5GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   },
+   {
+    "bdf": "09:00.0",
+    "class": "Non-Volatile memory controller",
+    "class_code": "0108",
+    "vendor_device": "144d:a808",
+    "name": "Samsung Electronics Co Ltd NVMe SSD Controller SM981/PM981/PM983",
+    "driver": "nvme",
+    "root_port": "00:1d.4",
+    "upstream": [
+     "00:1d.4"
+    ],
+    "lanes": "chipset",
+    "aspm_cap": "L1",
+    "aspm_ctl": "L1 Enabled",
+    "l1ss_cap": {
+     "PCI-PM_L1.2": true,
+     "PCI-PM_L1.1": true,
+     "ASPM_L1.2": true,
+     "ASPM_L1.1": true,
+     "L1_PM_Substates": true
+    },
+    "l1ss_ctl": {
+     "PCI-PM_L1.2": false,
+     "PCI-PM_L1.1": false,
+     "ASPM_L1.2": false,
+     "ASPM_L1.1": false
+    },
+    "speed_cap": "16GT/s",
+    "width_cap": 4,
+    "speed": "16GT/s",
+    "width": 4,
+    "runtime_control": "auto",
+    "runtime_status": "active"
+   }
+  ]
+ },
+ "slots": [
+  {
+   "designation": "PCIEX16_1",
+   "type": "PCI Express",
+   "usage": "Available",
+   "bus": "0000:ff:01.0",
+   "source": "smbios"
+  },
+  {
+   "designation": "PCIEX1_1",
+   "type": "PCI Express",
+   "usage": "Available",
+   "bus": "0000:ff:1b.2",
+   "source": "smbios"
+  },
+  {
+   "designation": "PCIEX16_2",
+   "type": "PCI Express",
+   "usage": "In Use",
+   "bus": "0000:07:1b.3",
+   "source": "smbios"
+  },
+  {
+   "designation": "PCIEX16_3",
+   "type": "PCI Express",
+   "usage": "In Use",
+   "bus": "0000:08:1b.4",
+   "source": "smbios"
+  },
+  {
+   "designation": "PCIEX16_4",
+   "type": "PCI Express",
+   "usage": "In Use",
+   "bus": "0000:04:1b.5",
+   "source": "smbios"
+  },
+  {
+   "designation": "0",
+   "type": "",
+   "usage": "",
+   "bus": "0000:05:00",
+   "source": "sysfs"
+  }
+ ],
+ "pci_sysfs": {
+  "00:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "1"
+  },
+  "00:02.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "0"
+  },
+  "00:04.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "2"
+  },
+  "00:06.0": {
+   "sec": 1,
+   "sub": 1,
+   "iommu_group": "3"
+  },
+  "00:08.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "4"
+  },
+  "00:0a.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "5"
+  },
+  "00:14.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "6"
+  },
+  "00:14.2": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "6"
+  },
+  "00:15.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "7"
+  },
+  "00:15.1": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "7"
+  },
+  "00:15.2": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "7"
+  },
+  "00:16.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "8"
+  },
+  "00:17.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "9"
+  },
+  "00:1a.0": {
+   "sec": 2,
+   "sub": 2,
+   "iommu_group": "10"
+  },
+  "00:1b.0": {
+   "sec": 3,
+   "sub": 3,
+   "iommu_group": "11"
+  },
+  "00:1b.4": {
+   "sec": 4,
+   "sub": 4,
+   "iommu_group": "12"
+  },
+  "00:1c.0": {
+   "sec": 5,
+   "sub": 5,
+   "iommu_group": "13"
+  },
+  "00:1c.2": {
+   "sec": 6,
+   "sub": 6,
+   "iommu_group": "14"
+  },
+  "00:1c.4": {
+   "sec": 7,
+   "sub": 7,
+   "iommu_group": "15"
+  },
+  "00:1d.0": {
+   "sec": 8,
+   "sub": 8,
+   "iommu_group": "16"
+  },
+  "00:1d.4": {
+   "sec": 9,
+   "sub": 9,
+   "iommu_group": "17"
+  },
+  "00:1f.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "18"
+  },
+  "00:1f.4": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "18"
+  },
+  "00:1f.5": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "18"
+  },
+  "01:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "19"
+  },
+  "02:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "20"
+  },
+  "04:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "21"
+  },
+  "06:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "22"
+  },
+  "07:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "23"
+  },
+  "08:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "24"
+  },
+  "09:00.0": {
+   "sec": null,
+   "sub": null,
+   "iommu_group": "25"
+  }
+ }
+}

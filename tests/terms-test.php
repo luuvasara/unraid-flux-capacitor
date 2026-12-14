@@ -23,7 +23,9 @@ const PLAIN = ['CPU', 'CPUs', 'RAM', 'USB', 'VM', 'VMs', 'SSD', 'SSDs', 'HDD', '
     // names and brands written in capitals, emphasis, the bare marks (shown as [SRC]/[INF], a glossary term), CLI-only
     // headings and words in code comments that the page never shows
     'TrueNAS', 'JMicron', 'ASMedia', 'TV', 'UI', 'KiB', 'DB', 'TBS', 'EMU', 'ALL', 'INF', 'SRC', 'SUMMARY', 'PLATFORMS',
-    'DRIVES', 'ONE', 'EFFORT', 'RISK', 'NOT', 'EXPLAINED', 'FIX', 'KEY', 'CHF', 'RATED', 'SCENARIOS'];
+    'DRIVES', 'ONE', 'EFFORT', 'RISK', 'NOT', 'EXPLAINED', 'FIX', 'KEY', 'CHF', 'RATED', 'SCENARIOS',
+    // product names in the page's one-line scope note (2026.12.14a)
+    'InfluxDB'];
 $glossRe = '~' . implode('|', array_map(fn($t) => '(?:' . $t[1] . ')', FluxGlossary::TERMS)) . '~u';
 $texts = [];
 foreach (glob("$root/rules/*.json") as $f) {
@@ -42,8 +44,13 @@ foreach (glob("$root/rules/*.json") as $f) {
     }
 }
 foreach (['Engine.php', 'Econ.php', 'Render.php', 'Page.php', 'LayoutE.php', 'HistoryView.php', 'History.php', 'Wear.php', 'DiskTalkers.php'] as $f) {
-    preg_match_all("~'((?:[^'\\\\]|\\\\.)*)'~", (string)file_get_contents("$root/include/$f"), $m);
-    foreach ($m[1] as $s) if (str_contains($s, ' ')) $texts[] = $s;   // sentences, not array keys
+    // single-quoted strings by the PHP tokenizer: a regex over the source paired an apostrophe in a comment with the next
+    // quote, so code and comments were checked as text and real strings were skipped (2026.12.11c)
+    foreach (token_get_all((string)file_get_contents("$root/include/$f")) as $tk) {
+        if (!is_array($tk) || $tk[0] !== T_CONSTANT_ENCAPSED_STRING || $tk[1][0] !== "'") continue;
+        $s = strtr(substr($tk[1], 1, -1), ["\\'" => "'", '\\\\' => '\\']);
+        if (str_contains($s, ' ')) $texts[] = $s;   // sentences, not array keys
+    }
 }
 $unknown = [];
 foreach ($texts as $t) {

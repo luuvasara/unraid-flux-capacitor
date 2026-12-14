@@ -95,6 +95,10 @@ fi
 
 exec 9>"$DIR/lock"
 flock -n 9 || { echo "flux-run: a check is running already" >&2; [ "$REASON" = started ] && rm -f "$DIR/scheduled"; exit 0; }
+# from here the marker is ours: it goes on every exit, also when the run is stopped (TERM/INT/HUP); a kill -9 leaves it,
+# and the page then sees that nobody holds the lock (FluxPage::running)
+trap 'rm -f "$DIR/running" "$DIR/facts.json.tmp"' EXIT
+trap 'exit 143' TERM INT HUP
 # a delayed install check is not needed when a check ran meanwhile (ex. the page started one)
 if [ "$REASON" = install ] && [ -s "$DIR/facts.json" ] && [ "$(stat -c %Y "$DIR/facts.json")" -ge "$T0" ]; then exit 0; fi
 START=$(now)

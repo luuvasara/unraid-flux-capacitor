@@ -21,7 +21,19 @@
   var ht = root.querySelector('#fc-hist-toggle');
   if (ht) ht.addEventListener('click', function () {
     ht.disabled = true;
-    post({ action: 'sampler', on: ht.getAttribute('data-on') }).then(function () { location.reload(); }, function () { ht.disabled = false; });
+    var hm = root.querySelector('#fc-hist-msg');
+    post({ action: 'sampler', on: ht.getAttribute('data-on') }).then(function (r) {
+      // the setting not saved, or the sampler did not start or stop: say so instead of showing a state that is not true
+      if (r && (r.applied === false || r.saved === false)) {
+        ht.disabled = false;
+        var act = r.on ? 'start' : 'stop';
+        if (hm) hm.textContent = r.saved === false
+          ? 'Could not save the setting (is the flash drive full or read-only?)' + (r.applied ? '; the sampler did ' + act + ' for now, until the next reboot' : '; the sampler did not ' + act) + '. Try again.'
+          : 'Saved, but the sampler did not ' + act + (r.error ? ': ' + r.error : '') + '. Try again.';
+        return;
+      }
+      location.reload();
+    }, function () { ht.disabled = false; if (hm) hm.textContent = 'Could not reach the server (reload the page if the session expired).'; });
   });
   // the progress block: a bar and a line with the time left (updated every second, not a live region); the status
   // line #fc-msg (role=status) is told once at the start and once at the end, so a screen reader is not flooded
@@ -75,6 +87,8 @@
     var m = root.querySelector('#fc-psu-msg');
     post({ action: 'psu', model: root.querySelector('#fc-psu-model').value, curve: root.querySelector('#fc-psu-curve').value }).then(function (r) {
       m.textContent = r.saved ? 'Saved. It applies from the next check.' : (r.error || 'Could not save.');
+      var src = root.querySelector('#fc-psu-src');
+      if (r.saved && r.source && src) { src.textContent = 'The next check uses: ' + r.source + '.'; }
     }).catch(function () { m.textContent = 'Could not save (reload the page if the session expired).'; });
   });
 
@@ -83,6 +97,19 @@
   if (ps) ps.addEventListener('click', function () {
     var m = root.querySelector('#fc-price-msg');
     post({ action: 'prices', kwh: root.querySelector('#fc-price-kwh').value, per_tb: root.querySelector('#fc-price-tb').value, currency: root.querySelector('#fc-price-cur').value }).then(function (r) {
+      if (r.saved) { m.textContent = 'Saved.'; location.reload(); } else { m.textContent = r.error || 'Could not save.'; }
+    }).catch(function () { m.textContent = 'Could not save (reload the page if the session expired).'; });
+  });
+
+  // Other devices on the UPS: every row as name[] / watts[] pairs (empty rows are skipped by the server), then reload
+  var os = root.querySelector('#fc-other-save');
+  if (os) os.addEventListener('click', function () {
+    var m = root.querySelector('#fc-other-msg');
+    var pairs = [['action', 'other']];
+    Array.prototype.forEach.call(root.querySelectorAll('.fc-other-t tbody tr'), function (tr) {
+      pairs.push(['name[]', tr.querySelector('.fc-other-name').value], ['watts[]', tr.querySelector('.fc-other-w').value]);
+    });
+    post(pairs).then(function (r) {
       if (r.saved) { m.textContent = 'Saved.'; location.reload(); } else { m.textContent = r.error || 'Could not save.'; }
     }).catch(function () { m.textContent = 'Could not save (reload the page if the session expired).'; });
   });

@@ -178,8 +178,10 @@ idle_states() {
       "$(jn "$idx")" "$(js "$name")" "$(js "$desc")" "$(jn "$lat")" "$(jn "$res")" "$(jn $(( ${ub:-0} - ${ua:-0} )))" "$(jn $(( ${tb:-0} - ${ta:-0} )))" "$(jn "$pct")" "$(jn "${db:-0}")"
   done
 }
+# the governor: current_governor (writable, newer kernels) or else current_governor_ro (older ones). Kernels with both
+# files give the same name in each: read one, not both (2026.12.11c printed "menumenu")
 J_CPUIDLE=$(printf '{"driver":%s,"governor":%s,"intel_idle_max_cstate":%s,"states":[%s]}' "$(js "$(rd /sys/devices/system/cpu/cpuidle/current_driver)")" \
-  "$(js "$(rd /sys/devices/system/cpu/cpuidle/current_governor_ro)$(rd /sys/devices/system/cpu/cpuidle/current_governor)")" \
+  "$(js "$(g=$(rd "$R/sys/devices/system/cpu/cpuidle/current_governor"); [ -n "$g" ] || g=$(rd "$R/sys/devices/system/cpu/cpuidle/current_governor_ro"); printf '%s' "$g")")" \
   "$(jn "$(rd /sys/module/intel_idle/parameters/max_cstate)")" "$(idle_states)")
 [ -n "$I_A" ] || note "cpuidle: no idle states in sysfs (virtual machine, or idle driver off); the OS view of idle is unknown"
 
@@ -278,13 +280,33 @@ J_DISKS=$( { ini_disks "$R"/var/local/emhttp/disks.ini array; printf ','; ini_di
 J_DSTAT=$(awk 'FNR==NR{a[$1]=$2" "$3; next} ($1 in a){split(a[$1],x," "); printf "%s\"%s\":{\"reads\":%d,\"writes\":%d}", (c++?",":""), $1, $2-x[1], $3-x[2]}' \
   <(printf '%s\n' "$D_A") <(printf '%s\n' "$D_B"))
 
-# per block device: model (sysfs), completed reads/writes since boot (/proc/diskstats at the end of the window), and the
-# ata port it hangs on. A device in devs.ini but not here is a stale entry (pulled drive).
+# per block device: model, completed reads/writes since boot (/proc/diskstats at the end of the window), and the
+# ata port it hangs on. A device in devs.ini but not here is a stale entry (pulled drive). The model: sysfs device/model is
+# the SCSI INQUIRY product field, 16 characters ("ST24000NM002H-3K"); udev's database (RAM) has the whole ATA model
+# (ID_MODEL, spaces as "_"), used when it starts with the sysfs text
+model_of() { local b=$1 m u; m=$(rd "$b/device/model" | tr -s ' ' | sed 's/ $//')
+  u=$(sed -n 's/^E:ID_MODEL=//p' "$R/run/udev/data/b$(rd "$b/dev")" 2>/dev/null | head -n 1 | tr '_' ' ' | tr -s ' ' | sed 's/ $//')
+  if [ -n "$u" ] && [ "${#u}" -gt "${#m}" ] && [ "${u#"$m"}" != "$u" ]; then printf '%s' "$u"; else printf '%s' "$m"; fi; }
 J_ROT=$(first=1; for b in "$R"/sys/block/sd* "$R"/sys/block/nvme*; do [ -r "$b/queue/rotational" ] || continue; [ $first = 1 ] || printf ','; first=0
   n=${b##*/}; life=$(awk -v d="$n" '$1==d{print $2" "$3; exit}' <<<"$D_B"); ata=$(readlink -f "$b/device" | grep -oE '/ata[0-9]+/' | tr -dc 0-9)
-  printf '"%s":{"rotational":%s,"model":%s,"reads_since_boot":%s,"writes_since_boot":%s,"ata_port":%s,"transport_path":%s}' "$n" "$(jn "$(rd "$b/queue/rotational")")" \
-    "$(js "$(rd "$b/device/model" | tr -s ' ' | sed 's/ $//')")" "$(jn "${life%% *}")" "$(jn "${life##* }")" "$(jn "$ata")" \
-    "$(js "$(readlink -f "$b/device" | sed -E 's#^/sys/devices/##; s#/(host|target|port-)[^/]*.*##')")"; done)
+  printf '"%s":{"rotational":%s,"model":%s,"reads_since_boot":%s,"writes_since_boot":%s,"ata_port":%s,"transport_path":%s,"vendor":%s}' "$n" "$(jn "$(rd "$b/queue/rotational")")" \
+    "$(js "$(model_of "$b")")" "$(jn "${life%% *}")" "$(jn "${life##* }")" "$(jn "$ata")" \
+    "$(js "$(readlink -f "$b/device" | sed -E 's#^/sys/devices/##; s#/(host|target|port-)[^/]*.*##')")" "$(js "$(rd "$b/device/vendor" | tr -s ' ' | sed 's/ $//')")"; done)
+
+# SATA ports with a link up but no block device: a drive the kernel detached (the syslog says "ataN.00: detaching", and the
+# "model number mismatch 'MODEL' != ..." line names the drive that was there), or an enclosure bridge that answers on an
+# empty bay. Only the port, the link speed and the model in the kernel line; no serial
+ATA_USED=" $(for b in "$R"/sys/block/sd*; do [ -e "$b/device" ] || continue; readlink -f "$b/device" | grep -oE '/ata[0-9]+/' | tr -dc 0-9; printf ' '; done) "
+ATA_LOG=$( { kmsg; syslogs; } | grep -oE "ata[0-9]+\.[0-9]+: (detaching|model number mismatch '[^']*')" )
+J_NODRIVE=$(first=1; for l in "$R"/sys/class/ata_link/link*; do
+  n=${l##*/link}; case $n in *[!0-9]*|'') continue ;; esac
+  spd=$(rd "$l/sata_spd"); case $spd in ''|'<unknown>') continue ;; esac
+  case $ATA_USED in *" $n "*) continue ;; esac
+  det=false; grep -q "^ata$n\.[0-9]*: detaching" <<<"$ATA_LOG" && det=true
+  mdl=$(grep "^ata$n\.[0-9]*: model number mismatch" <<<"$ATA_LOG" | tail -n 1 | sed -E "s/^[^']*'([^']*)'.*/\1/")
+  [ $first = 1 ] || printf ','; first=0
+  printf '{"port":%s,"link":%s,"detached":%s,"model":%s}' "$(jn "$n")" "$(js "$spd")" "$det" "$(js "$mdl")"
+done)
 
 # ---------------------------------------------------------------- USB runtime PM
 J_USB=$(first=1; for u in /sys/bus/usb/devices/*; do
@@ -308,7 +330,7 @@ J_NET=$(first=1; for n in /sys/class/net/*; do
   fi
   [ $first = 1 ] || printf ','; first=0
   printf '{"iface":%s,"driver":%s,"pci":%s,"speed_mbps":%s,"operstate":%s,"mtu":%s,"eee":%s,"wol":%s}' "$(js "$i")" "$(js "$drv")" \
-    "$(js "$(readlink -f "$n/device" | grep -oE '[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]$')")" "$(jn "$(rd "$n/speed" 2>/dev/null)")" "$(js "$(rd "$n/operstate")")" \
+    "$(js "$(pa=$(basename "$(readlink -f "$n/device")"); [[ $pa =~ ^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]$ ]] && printf '%s' "${pa#0000:}")")" "$(jn "$(rd "$n/speed" 2>/dev/null)")" "$(js "$(rd "$n/operstate")")" \
     "$(jn "$(rd "$n/mtu")")" "$(js "$eee")" "$(js "$wol")"
 done)
 
@@ -333,9 +355,18 @@ J_UPS=null
 for u in $(ups_names); do
   o=$(timeout 5 upsc "$u" 2>/dev/null)
   g() { sed -n "s/^$1: //p" <<<"$o" | head -1; }
-  J_UPS=$(printf '{"source":"nut","name":%s,"model":%s,"load_pct":%s,"realpower_w":%s,"realpower_nominal_w":%s,"power_nominal_va":%s,"status":%s,"power_va":%s,"driver":%s}' \
+  # outlet groups that the UPS meters itself (NUT outlet.N.realpower in W, outlet.N.power in VA; few units fill them): a
+  # measured figure the "Other devices on the UPS" form can offer instead of an estimate
+  # (the first 8 groups WITH a figure: unmetered groups do not use up the limit)
+  J_OUT=$(k=0; for n in $(sed -n 's/^outlet\.\([0-9]\{1,2\}\)\..*/\1/p' <<<"$o" | sort -un); do
+    rp=$(g "outlet\.$n\.realpower"); va=$(g "outlet\.$n\.power")
+    [ "$(jn "$rp")" != null ] || [ "$(jn "$va")" != null ] || continue
+    k=$((k + 1)); [ "$k" -le 8 ] || break
+    printf '{"n":%s,"desc":%s,"realpower_w":%s,"power_va":%s},' "$n" "$(js "$(g "outlet\.$n\.desc")")" "$(jn "$rp")" "$(jn "$va")"
+  done)
+  J_UPS=$(printf '{"source":"nut","name":%s,"model":%s,"load_pct":%s,"realpower_w":%s,"realpower_nominal_w":%s,"power_nominal_va":%s,"status":%s,"power_va":%s,"driver":%s,"outlets":[%s]}' \
     "$(js "$u")" "$(js "$(g device.model)$( [ -z "$(g device.model)" ] && g ups.model)")" "$(jn "$(g ups.load)")" "$(jn "$(g ups.realpower)")" \
-    "$(jn "$(g ups.realpower.nominal)")" "$(jn "$(g ups.power.nominal)")" "$(js "$(g ups.status)")" "$(jn "$(g ups.power)")" "$(js "$(g driver.name)")")
+    "$(jn "$(g ups.realpower.nominal)")" "$(jn "$(g ups.power.nominal)")" "$(js "$(g ups.status)")" "$(jn "$(g ups.power)")" "$(js "$(g driver.name)")" "${J_OUT%,}")
   break
 done
 if [ "$J_UPS" = null ] && has apcaccess && pgrep -x apcupsd >/dev/null 2>&1; then
@@ -383,17 +414,22 @@ J_LPMEXT=$(printf '{"ports":%s,"populated":%s,"populated_ports":[%s],"sata_ports
 
 # ---------------------------------------------------------------- syslog counts (current file only)
 cnt() { local c; c=$(grep -cE -- "$1" "$R"/var/log/syslog 2>/dev/null | head -1); [ -r "$R"/var/log/syslog ] && printf '%s' "${c:-0}"; }   # grep -c prints 0 on no match (rc 1)
-J_LOG=$(printf '{"aer":%s,"hard_resetting_link":%s,"aspm_disabled_tx_timeout":%s,"tx_timeout":%s,"read_smart":%s,"spinning_up":%s,"spinning_down":%s,"mce":%s,"os_no_aspm_control":%s}' \
-  "$(jn "$(cnt 'AER: (Corrected|Uncorrected|Multiple)')")" "$(jn "$(cnt 'hard resetting link')")" "$(jn "$(cnt 'ASPM disabled on Tx timeout')")" "$(jn "$(cnt 'Tx timeout')")" \
+# which devices the AER lines name, and which SATA ports reset their link: a global count cannot tie an error to a device
+AERDEV=$(grep -E -- 'AER: (Corrected|Uncorrected|Multiple)|PCIe Bus Error' "$R"/var/log/syslog 2>/dev/null | grep -oE '\b[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]\b' | sed 's/^0000://' | sort -u | head -32 | while IFS= read -r x; do printf '%s,' "$(js "$x")"; done)
+HRPORT=$(grep -oE -- 'ata[0-9]+(\.[0-9]+)?: hard resetting link' "$R"/var/log/syslog 2>/dev/null | grep -oE '^ata[0-9]+' | tr -dc '0-9\n' | sort -un | head -64 | paste -sd, -)
+J_LOG=$(printf '{"aer":%s,"aer_devices":[%s],"hard_resetting_link":%s,"hard_reset_ports":[%s],"aspm_disabled_tx_timeout":%s,"tx_timeout":%s,"read_smart":%s,"spinning_up":%s,"spinning_down":%s,"mce":%s,"os_no_aspm_control":%s}' \
+  "$(jn "$(cnt 'AER: (Corrected|Uncorrected|Multiple)')")" "${AERDEV%,}" "$(jn "$(cnt 'hard resetting link')")" "$HRPORT" "$(jn "$(cnt 'ASPM disabled on Tx timeout')")" "$(jn "$(cnt 'Tx timeout')")" \
   "$(jn "$(cnt 'read SMART')")" "$(jn "$(cnt 'spinning up')")" "$(jn "$(cnt 'spinning down')")" "$(jn "$(cnt 'mce:')")" "$(jn "$( { kmsg; syslogs; } | grep -c "OS doesn't have ASPM control")")")
 
 # ---------------------------------------------------------------- Unspin (optional; its own TSV, read only)
+# A W record names the file it saw; that is user data, so only its share (the folder under /mnt/<disk>/) is kept here
 UNSPIN=
-for f in /var/run/unspind.wakeups /boot/config/plugins/unspin/wakeups; do [ -r "$f" ] && { UNSPIN=$f; break; }; done
+for f in "$R"/var/run/unspind.wakeups "$R"/boot/config/plugins/unspin/wakeups; do [ -r "$f" ] && { UNSPIN=$f; break; }; done
 if [ -n "$UNSPIN" ]; then
   J_UNSPIN=$(awk -F'\t' 'function esc(s){ gsub(/\\/,"\\\\",s); gsub(/"/,"\\\"",s); gsub(/[\001-\037]/,"",s); return "\"" s "\"" }
     $1=="C" && NF==5 { c[$3 "\t" $4]+=$5 }
-    $1=="W" && NF==8 { w[++nw]=sprintf("{\"epoch\":%s,\"disk\":%s,\"label\":%s,\"name\":%s,\"access\":%s,\"path\":%s}", ($2 ~ /^[0-9]+$/ ? $2 : "null"), esc($3), esc($4), esc($5), esc($6), esc($7)) }
+    $1=="W" && NF==8 { sh=""; if (match($7, /^\/mnt\/[^\/]+\/[^\/]+/)) { sh=substr($7, RSTART, RLENGTH); sub(/^\/mnt\/[^\/]+\//, "", sh) }
+      w[++nw]=sprintf("{\"epoch\":%s,\"disk\":%s,\"label\":%s,\"name\":%s,\"access\":%s,\"share\":%s}", ($2 ~ /^[0-9]+$/ ? $2 : "null"), esc($3), esc($4), esc($5), esc($6), (sh == "" ? "null" : esc(sh))) }
     END { printf "{\"present\":true,\"counts\":["; k=0; for (x in c) { split(x,p,"\t"); printf "%s{\"disk\":%s,\"label\":%s,\"count\":%d}", (k++?",":""), esc(p[1]), esc(p[2]), c[x] }
           printf "],\"recent\":["; s=nw-49; if (s<1) s=1; for (i=s;i<=nw;i++) printf "%s%s", (i>s?",":""), w[i]; printf "]}" }' "$UNSPIN")
 else J_UNSPIN='{"present":false}'; fi
@@ -408,6 +444,8 @@ J_SELF=$(printf '{"cpu_s":%s,"wall_s":%s}' "$(jn "$CPU_S")" "$(awk -v d=$((T_END
 # in the plugin's own cfg; the engine looks the model up in rules/psu-curves.json
 PSUCFG=$R/boot/config/plugins/unraid-flux-capacitor/unraid-flux-capacitor.cfg
 J_PSU=$(printf '{"model":%s,"curve":%s}' "$(js "$(cfg "$PSUCFG" PSU_MODEL)")" "$(js "$(cfg "$PSUCFG" PSU_CURVE)")")
+# "Other devices on the UPS" (UPS_OTHER, "name=watts|name=watts"): the user's estimates, kept as typed; the engine parses them
+J_OTHER=$(js "$(cfg "$PSUCFG" UPS_OTHER)")
 
 # ---------------------------------------------------------------- slots: where a device physically is
 # SMBIOS type 9 (System Slots) via dmidecode: the board's own slot labels (ex. M2_1, PCIEX16_1) and the bus address of what
@@ -444,6 +482,24 @@ if has php && [ -r "$DMPHP" ]; then
       "device" => $d["device"], "pci" => $d["pci"], "pci_path" => $d["pci_path"], "port_no" => $d["port_no"]];
     echo substr(json_encode($o), 1, -1);' "$DMPHP")
 fi
+# the enclosures the kit's profiles recognise (kit/Enclosure.php, kit/enclosures/*.json; sysfs and DMI only, wakes nothing).
+# A unit with its bays built in (a NAS board, switch "none") names the controller that carries them: that controller is
+# part of the board, not an add-in card (ex. the ASM1166 of an Asustor AS6706T). Same conditions as the drive list.
+ENCPHP=${DMPHP%/DriveMap.php}/Enclosure.php
+J_ENCL=
+if has php && [ -r "$ENCPHP" ]; then
+  # errors go to stderr, never into the document; a failed read leaves the list empty and says so in the notes, since an
+  # on-board controller is then described as an add-in card
+  # shellcheck disable=SC2016  # PHP code
+  J_ENCL=$(DRIVEMAP_ROOT="$R" php -d display_errors=stderr -r 'require $argv[1]; $o = [];
+    foreach ((new DriveEnclosures())->units([]) as $u) $o[] = ["profile" => $u["profile"], "name" => $u["name"], "card" => $u["card"],
+      "switch" => $u["switch"], "controllers" => $u["controllers"], "bays" => array_sum(array_map("count", $u["groups"]))];
+    $j = json_encode($o, JSON_INVALID_UTF8_SUBSTITUTE); if ($j === false) exit(3); echo substr($j, 1, -1);' "$ENCPHP") || encrc=$?
+  if [ -n "${encrc:-}" ] || { [ -n "$J_ENCL" ] && [ "${J_ENCL:0:1}" != "{" ]; }; then
+    note "enclosures: the plugin kit's enclosure profiles could not be read (php exit ${encrc:-0}); a NAS board's own SATA controller is then described as an add-in card"
+    J_ENCL=
+  fi
+fi
 
 # per PCI function: the bus range behind a bridge (which port an empty slot's bus number belongs to) and the IOMMU group
 # (as Tools > System Devices shows it). sysfs attributes only.
@@ -461,5 +517,5 @@ printf '{"schema_version":1,"collector":"flux-collect","collected_at":%s,"window
   "$(js "$(date -Is)")" "$(awk -v u="$DT_US" 'BEGIN{printf "%.2f", u/1e6}')" "$J_HOST" "$J_CPU" "$J_CPUIDLE" "$J_MSR" "$J_RAPL" "$J_FREQ"
 printf '"pcie":{"aspm_policy":%s,"devices":%s},"firmware_aspm":%s,"sata":[%s],"nvme":%s,"disks":[%s],"diskstats_delta":{%s},"usb":[%s],"net":[%s],' \
   "$(js "$POLICY")" "${J_PCI:-[]}" "$J_FWASPM" "$J_SATA" "$J_NVME" "$J_DISKS" "$J_DSTAT" "$J_USB" "$J_NET"
-printf '"interrupts":{"total_per_s":%s,"top":[%s]},"gpu":%s,"block":{%s},"writers":%s,"sata_lpm_ext_ports":%s,"sata_lpm_ext":%s,"containers":[%s],"vms":[%s],"ups":%s,"unraid":%s,"psu":%s,"syslog_counts":%s,"unspin":%s,"slots":[%s],"pci_sysfs":{%s},"drives":[%s],"self_cost":%s,"notes":[%s]}\n' \
-  "$(jn "$IRQ_TOT")" "$J_IRQ" "$J_GPU" "$J_ROT" "$J_WRITERS" "$(jn "$LPMEXT")" "$J_LPMEXT" "${J_CT%,}" "${J_VM%,}" "$J_UPS" "$J_UNRAID" "$J_PSU" "$J_LOG" "$J_UNSPIN" "${J_SLOTS:-}" "${J_PCISYS:-}" "${J_DRIVES:-}" "$J_SELF" "$(IFS=,; printf '%s' "${NOTES[*]-}")"
+printf '"interrupts":{"total_per_s":%s,"top":[%s]},"gpu":%s,"block":{%s},"writers":%s,"sata_lpm_ext_ports":%s,"sata_lpm_ext":%s,"sata_nodrive":[%s],"containers":[%s],"vms":[%s],"ups":%s,"ups_other":%s,"unraid":%s,"psu":%s,"syslog_counts":%s,"unspin":%s,"slots":[%s],"pci_sysfs":{%s},"drives":[%s],"enclosures":[%s],"self_cost":%s,"notes":[%s]}\n' \
+  "$(jn "$IRQ_TOT")" "$J_IRQ" "$J_GPU" "$J_ROT" "$J_WRITERS" "$(jn "$LPMEXT")" "$J_LPMEXT" "${J_NODRIVE:-}" "${J_CT%,}" "${J_VM%,}" "$J_UPS" "$J_OTHER" "$J_UNRAID" "$J_PSU" "$J_LOG" "$J_UNSPIN" "${J_SLOTS:-}" "${J_PCISYS:-}" "${J_DRIVES:-}" "${J_ENCL:-}" "$J_SELF" "$(IFS=,; printf '%s' "${NOTES[*]-}")"

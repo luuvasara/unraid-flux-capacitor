@@ -1,0 +1,29 @@
+#!/bin/bash
+# fake upsc for tests/parser-test.sh: one UPS with two metered outlet groups, eight unmetered ones and a metered group 11, which
+# must still be read (the limit of 8 counts metered groups only) (example data, NUT variable names)
+if [ "${1-}" = -l ]; then echo ups; exit 0; fi
+cat <<'X'
+device.model: Example 1500
+driver.name: usbhid-ups
+outlet.1.desc: PowerShare Outlet 1
+outlet.1.realpower: 18
+outlet.1.status: on
+outlet.2.desc: PowerShare Outlet 2
+outlet.2.power: 25
+outlet.3.desc: Group with no meter
+outlet.3.status: on
+outlet.4.status: on
+outlet.5.status: on
+outlet.6.status: on
+outlet.7.status: on
+outlet.8.status: on
+outlet.9.status: on
+outlet.10.status: on
+outlet.11.desc: Group 11
+outlet.11.realpower: 7
+outlet.desc: Main Outlet
+ups.load: 9
+ups.realpower: 120
+ups.realpower.nominal: 900
+ups.status: OL
+X

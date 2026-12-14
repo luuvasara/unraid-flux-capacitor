@@ -5,6 +5,8 @@ PT="https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop
 GAD="https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/"
 SRC = {
  "k_ahci_ext": s("https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/ahci.c#L1854-L1864","read 2026-12-05 (Linux 6.18.60, the kernel of Unraid 7.4.0)","Therefore, do not enable LPM if the port advertises itself as an external port. if (ap->pflags & ATA_PFLAG_EXTERNAL) { ap->flags |= ATA_FLAG_NO_LPM; ap->target_lpm_policy = ATA_LPM_MAX_POWER;"),
+ "k_detach": s("https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/libata-scsi.c","read 2026-12-11 (Linux 6.18.60, ata_scsi_remove_dev)","ata_dev_info(dev, \"detaching (SCSI %s)\\n\", dev_name(&sdev->sdev_gendev)); scsi_remove_device(sdev);"),
+ "k_same_dev": s("https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/libata-core.c","read 2026-12-11 (Linux 6.18.60, ata_dev_same_device)","if (strcmp(model[0], model[1])) { ata_dev_info(dev, \"model number mismatch '%s' != '%s'\\n\", model[0], model[1]); return 0; }"),
  "k_ahci_mark": s("https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/ahci.c#L1833-L1846","read 2026-12-05 (Linux 6.18.60)","Mark external ports (hotplug-capable, eSATA), unless we were asked to ignore this feature."),
  "k_mask_ext": s("https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/ahci.c#L706-L715","read 2026-12-05 (Linux 6.18.60)","32-bits mask to ignore the external/hotplug capability of ports."),
  "k_lpm_store": s("https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/libata-sata.c#L907-L913","read 2026-12-05 (Linux 6.18.60)","if ((ap->flags & ATA_FLAG_NO_LPM) || !ap->ops->set_lpm) return false; [a write to link_power_management_policy then returns EOPNOTSUPP, line 966]"),
@@ -90,5 +92,6 @@ SRC = {
  "ups_nut_loadonly": s("https://networkupstools.org/ddl/APC/Back-UPS_BX2200MI.html","read 2026-12-05","ups.load 5; ups.realpower.nominal 1200 [an APC Back-UPS device report: load percentage and nominal watts, no ups.realpower]"),
  "ups_homelab": s("https://www.reddit.com/r/homelab/comments/1064zhv/","2023-01-08","APC Smart UPS 500 AVR 11 W, APC Back-UPS 650 4 W (comparable line-interactive units, measured by users)"),
  "s9": s("https://docs.unraid.net/unraid-os/using-unraid-to/manage-storage/array/array-health-and-maintenance/","read 2026-12-04","During this process, all data disks are read simultaneously."),
+ "asustor_bios": s("https://www.asustor.com/en/app_central/app_detail?id=1494&type=0","read 2026-12-12 (version 1.0.0.r7, support model AS67, ADM 4.1.0, last update 2023-02-08)","This app is to upgrade the BIOS on your Jasper Lake-based NAS device. [...] Update BIOS from v1.14/v1.17 to v1.21 or v1.15/v1.18 to v1.22."),
  "sas_spin": s(F+"183655-hba-gegen-asm1166-tauschen/","2024","SAS drives need the SAS Spin Down plugin; a card swap is the discriminating test [diagnostics/patterns.md, cases C-06, C-07, C-13]","INF"),
 }

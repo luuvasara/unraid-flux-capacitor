@@ -6,7 +6,7 @@
  *   start     starts the loop detached at the lowest CPU and I/O priority, unless SAMPLER="off" in the plugin's cfg or one
  *             runs already (the .plg at install and at every boot, event/started)
  *   stop      snapshot, then end the loop (the .plg on remove and update, the page's off switch)
- *   snapshot  write the snapshot now (event/stopping_svcs: before the array stops)
+ *   snapshot  write the snapshot now (event/stopping: when the array stops)
  *   export    model.py load_gaps() input for one disk, as JSON
  * Nothing here sends a command to a disk or writes under /mnt. PHP 8.2 compatible. */
 declare(strict_types=1);
@@ -29,14 +29,22 @@ switch ($cmd) {
         if (!FluxHistory::enabled()) { echo "background history is off (SAMPLER=\"off\")\n"; exit(0); }
         if (($p = samplerPid($pidf)) !== null) { echo "running (pid $p)\n"; exit(0); }
         exec(sprintf('nohup setsid nice -n 19 ionice -c 3 %s run >/dev/null 2>>%s </dev/null &', escapeshellarg(__FILE__), escapeshellarg("$run/sampler.err")));
-        echo "started\n";
+        // started = the loop wrote its pid within 3 s; a loop that died at once (PHP error, missing file) is a failure
+        for ($i = 0; $i < 30 && ($p = samplerPid($pidf)) === null; $i++) usleep(100000);
+        if ($p === null) {
+            $err = trim((string)@file_get_contents("$run/sampler.err"));
+            fwrite(STDERR, 'the sampler did not start' . ($err !== '' ? ': ' . substr($err, -300) : '') . "\n");
+            exit(1);
+        }
+        echo "started (pid $p)\n";
         exit(0);
     case 'stop':
         $b = FluxHistory::snapshot(time());
-        if (($p = samplerPid($pidf)) !== null) exec('kill ' . $p);
+        $rc = 0;
+        if (($p = samplerPid($pidf)) !== null) exec('kill ' . $p, $o, $rc);
         @unlink($pidf);
-        echo 'stopped' . ($b !== null ? ", snapshot $b bytes" : '') . "\n";
-        exit(0);
+        echo 'stopped' . ($b !== null ? ", snapshot $b bytes" : (FluxHistory::$snapshotError !== '' ? ', snapshot not written: ' . FluxHistory::$snapshotError : '')) . "\n";
+        exit($rc === 0 ? 0 : 1);
     case 'run':
         // options after the command word (PHP's getopt() stops at the first non-option, "run")
         $o = [];

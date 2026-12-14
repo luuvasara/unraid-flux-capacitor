@@ -14,7 +14,7 @@ for v in FC_VM_HOST FC_VM_PORT FC_VM_PWFILE FC_VM_LOCK FC_SHOT_SSH FC_SHOT_DOCKE
   [ -n "${!v:-}" ] || { echo "set $v (see tests/vm/vm-test.sh)"; exit 2; }
 done
 DUR=${FC_HIST_S:-7200}
-OUT=$PWD/tests/.work/vm-history; rm -rf "$OUT"; mkdir -p "$OUT"
+OUT=$PWD/tests/.work/vm-history
 H="ssh -o BatchMode=yes -o ConnectTimeout=8 $FC_SHOT_SSH"
 R="ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=60 -p $FC_VM_PORT root@$FC_VM_HOST"
 VER=$(sed -n 's/.*ENTITY version *"\([^"]*\)".*/\1/p' unraid-flux-capacitor.plg)
@@ -22,6 +22,8 @@ PKG=unraid-flux-capacitor-$VER-x86_64-1.txz
 [ -f "packages/$PKG" ] || { echo "build first: packages/$PKG missing"; exit 2; }
 exec 9>"$FC_VM_LOCK"
 flock -w "${FC_VM_LOCK_WAIT:-1800}" 9 || { echo "VM lock busy: giving up"; exit 3; }
+# only the lock holder clears the report dir: a second run that gives up above must not wipe the running one's (F15)
+rm -rf "$OUT"; mkdir -p "$OUT"
 echo "lock held $(date -Is)"
 $R 'cat /etc/unraid-version' | grep -q '7.4.0' || { echo "not the 7.4.0 VM"; exit 4; }
 snap() { $R 'ls -la /var/log/plugins/ /boot/config/plugins/ | grep -v "^total"; ls /usr/local/emhttp/plugins/ | sort; ls -d /var/run/unraid-flux-capacitor 2>&1; grep "^theme=" /boot/config/plugins/dynamix/dynamix.cfg; ls /boot/config/plugins-removed/ /boot/config/plugins-error/ 2>&1' ; }

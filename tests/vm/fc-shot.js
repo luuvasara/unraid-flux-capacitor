@@ -127,9 +127,13 @@ if(run==='axe'){
   fs.writeFileSync(`${out}/${prefix}-errors.txt`, errs.join('\n')+'\n'); await b.close(); return;
 }
 if(run==='run'){
-  await p.selectOption('#fc-window','10'); await p.click('#fc-run');
+  // the page keeps the previous result's .fc-when until flux.js reloads it at the end of the check (U27): wait for that
+  // reload, set up before the click so it cannot be missed, then for the new result
+  await p.selectOption('#fc-window','10');
+  const reloaded=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:90000});
+  await p.click('#fc-run');
   await p.waitForTimeout(3000); await p.screenshot({path:`${out}/${prefix}-running.png`});
-  try{await p.waitForSelector('.fc-when',{timeout:60000});}catch(e){errs.push('no result after 60 s');}
+  try{await reloaded; await p.waitForSelector('.fc-when',{timeout:30000});}catch(e){errs.push('no reload with a new result after 90 s');}
   await p.waitForTimeout(1500);
 }
 if(psu==='psu'||run==='psu'){

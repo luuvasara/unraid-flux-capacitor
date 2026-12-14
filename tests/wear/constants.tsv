@@ -21,7 +21,7 @@ psu_rm750_eff_19_5w	0.80103	ratio	-	Tom's Hardware Corsair RM750 review, 20-80W 
 psu_rm750_eff_40w	0.85039	ratio	-	same table	read 2026-12-04
 psu_rm750_eff_59w	0.86615	ratio	-	same table	read 2026-12-04
 psu_rm750_eff_80w	0.86791	ratio	-	same table	read 2026-12-04
-psu_rm750x_eff_20w_claimed	0.67	ratio	single source	LTT forum post citing Cybenetics report (report URL now 404, unverified) https://linustechtips.com/topic/1490765-psu-thats-efficent-at-low-current/	2023-02; read 2026-12-04
+psu_rm750x_eff_20w_claimed	0.67	ratio	single source	LTT forum post citing a lab report (report URL now 404, unverified) https://linustechtips.com/topic/1490765-psu-thats-efficent-at-low-current/	2023-02; read 2026-12-04
 hba_lsi9300_8i_nominal_w	13.0	W	10.2 (9300-4i) - 14.5 (9300-8e)	Broadcom/Avago SAS 9300 product brief "PCI Power (Nominal)" https://docs.broadcom.com/doc/12352000	2015-09; read 2026-12-04
 price_eur_kwh_eu_2025s2	0.2896	EUR/kWh	0.108 (HU) - 0.404 (IE)	Eurostat news 2026-05-05 (EU household average 2nd half 2025, nrg_pc_204) https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20260505-1	2026-05-05; read 2026-12-04
 nvme_default_ps_max_latency_us	100000	us	0 disables APST	Linux drivers/nvme/host/core.c (master) https://raw.githubusercontent.com/torvalds/linux/master/drivers/nvme/host/core.c	read 2026-12-04

@@ -75,6 +75,64 @@ no_writes() {
   [ -z "$hits" ] && echo "no write or disk command in $P" || { echo "$hits"; return 1; }
 }
 terms_control() { php tests/terms-test.php --negative; [ $? = 1 ]; }
+# controls for the PSU table validation: a mutant that validates by character class only (the 2026.12.07a behaviour) must fail psu-test
+psu_control() {
+  local m ok=0
+  for m in parser form match voltage classrange indicative; do
+    rm -rf "$W/psumut-$m"; mkdir -p "$W/psumut-$m"; cp -a "$P/." "$W/psumut-$m/"
+    if [ $m = parser ]; then   # the shared parser reports no error: bad pairs vanish silently
+      python3 - "$W/psumut-$m/include/Engine.php" <<'PY' || return 1
+import sys; p = sys.argv[1]; s = open(p).read(); k = "public static function parsePsuCurve(string $s): array\n    {\n"
+assert k in s; open(p, 'w').write(s.replace(k, k + "        return ['points' => [], 'error' => null];\n", 1))
+PY
+    elif [ $m = match ]; then   # matching ignores the W suffix handling and the separators: only the exact lower-case text
+      python3 - "$W/psumut-$m/include/Engine.php" <<'PY' || return 1
+import sys; p = sys.argv[1]; s = open(p).read(); k = "return [(string)preg_replace('/[^a-z0-9+]/', '', $s), $v];"
+assert k in s; open(p, 'w').write(s.replace(k, "return [$s, $v];", 1))
+PY
+    elif [ $m = voltage ]; then   # the typed voltage is ignored
+      python3 - "$W/psumut-$m/include/Engine.php" <<'PY' || return 1
+import sys; p = sys.argv[1]; s = open(p).read(); k = "foreach ([$hint, '230', '115'] as $v) {"
+assert k in s; open(p, 'w').write(s.replace(k, "foreach (['230', '115'] as $v) {", 1))
+PY
+    elif [ $m = classrange ]; then   # a class widens nothing: the lowest and highest curve are not used
+      python3 - "$W/psumut-$m/include/Engine.php" <<'PY' || return 1
+import sys; p = sys.argv[1]; s = open(p).read(); k = "if (isset($cv['lo'], $cv['hi'])) {"
+assert k in s; open(p, 'w').write(s.replace(k, "if (false) {", 1))
+PY
+    elif [ $m = indicative ]; then   # the class never says "indicative"
+      python3 - "$W/psumut-$m/include/Engine.php" <<'PY' || return 1
+import sys; p = sys.argv[1]; s = open(p).read(); k = "!empty($c['indicative']) ? ' (indicative: fewer than 3)' : ''"
+assert k in s; open(p, 'w').write(s.replace(k, "''", 1))
+PY
+    else   # the form checks the character class only
+      python3 - "$W/psumut-$m/include/Page.php" <<'PY' || return 1
+import sys; p = sys.argv[1]; s = open(p).read(); k = "$e = FluxEngine::parsePsuCurve($curve)['error'];"
+assert k in s; open(p, 'w').write(s.replace(k, "$e = null;", 1))
+PY
+    fi
+    if FC_PSU_ROOT="$W/psumut-$m" php tests/psu-test.php >"$W/psumut-$m.out" 2>&1; then echo "MUTANT $m SURVIVED"; ok=1; else echo "mutant $m caught ($(grep -c '^FAIL' "$W/psumut-$m.out") checks failed)"; fi
+  done
+  return $ok
+}
+# controls for the parity labelling: a mutant that labels parity2 as disk29, one that drops the explanation and one that shows the raw
+# section name in the table must each be caught by tests/parity-test.php
+parity_control() {
+  local m ok=0
+  for m in disk29 nonote rawname; do
+    rm -rf "$W/parmut-$m"; mkdir -p "$W/parmut-$m"; cp -a "$P/." "$W/parmut-$m/"
+    python3 - "$W/parmut-$m/include" "$m" <<'PY' || return 1
+import sys; d, m = sys.argv[1], sys.argv[2]
+def sub(f, a, b):
+    s = open(f'{d}/{f}').read(); assert a in s, (f, a); open(f'{d}/{f}', 'w').write(s.replace(a, b, 1))
+if m == 'disk29': sub('Engine.php', "return $name === 'parity2' ? 'parity 2' : $name;", "return $name === 'parity2' ? 'disk29' : $name;")
+elif m == 'nonote': sub('HistoryView.php', "        if (!$par) return '';", "        return '';")
+else: sub('HistoryView.php', "'<tr><td>' . self::h(FluxEngine::diskLabel((string)$d['name'])) . '</td>", "'<tr><td>' . self::h($d['name']) . '</td>")
+PY
+    if FC_PARITY_ROOT="$W/parmut-$m" php -d short_open_tag=1 tests/parity-test.php >"$W/parmut-$m.out" 2>&1; then echo "MUTANT $m SURVIVED"; ok=1; else echo "mutant $m caught ($(grep -c '^FAIL' "$W/parmut-$m.out") checks failed)"; fi
+  done
+  return $ok
+}
 # control for no_writes: the pattern must catch a planted write
 no_writes_control() { grep -qE '>\s*/(sys|proc|boot)/' <<<'echo 1 > /sys/bus/pci/devices/x/link/l1_aspm' && echo "control: a planted sysfs write is caught"; }
 
@@ -88,6 +146,9 @@ step "rules: positive fires, negatives silent" php tests/rules/rule-test.php
 step "example server stacks (metric 3)" php tests/host-stack-test.php
 step "collector-run stacks (metric 3)" php tests/run-stack-test.php
 step "optional PSU refinement (with, without, wrong-model control)" php tests/psu-test.php
+step "PSU table validation, model matching and class fallback: mutants must be caught" psu_control
+step "parity disks: labelled from disks.ini, explained once, write method read (example data)" php tests/parity-test.php
+step "parity labelling: mutants (parity2 as disk29, no explanation, raw name) must be caught" parity_control
 step "page: auto-start, progress, taken line" php tests/page-test.php
 step "automatic checks: delay, postpone, give up (fake clock)" bash tests/flux-run-test.sh
 step "terms: every term explained where shown" php tests/terms-test.php
@@ -100,6 +161,13 @@ step "spin-down vs wear: model.py port (vectors from model.py)" wear_port
 step "background history: 15 days on a fake clock, writes only RAM + flash snapshot" php tests/history-test.php
 step "Disk Talkers: who wakes each disk (VM captures: fresh, stale, absent, blocked, malformed, unknown shapes; DriveMap)" php tests/disktalkers-test.php
 step "spin-down settings from Unraid (Never, own delays, pools, flash fallback) + Disk Talkers per disk (Woke it / Awake time / Busy with)" php tests/spindown-test.php
+step "review findings (2026.12.11c): one check and a control each" php tests/review-test.php
+step "review findings: each fix reverted in a copy fails its own check" python3 -I tests/review-mutants.py
+step "truth audit (2026-12-11): one check and a control per item" php tests/truth-test.php
+step "truth audit: each fix reverted in a copy fails its own check" python3 -I tests/truth-mutants.py
+step "a NAS board's own SATA controller (AS6706T): on-board, the maker's update route, no move or replace (2026.12.12b)" php tests/onboard-test.php
+step "other devices on the UPS (2026.12.14a): parser, server share, overshoot, closed form, page (example data)" php -d short_open_tag=1 tests/other-devices-test.php
+step "other devices on the UPS: each part reverted in a copy must fail the test" python3 -I tests/other-mutants.py
 step "CLI" cli
 step "replay score + catalog coverage" scores
 step "no write paths" no_writes

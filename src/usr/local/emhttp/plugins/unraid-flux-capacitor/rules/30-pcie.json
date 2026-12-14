@@ -48,7 +48,11 @@
      5,
      8
     ],
-    "by": "an ASM1166-class SATA card (about 40 EUR, 1-1.5 W) on a chipset slot"
+    "by": "an ASM1166-class SATA card (about 40 EUR, 1-1.5 W) on a chipset slot",
+    "requires": {
+     "fact": "item.d.hba_swap_ok",
+     "op": "truthy"
+    }
    }
   },
   "confidence": "high",
@@ -89,7 +93,21 @@
    },
    {
     "tool": "hardware",
-    "how": "onboard SATA or an ASM1166 card on a chipset slot instead of the HBA"
+    "how": "onboard SATA or an ASM1166 card on a chipset slot instead of the HBA ({item.d.hba_disks_text})",
+    "when": {
+     "fact": "item.d.hba_swap_ok",
+     "op": "truthy"
+    }
+   },
+   {
+    "tool": "hardware",
+    "how": "check before replacing it: SAS drives and SAS expander backplanes work only on a SAS HBA, and an ASM1166-class card has 6 ports. Here: {item.d.hba_disks_text}",
+    "when": {
+     "not": {
+      "fact": "item.d.hba_swap_ok",
+      "op": "truthy"
+     }
+    }
    }
   ],
   "risk": "data_path",
@@ -220,6 +238,11 @@
     {
      "not": {
       "all": [
+       {
+        "fact": "item.d.aspm_state",
+        "op": "eq",
+        "value": "l1_off"
+       },
        {
         "fact": "item.driver",
         "op": "eq",
@@ -911,6 +934,12 @@
      "value": [
       "nic_igc"
      ]
+    },
+    {
+     "not": {
+      "fact": "item.d.link_down",
+      "op": "truthy"
+     }
     }
    ]
   },
@@ -958,7 +987,8 @@
   "risk": "recoverable",
   "effort": "hardware_swap",
   "inputs": [
-   "item.d.kind"
+   "item.d.kind",
+   "item.d.link_down"
   ]
  },
  {
@@ -986,6 +1016,12 @@
       "no_l1_hw",
       "l1_off"
      ]
+    },
+    {
+     "not": {
+      "fact": "item.d.onboard",
+      "op": "truthy"
+     }
     }
    ]
   },
@@ -1044,7 +1080,8 @@
   "effort": "hardware_swap",
   "inputs": [
    "item.d.aspm_state",
-   "item.d.kind"
+   "item.d.kind",
+   "item.d.onboard"
   ]
  },
  {
@@ -1078,6 +1115,12 @@
       "197b",
       "1b21"
      ]
+    },
+    {
+     "not": {
+      "fact": "item.d.onboard",
+      "op": "truthy"
+     }
     }
    ]
   },
@@ -1123,6 +1166,272 @@
   "inputs": [
    "item.d.aspm_state",
    "item.d.kind",
+   "item.d.onboard",
+   "item.d.vendor"
+  ]
+ },
+ {
+  "id": "sata-onboard-no-l1",
+  "catalog": [
+   "P4",
+   "P1"
+  ],
+  "layer": "pcie",
+  "question": "Is my NAS's own SATA controller the limiter / safe for LPM?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "sata_card"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off"
+     ]
+    },
+    {
+     "fact": "item.d.onboard",
+     "op": "truthy"
+    },
+    {
+     "not": {
+      "fact": "item.d.fw_current",
+      "op": "truthy"
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit} without ASPM",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the controller's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "This controller is part of the board of the {item.d.onboard_unit} and carries its {item.d.onboard_bays} drive bays. The unit has no other SATA ports to move the drives to, and switching the controller off or replacing it would take every bay away, so neither is suggested. Its link does not use ASPM L1 (the LnkCap and LnkCtl line above: not offered, or offered and off), which holds the package at PC3. The update route named here is the maker's own (Fix via); whether that update changes the controller's own firmware is for the maker to say.",
+   "example": "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8)."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Many SATA controllers (JMB xxx or ASM xxxx) do not support link power management and _your disks loose connection_ after reaching spindown!",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-05-14",
+    "quote": "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8) [article body]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.asustor.com/en/app_central/app_detail?id=1494&type=0",
+    "date": "read 2026-12-12 (version 1.0.0.r7, support model AS67, ADM 4.1.0, last update 2023-02-08)",
+    "quote": "This app is to upgrade the BIOS on your Jasper Lake-based NAS device. [...] Update BIOS from v1.14/v1.17 to v1.21 or v1.15/v1.18 to v1.22.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "vendor firmware",
+    "how": "{item.d.fw_route}"
+   },
+   {
+    "tool": "none",
+    "how": "no hardware change: the controller carries every drive bay of the unit"
+   }
+  ],
+  "risk": "data_path",
+  "effort": "vendor_firmware",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.fw_current",
+   "item.d.kind",
+   "item.d.onboard"
+  ]
+ },
+ {
+  "id": "sata-onboard-no-l1-current",
+  "catalog": [
+   "P4",
+   "P1"
+  ],
+  "layer": "pcie",
+  "question": "Is my NAS's own SATA controller the limiter / safe for LPM?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "sata_card"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off"
+     ]
+    },
+    {
+     "fact": "item.d.onboard",
+     "op": "truthy"
+    },
+    {
+     "fact": "item.d.fw_current",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit} without ASPM",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the controller's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "This controller is part of the board of the {item.d.onboard_unit} and carries its {item.d.onboard_bays} drive bays. The unit has no other SATA ports to move the drives to, and switching the controller off or replacing it would take every bay away, so neither is suggested. Its link does not use ASPM L1 (the LnkCap and LnkCtl line above: not offered, or offered and off), which holds the package at PC3. The maker's update has nothing left to give: {item.d.fw_note}.",
+   "example": "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8)."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Many SATA controllers (JMB xxx or ASM xxxx) do not support link power management and _your disks loose connection_ after reaching spindown!",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-05-14",
+    "quote": "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8) [article body]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://www.asustor.com/en/app_central/app_detail?id=1494&type=0",
+    "date": "read 2026-12-12 (version 1.0.0.r7, support model AS67, ADM 4.1.0, last update 2023-02-08)",
+    "quote": "This app is to upgrade the BIOS on your Jasper Lake-based NAS device. [...] Update BIOS from v1.14/v1.17 to v1.21 or v1.15/v1.18 to v1.22.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "none",
+    "how": "no hardware change: the controller carries every drive bay of the unit"
+   }
+  ],
+  "risk": "none",
+  "nothing_left": true,
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.fw_current",
+   "item.d.kind",
+   "item.d.onboard"
+  ]
+ },
+ {
+  "id": "sata-onboard-unknown",
+  "catalog": [
+   "P4"
+  ],
+  "layer": "pcie",
+  "question": "Is my NAS's own SATA controller the limiter / safe for LPM?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "sata_card"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "unknown"
+     ]
+    },
+    {
+     "fact": "item.d.vendor",
+     "op": "in",
+     "value": [
+      "197b",
+      "1b21"
+     ]
+    },
+    {
+     "fact": "item.d.onboard",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit} (link state not read)",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "JMicron and older ASMedia controllers hold the package at C3 in nearly every report"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "The link state was not read. This controller is part of the board of the {item.d.onboard_unit} and carries its drive bays, so it cannot be moved or replaced. An ASM1166 whose firmware offers L1 is the exception among these controllers; its LnkCap/LnkCtl lines say which case this is.",
+   "example": "JMB585 card: package C3; ASM1166: C8 (same board)."
+  },
+  "sources": [
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-05-14",
+    "quote": "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8) [article body]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Many SATA controllers (JMB xxx or ASM xxxx) do not support link power management and _your disks loose connection_ after reaching spindown!",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "lspci",
+    "how": "read the controller's LnkCap and LnkCtl lines (lspci -vv -s {item.bdf}); the next check then says whether its link has L1"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.kind",
+   "item.d.onboard",
    "item.d.vendor"
   ]
  },
@@ -1166,6 +1475,12 @@
     {
      "fact": "item.d.cpu_lanes",
      "op": "truthy"
+    },
+    {
+     "not": {
+      "fact": "item.d.onboard",
+      "op": "truthy"
+     }
     }
    ]
   },
@@ -1227,7 +1542,113 @@
   "inputs": [
    "item.d.aspm_state",
    "item.d.cpu_lanes",
-   "item.d.kind"
+   "item.d.kind",
+   "item.d.onboard"
+  ]
+ },
+ {
+  "id": "cpu-lanes-onboard",
+  "catalog": [
+   "C3",
+   "X3"
+  ],
+  "layer": "pcie",
+  "question": "Is a card/NVMe in a CPU-attached slot capping me?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "sata_card",
+      "hba",
+      "nic",
+      "nic_10g",
+      "nic_realtek",
+      "nic_igc",
+      "other"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "no_l1_hw",
+      "l1_off",
+      "unknown"
+     ]
+    },
+    {
+     "fact": "item.d.cpu_lanes",
+     "op": "truthy"
+    },
+    {
+     "fact": "item.d.onboard",
+     "op": "truthy"
+    }
+   ]
+  },
+  "title": "{item.d.label}: on CPU PCIe lanes, part of the board of the {item.d.onboard_unit}",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC2",
+   "text": "a device on the CPU's own PCIe lanes that is not in L1 holds the package at PC2-PC3 on Intel 12th-14th gen desktops"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "The controller is wired straight to the CPU (see Where above) and is part of the board of the {item.d.onboard_unit}, so it cannot be moved to a chipset port. On Intel 12th-14th gen desktops the CPU's own PCIe ports gate the package more strictly than chipset ports: a device there without L1 holds it at PC2, and Multi-VC on those ports caps it at PC2 as well. Multi-VC off in the BIOS, where the board offers it, is the setting left to try.",
+   "example": "CPU-lane NVMe added: 17 W -> 25-29 W C2; NVMe moved to a chipset M.2 slot: C10."
+  },
+  "sources": [
+   {
+    "url": "https://www.reddit.com/r/homelab/comments/1998oh8/how_to_get_higher_pkg_cstates_on_asrock/",
+    "date": "2024-02-14",
+    "quote": "I had to move my NVMe from a CPU connected slot to a chipset connected slot and I'm in.. C10!",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2025-01-03",
+    "quote": "the package C-state reached at idle depends on which PCIe slot is used for the discrete GPU ... CPU lanes I cannot go beyond package C2 state",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/page/47/",
+    "date": "2026",
+    "quote": "CPU-lane NVMe added: 17 W -> 25-29 W, package C2 (W0nderW0lf)",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://forum-en.msi.com/index.php?threads/using-x16-pcie-slot-preventing-lower-package-c-states.398010/",
+    "date": "2024-06-11",
+    "quote": "Setting Multi-VC to Disabled could help reaching C10, meanwhile, by being enabled, the system can only reach C2.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "Multi-VC off, where offered"
+   },
+   {
+    "tool": "none",
+    "how": "{item.d.move}"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind",
+   "item.d.onboard"
   ]
  },
  {
@@ -1269,6 +1690,12 @@
     {
      "fact": "d.pkg.shallow",
      "op": "truthy"
+    },
+    {
+     "not": {
+      "fact": "item.d.onboard",
+      "op": "truthy"
+     }
     }
    ]
   },
@@ -1315,7 +1742,8 @@
    "d.pkg.shallow",
    "item.d.aspm_state",
    "item.d.cpu_lanes",
-   "item.d.kind"
+   "item.d.kind",
+   "item.d.onboard"
   ]
  },
  {
@@ -1875,6 +2303,10 @@
            "fact": "item.d.aspm_state",
            "op": "eq",
            "value": "l1_on"
+          },
+          {
+           "fact": "item.d.aer_logged",
+           "op": "truthy"
           }
          ]
         }
@@ -1887,7 +2319,7 @@
     {
      "all": [
       {
-       "fact": "syslog_counts.hard_resetting_link",
+       "fact": "d.hard_reset_drive_ports",
        "op": "gt",
        "value": 0
       },
@@ -1913,7 +2345,7 @@
   },
   "title": "Link errors with power saving on a storage path",
   "evidence": [
-   "AER corrected/uncorrected lines: {syslog_counts.aer}; 'hard resetting link': {syslog_counts.hard_resetting_link}"
+   "AER corrected/uncorrected lines: {syslog_counts.aer}, from: {d.aer_devices}; 'hard resetting link': {syslog_counts.hard_resetting_link}, on SATA ports with a drive: {d.hard_reset_drive_ports_text}"
   ],
   "effect": {
    "kind": "risk",
@@ -1948,12 +2380,13 @@
   "effort": "existing_plugin",
   "inputs": [
    "d.endpoints",
+   "d.hard_reset_drive_ports",
    "d.sata",
+   "item.d.aer_logged",
    "item.d.aspm_state",
    "item.d.kind",
    "item.policy",
-   "syslog_counts.aer",
-   "syslog_counts.hard_resetting_link"
+   "syslog_counts.aer"
   ]
  }
 ]

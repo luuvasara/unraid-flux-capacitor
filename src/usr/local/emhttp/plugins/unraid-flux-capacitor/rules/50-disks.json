@@ -229,10 +229,48 @@
   "fix_via": [
    {
     "tool": "Unraid setting",
-    "how": "Shares > system / appdata: primary storage = the pool, secondary = none (older: cache 'prefer' / 'only'), then run the mover with Docker and VMs stopped"
+    "how": "Shares > system / appdata: primary storage = the pool, secondary = none (older: cache 'prefer' / 'only'), then run the mover with Docker and VMs stopped",
+    "when": {
+     "any": [
+      {
+       "fact": "unraid.shares.system.use_cache",
+       "op": "in",
+       "value": [
+        "no",
+        "yes"
+       ]
+      },
+      {
+       "fact": "unraid.shares.appdata.use_cache",
+       "op": "in",
+       "value": [
+        "no",
+        "yes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "tool": "Settings > Docker / Settings > VM Manager",
+    "how": "the image path names an array disk (docker: {unraid.docker_image}; libvirt: {unraid.libvirt_image}), so the mover does not touch it. Stop Docker (and VMs), copy the file to a pool path and check the copy, set that path in Settings > Docker > Docker vDisk location (or Settings > VM Manager > Libvirt storage location), start the service, and delete the old file only once it runs from the new one",
+    "when": {
+     "any": [
+      {
+       "fact": "unraid.docker_image",
+       "op": "re",
+       "value": "^/mnt/disk[0-9]+/"
+      },
+      {
+       "fact": "unraid.libvirt_image",
+       "op": "re",
+       "value": "^/mnt/disk[0-9]+/"
+      }
+     ]
+    }
    }
   ],
-  "risk": "none",
+  "risk": "data_path",
   "effort": "unraid_setting",
   "inputs": [
    "unraid.docker_image",
@@ -382,7 +420,7 @@
   "title": "{item.by} reads seeded files on {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -433,7 +471,7 @@
   "title": "{item.by} opens media on {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -486,7 +524,7 @@
   "title": "{item.by} refreshes files on {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -534,7 +572,7 @@
   "title": "{item.by} touches {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -591,7 +629,7 @@
   "title": "SMB client {item.by} wakes {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -648,7 +686,7 @@
   "title": "Network player {item.by} wakes {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -697,7 +735,7 @@
   "title": "{item.by} polls {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -745,12 +783,12 @@
   "condition": {
    "fact": "item.by",
    "op": "re",
-   "value": "btrfs|monitor"
+   "value": "\\bbtrfs\\s+(filesystem|fi)\\s+show\\b"
   },
   "title": "{item.by} (Dynamix monitor) wakes {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -772,7 +810,65 @@
   "fix_via": [
    {
     "tool": "Unraid setting",
-    "how": "Main > pool settings: fix or remove the stale pool"
+    "how": "Main: look for a pool whose UUID no longer exists (a pool that was removed or re-created) and correct it; never remove a pool that holds data"
+   }
+  ],
+  "risk": "none",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.by"
+  ]
+ },
+ {
+  "id": "waker-btrfs-other",
+  "catalog": [
+   "S6"
+  ],
+  "layer": "wakers",
+  "question": "Is Dynamix monitor running btrfs show on a stale UUID?",
+  "foreach": "d.wakers",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.by",
+     "op": "re",
+     "value": "\\bbtrfs\\b"
+    },
+    {
+     "not": {
+      "fact": "item.by",
+      "op": "re",
+      "value": "\\bbtrfs\\s+(filesystem|fi)\\s+show\\b"
+     }
+    }
+   ]
+  },
+  "title": "a process named {item.by} wakes {item.disk}",
+  "subject": "{item.by}",
+  "evidence": [
+   "seen by {item.source}: {item.seen}"
+  ],
+  "effect": {
+   "kind": "disk_wake",
+   "text": "wakes {item.disk}"
+  },
+  "confidence": "low",
+  "explanation": {
+   "reason": "A btrfs command reads the disks it scans. One known cause is a stale pool UUID that makes the minute monitor run 'btrfs filesystem show', but the record does not show that command here, so this is only a lead.",
+   "example": "a scrub or balance started by a schedule reads every member of the pool"
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/151782-disk-spinning-up-after-less-than-a-minute-even-with-docker-completely-disabled/",
+    "date": "2024-03",
+    "quote": "The command \"btrfs filesystem show 32f96308-...\" was causing all disks to spinup because it couldn't find the UUID requested.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "Unraid setting",
+    "how": "Main: check for a pool whose UUID no longer exists; otherwise look for a scheduled scrub or balance"
    }
   ],
   "risk": "none",
@@ -797,7 +893,7 @@
   "title": "{item.by} reads {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -844,7 +940,7 @@
   "title": "the mover writes to {item.disk}",
   "subject": "{item.by}",
   "evidence": [
-   "seen by {item.source}: {item.by} ({item.kind}) on {item.disk}, every {item.period_min} min; path {item.path}"
+   "seen by {item.source}: {item.seen}"
   ],
   "effect": {
    "kind": "disk_wake",
@@ -977,30 +1073,26 @@
   ],
   "layer": "storage",
   "question": "Are there drives or pools doing nothing?",
-  "foreach": "disks",
+  "foreach": "d.pools",
   "condition": {
    "all": [
-    {
-     "fact": "item.type",
-     "op": "eq",
-     "value": "Cache"
-    },
-    {
-     "fact": "item.fsSize",
-     "op": "gt",
-     "value": 0
-    },
     {
      "fact": "item.fsUsed",
      "op": "lt",
      "value": 1048576
+    },
+    {
+     "fact": "item.awake",
+     "op": "gt",
+     "value": 0
     }
    ]
   },
-  "title": "Pool device {item.name} is nearly empty ({item.fsUsed} KiB used)",
+  "title": "Pool {item.name} is nearly empty ({item.fsUsed} KiB used)",
   "subject": "{item.name}",
   "evidence": [
-   "fsUsed {item.fsUsed} KiB of {item.fsSize} KiB"
+   "fsUsed {item.fsUsed} KiB of {item.fsSize} KiB",
+   "{item.n} drives in it: {item.members}; awake now: {item.awake}"
   ],
   "effect": {
    "kind": "device_draw",
@@ -1008,7 +1100,7 @@
     1,
     3
    ],
-   "text": "an SSD that holds nothing still draws its idle power"
+   "text": "SSDs that hold nothing still draw their idle power while awake"
   },
   "confidence": "medium",
   "explanation": {
@@ -1026,15 +1118,71 @@
   "fix_via": [
    {
     "tool": "Unraid setting",
-    "how": "remove the pool, then unplug the drives"
+    "how": "first check that no share uses this pool (Shares: primary and secondary storage) and that nothing you need is on it (copy it elsewhere or back it up); only then remove the pool and unplug the drives"
+   }
+  ],
+  "risk": "data_path",
+  "effort": "unraid_setting",
+  "inputs": [
+   "item.awake",
+   "item.fsUsed"
+  ]
+ },
+ {
+  "id": "empty-pool-standby",
+  "catalog": [
+   "PSU3"
+  ],
+  "layer": "storage",
+  "question": "Are there drives or pools doing nothing?",
+  "foreach": "d.pools",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.fsUsed",
+     "op": "lt",
+     "value": 1048576
+    },
+    {
+     "fact": "item.awake",
+     "op": "eq",
+     "value": 0
+    }
+   ]
+  },
+  "title": "Pool {item.name} is nearly empty ({item.fsUsed} KiB used); its drives are in standby",
+  "subject": "{item.name}",
+  "evidence": [
+   "fsUsed {item.fsUsed} KiB of {item.fsSize} KiB",
+   "{item.n} drives in it, all in standby now: {item.members}"
+  ],
+  "effect": {
+   "kind": "info",
+   "text": "in standby an SSD draws a fraction of its idle power, so removing the pool would save little now"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "A pool that holds almost nothing costs its drives' power only while they are awake; Unraid has put these in standby.",
+   "example": "a pool of 2 SATA SSDs holding a few MB, both spun down by Unraid's delay."
+  },
+  "sources": [
+   {
+    "url": "https://unraid.net/blog/energy-efficient-server",
+    "date": "2022-10-25",
+    "quote": "hard drive power consumption can go down from 3-8 watts idle on average to 0.4 watts (per hard drive)",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "none",
+    "how": "no action needed for power; keep the pool if you use it"
    }
   ],
   "risk": "none",
-  "effort": "unraid_setting",
   "inputs": [
-   "item.fsSize",
-   "item.fsUsed",
-   "item.type"
+   "item.awake",
+   "item.fsUsed"
   ]
  },
  {

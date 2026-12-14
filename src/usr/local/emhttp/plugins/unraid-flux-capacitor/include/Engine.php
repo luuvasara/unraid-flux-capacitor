@@ -39,54 +39,264 @@ final class FluxEngine
     private array $rules = [];
     private array $missing = [];
 
-    public function __construct(array $facts, array $rules, ?array $psuModels = null)
+    public function __construct(array $facts, array $rules, ?array $psuModels = null, ?array $psuClasses = null)
     {
         $this->facts = $facts;
         $this->rules = $rules;
-        $this->d = self::derive($facts, $psuModels ?? self::loadPsuModels(dirname(__DIR__) . '/rules'));
+        $this->d = self::derive($facts, $psuModels ?? self::loadPsuModels(dirname(__DIR__) . '/rules'), $psuClasses ?? self::loadPsuClasses(dirname(__DIR__) . '/rules'));
     }
 
-    /** rules/psu-curves.json: {"models": {id: {name, aliases[], points[[dc_w, eff]], source...}}}; [] when absent or unreadable */
+    /** rules/psu-curves.json: {"models": {id: {name, aliases[], rated_w, input, tier, points[[dc_w, eff]]}}, "classes": {id: {label, input, n,
+     *  indicative, points, lo, hi}}}; [] when absent or unreadable. Read once per request and file version. */
+    private static function psuFile(string $dir): array
+    {
+        static $cache = [];
+        $f = rtrim($dir, '/') . '/psu-curves.json';
+        $k = $f . '|' . (int)@filemtime($f) . '|' . (int)@filesize($f);
+        if (!isset($cache[$k])) {
+            $r = json_decode((string)@file_get_contents($f), true);
+            $cache[$k] = is_array($r) ? $r : [];
+        }
+        return $cache[$k];
+    }
+
     public static function loadPsuModels(string $dir): array
     {
-        $r = json_decode((string)@file_get_contents(rtrim($dir, '/') . '/psu-curves.json'), true);
-        return is_array($r) && is_array($r['models'] ?? null) ? $r['models'] : [];
+        $r = self::psuFile($dir);
+        return is_array($r['models'] ?? null) ? $r['models'] : [];
     }
 
-    /** the curve for the optional PSU refinement: the user's own table first, then a model from the data file; null = none set / unknown.
-     *  Returns ['name', 'points' => [[dc_w, eff]...] sorted, 'source', 'note'] */
-    public static function psuCurve($psu, array $models): ?array
+    /** the class fallback: per efficiency level and mains voltage, the median curve of the measured units with the lowest and highest beside it */
+    public static function loadPsuClasses(string $dir): array
+    {
+        $r = self::psuFile($dir);
+        return is_array($r['classes'] ?? null) ? $r['classes'] : [];
+    }
+
+    /** one comparison key for what a user types and what the list holds: lower case, a mains voltage ("230 V") taken out as a hint, the W
+     *  of "860 W"/"860W" dropped, everything but letters, digits and + removed. Returns [key, "115"|"230"|null] */
+    public static function psuKey(string $s): array
+    {
+        $s = strtolower(trim($s));
+        $v = null;
+        if (preg_match('/\b(115|230)\s*v\b/', $s, $m)) {
+            $v = $m[1];
+            $s = (string)preg_replace('/\b(115|230)\s*v\b/', ' ', $s);
+        }
+        $s = (string)preg_replace('/(\d)\s*w\b/', '$1', $s);
+        return [(string)preg_replace('/[^a-z0-9+]/', '', $s), $v];
+    }
+
+    /** how the page names an array disk: Unraid's own disks.ini section name, with the parity slots said as such. "parity" and
+     *  "parity2" (slot 0 and 29) become "parity" and "parity 2"; data disks ("disk3") and pools keep their name. Never guessed
+     *  from size or position: only the section name decides. Matching against other sources (Disk Talkers, DriveMap) keeps the raw name. */
+    public static function diskLabel(string $name): string
+    {
+        return $name === 'parity2' ? 'parity 2' : $name;
+    }
+
+    /** true for the two parity slots of disks.ini ("parity", "parity2") */
+    public static function isParity(string $name): bool
+    {
+        return $name === 'parity' || $name === 'parity2';
+    }
+
+    /** the one parser of the user's own efficiency table, shared by the check (psuCurve) and the save form (FluxPage::psuInputError).
+     *  Pairs "watts:efficiency" split on whitespace, comma or semicolon; efficiency as 0.88, 88 (above 1 reads as percent) or 88%.
+     *  Returns ['points' => [[dc_w, eff]...] sorted, 'error' => null|message naming the bad pair]. Empty input = no table, no error. */
+    public static function parsePsuCurve(string $s): array
+    {
+        $pts = [];
+        $seen = [];
+        $tokens = preg_split('/[\s,;]+/', trim($s), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach ($tokens as $tok) {
+            if (!preg_match('/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)(%?)$/', $tok, $m)) {
+                return ['points' => [], 'error' => "'$tok' is not watts:efficiency (ex. 20:0.62 or 20:62%)"];
+            }
+            $w = (float)$m[1];
+            $e = ($m[3] === '%' || (float)$m[2] > 1.0) ? (float)$m[2] / 100.0 : (float)$m[2];
+            if ($w <= 0) {
+                return ['points' => [], 'error' => "'$tok': the watts must be above 0"];
+            }
+            if ($e <= 0.3 || $e > 1.0) {
+                return ['points' => [], 'error' => "'$tok': the efficiency must be between 30 % and 100 % (ex. 0.88 or 88)"];
+            }
+            if (isset($seen[(string)$w])) {
+                return ['points' => [], 'error' => "'$tok': " . $m[1] . ' W is given twice'];
+            }
+            $seen[(string)$w] = true;
+            $pts[] = [$w, $e];
+        }
+        if ($pts !== [] && count($pts) < 2) {
+            return ['points' => [], 'error' => 'one pair is not a table: give at least two (ex. 20:0.62, 80:0.88)'];
+        }
+        usort($pts, fn($a, $b) => $a[0] <=> $b[0]);
+        return ['points' => $pts, 'error' => null];
+    }
+
+    /** limits of "Other devices on the UPS": entries, characters of a name, watts of one entry */
+    public const OTHER_MAX_ITEMS = 6;
+    public const OTHER_MAX_NAME = 40;
+    public const OTHER_MAX_W = 2000.0;
+
+    /** the one parser of "Other devices on the UPS" (cfg UPS_OTHER), shared by the check, the page and the save form
+     *  (action.php): entries "name=watts" joined by "|", ex. "Modem, router, switch=22|Camera=4.5". A name is letters, digits,
+     *  spaces and , . ( ) + / & # - (nothing that can end the quoted cfg value or reach a shell); the page escapes it anyway.
+     *  Watts: a number 0-2000 with a dot and up to 2 decimals. Returns ['items' => [['name', 'w']...], 'total_w', 'error' =>
+     *  null|message naming the entry]. Empty input = no entries, no error. */
+    public static function parseOtherDevices(string $s): array
+    {
+        $bad = fn(string $e): array => ['items' => [], 'total_w' => 0.0, 'error' => $e];
+        $items = [];
+        $parts = trim($s) === '' ? [] : explode('|', $s);
+        if (count($parts) > self::OTHER_MAX_ITEMS) {
+            return $bad('up to ' . self::OTHER_MAX_ITEMS . ' entries (put devices together as a group, ex. Modem, router, switch)');
+        }
+        foreach ($parts as $i => $p) {
+            $n = $i + 1;
+            $eq = strrpos($p, '=');
+            $name = trim($eq === false ? $p : substr($p, 0, $eq));
+            $w = (string)preg_replace('/\s*W\z/i', '', trim($eq === false ? '' : substr($p, $eq + 1)));   // "22 W" reads as 22
+            if ($name === '') {
+                return $bad("entry $n: give a name (ex. Modem, router, switch)");
+            }
+            if (!preg_match('/^[\p{L}\p{N} ,.()+\/&#-]{1,' . self::OTHER_MAX_NAME . '}\z/u', $name)) {
+                return $bad("entry $n: the name may hold letters, digits, spaces and , . ( ) + / & # - only, up to " . self::OTHER_MAX_NAME . ' characters');
+            }
+            if (!preg_match('/^\d{1,4}(\.\d{1,2})?\z/', $w)) {
+                return $bad("entry $n ($name): the watts are a number with a dot, ex. 22 or 7.5");
+            }
+            if ((float)$w > self::OTHER_MAX_W) {
+                return $bad("entry $n ($name): at most " . (int)self::OTHER_MAX_W . ' W per entry');
+            }
+            $items[] = ['name' => $name, 'w' => (float)$w];
+        }
+        return ['items' => $items, 'total_w' => (float)array_sum(array_column($items, 'w')), 'error' => null];
+    }
+
+    /** the form rows (names[i], watts[i]) as the cfg value; the same parser checks the result, so what saves is what the check reads */
+    public static function joinOtherDevices(array $names, array $watts): array
+    {
+        $parts = [];
+        $n = min(max(count($names), count($watts)), 50);
+        for ($i = 0; $i < $n; $i++) {
+            $a = trim(is_scalar($names[$i] ?? null) ? (string)$names[$i] : '');
+            $b = trim(is_scalar($watts[$i] ?? null) ? (string)$watts[$i] : '');
+            if ($a === '' && $b === '') continue;   // an empty row is no entry
+            $k = count($parts) + 1;
+            if (str_contains($a, '|') || str_contains($a, '=')) {
+                return ['value' => '', 'error' => "entry $k: the name may hold letters, digits, spaces and , . ( ) + / & # - only, up to " . self::OTHER_MAX_NAME . ' characters'];
+            }
+            if ($b === '') {
+                return ['value' => '', 'error' => "entry $k" . ($a !== '' ? " ($a)" : '') . ': give its watts, ex. 22'];
+            }
+            if (str_contains($b, '|') || str_contains($b, '=')) {
+                return ['value' => '', 'error' => "entry $k" . ($a !== '' ? " ($a)" : '') . ': the watts are a number with a dot, ex. 22 or 7.5'];
+            }
+            $parts[] = $a . '=' . $b;
+        }
+        $v = implode('|', $parts);
+        return ['value' => $v, 'error' => self::parseOtherDevices($v)['error']];
+    }
+
+    /** which source the next check uses for the PSU loss, in one sentence for the form (same lookup as the check) */
+    public static function psuSource(string $model, string $curve, array $models, array $classes = []): string
+    {
+        $parsed = self::parsePsuCurve($curve);
+        if ($parsed['error'] !== null) {
+            return 'the saved table is not valid (' . $parsed['error'] . '), so it is ignored';
+        }
+        $cv = self::psuCurve(['model' => $model, 'curve' => $curve], $models, $classes);
+        if ($cv === null) {
+            return 'nothing set: the automatic 13-20 % estimate';
+        }
+        if ($cv['points'] === []) {
+            return 'model "' . $cv['name'] . '" is not in the list: the automatic 13-20 % estimate';
+        }
+        $n = count($cv['points']);
+        if (($cv['kind'] ?? '') === 'class') {
+            return $cv['short'];
+        }
+        return $cv['source'] === 'efficiency points you entered' ? "your table ($n points)" : 'model ' . $cv['name'] . " (measured curve, $n points)";
+    }
+
+    /** the curve for the optional PSU refinement: the user's own table first, then a model from the data file, then a class ("Class Gold 230 V");
+     *  null = none set. A model is found by its comparison key (psuKey): the label, the name, an alias or a part number, with spaces, case, a "W"
+     *  suffix and a mains voltage ignored; a part of a name only when it names exactly one unit. Both mains voltages: the one typed, else 230 V.
+     *  Returns ['name', 'points' => [[dc_w, eff]...] sorted, 'source', 'short', 'note', 'kind' => table|model|class, class: 'lo', 'hi', 'n'] */
+    public static function psuCurve($psu, array $models, array $classes = []): ?array
     {
         if (!is_array($psu)) {
             return null;
         }
-        $pts = [];
-        foreach (preg_split('/[\s,;]+/', trim((string)($psu['curve'] ?? ''))) ?: [] as $pair) {
-            if (preg_match('/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/', $pair, $m)) {
-                $e = (float)$m[2] > 1.0 ? (float)$m[2] / 100.0 : (float)$m[2];
-                if ((float)$m[1] > 0 && $e > 0.3 && $e <= 1.0) {
-                    $pts[] = [(float)$m[1], $e];
-                }
-            }
-        }
+        $parsed = self::parsePsuCurve((string)($psu['curve'] ?? ''));
+        $pts = $parsed['error'] === null ? $parsed['points'] : [];   // a table with any bad pair is not used at all (the page refuses to save one)
         if (count($pts) >= 2) {
             usort($pts, fn($a, $b) => $a[0] <=> $b[0]);
-            return ['name' => trim((string)($psu['model'] ?? '')) ?: 'your efficiency table', 'points' => $pts, 'source' => 'efficiency points you entered', 'short' => 'efficiency points you entered', 'note' => ''];
+            return ['name' => trim((string)($psu['model'] ?? '')) ?: 'your efficiency table', 'points' => $pts, 'source' => 'efficiency points you entered', 'short' => 'efficiency points you entered', 'note' => '', 'kind' => 'table'];
         }
-        $want = strtolower(trim((string)($psu['model'] ?? '')));
+        $label = (string)($psu['model'] ?? '');
+        [$want, $hint] = self::psuKey($label);
         if ($want === '') {
             return null;
         }
-        foreach ($models as $id => $m) {
-            $names = array_map('strtolower', array_merge([(string)$id, (string)($m['name'] ?? '')], (array)($m['aliases'] ?? [])));
-            if (in_array($want, $names, true) && is_array($m['points'] ?? null) && count($m['points']) >= 2) {
-                $p = $m['points'];
-                usort($p, fn($a, $b) => $a[0] <=> $b[0]);
-                $src = trim(($m['source'] ?? '') . (($m['source_url'] ?? '') !== '' ? ', ' . $m['source_url'] : '') . (($m['report_date'] ?? '') !== '' ? ', report ' . $m['report_date'] : ''));
-                return ['name' => (string)($m['name'] ?? $id), 'points' => $p, 'source' => $src, 'short' => (string)($m['source_short'] ?? ($m['source'] ?? '')), 'note' => (string)($m['caveat'] ?? '')];
+        $wants = [$want];   // "Name (part number)" as saved from a label: also the name alone and the part number alone
+        if (preg_match('/^(.*?)\s*\(([^()]*)\)\s*$/', $label, $mm)) {
+            $wants[] = self::psuKey($mm[1] . ' ' . ($hint !== null ? $hint . ' V' : ''))[0];
+            $wants[] = self::psuKey($mm[2])[0];
+        }
+        $wants = array_values(array_filter(array_unique($wants), fn($x) => $x !== ''));
+        $pick = function (array $cands) use ($hint): ?array {   // [id => entry]: the voltage typed, else 230 V, else whatever there is
+            foreach ([$hint, '230', '115'] as $v) {
+                foreach ($cands as $c) {
+                    if ($v !== null && ($c['input'] ?? '') === $v . ' V') {
+                        return $c;
+                    }
+                }
+            }
+            return $cands ? reset($cands) : null;
+        };
+        $tiers = [];
+        foreach ($classes as $id => $c) {
+            if (is_array($c) && is_array($c['points'] ?? null) && count($c['points']) >= 2 && in_array($want, ['class' . strtolower((string)($c['label'] ?? '')), strtolower((string)($c['label'] ?? '')) . 'class'], true)) {
+                $tiers[$id] = $c;
             }
         }
-        return ['name' => (string)$psu['model'], 'points' => [], 'source' => '', 'note' => 'unknown'];
+        if ($tiers) {
+            $c = $pick($tiers);
+            $n = (int)($c['n'] ?? 0);
+            $short = sprintf('class %s, %s: median of %d measured power supplies, shown with the lowest and highest%s', $c['label'], $c['input'], $n, !empty($c['indicative']) ? ' (indicative: fewer than 3)' : '');
+            return ['name' => 'class ' . $c['label'] . ', ' . $c['input'], 'points' => $c['points'], 'lo' => $c['lo'] ?? $c['points'], 'hi' => $c['hi'] ?? $c['points'], 'n' => $n,
+                'source' => $short, 'short' => $short, 'note' => !empty($c['indicative']) ? 'a class built from fewer than 3 measured units is only an indication' : '', 'kind' => 'class'];
+        }
+        $exact = [];
+        $part = [];
+        foreach ($models as $id => $m) {
+            if (!is_array($m) || !is_array($m['points'] ?? null) || count($m['points']) < 2) {
+                continue;
+            }
+            $names = array_merge([(string)$id, (string)($m['name'] ?? '')], (array)($m['aliases'] ?? []));
+            $keys = array_map(fn($x) => self::psuKey((string)$x)[0], $names);
+            if (array_intersect($wants, $keys)) {
+                $exact[$id] = $m;
+            } elseif (strlen($want) >= 5 && str_contains(self::psuKey((string)($m['name'] ?? ''))[0], $want)) {
+                $part[(string)($m['name'] ?? $id)][$id] = $m;
+            }
+        }
+        $found = null;
+        if ($exact) {
+            $names = array_unique(array_map(fn($m) => (string)($m['name'] ?? ''), $exact));
+            $found = count($names) === 1 ? $pick($exact) : null;   // one name = one unit (its voltages); two units under one key is not guessed
+        } elseif (count($part) === 1) {
+            $found = $pick(reset($part));
+        }
+        if ($found !== null) {
+            $p = $found['points'];
+            usort($p, fn($a, $b) => $a[0] <=> $b[0]);
+            $nm = trim((string)($found['name'] ?? '') . (($found['input'] ?? '') !== '' ? ' (' . $found['input'] . ')' : ''));
+            return ['name' => $nm, 'points' => $p, 'source' => 'measured curve of this model' . (($found['input'] ?? '') !== '' ? ', ' . $found['input'] . ' mains' : ''), 'short' => 'measured curve of ' . $nm, 'note' => (string)($found['caveat'] ?? ''), 'kind' => 'model'];
+        }
+        return ['name' => (string)$psu['model'], 'points' => [], 'source' => '', 'note' => 'unknown', 'kind' => 'none'];
     }
 
     /** efficiency at DC watts: linear between points, the end points held outside them */
@@ -144,7 +354,7 @@ final class FluxEngine
     }
 
     // ------------------------------------------------------------------ derive
-    public static function derive(array $f, array $psuModels = []): array
+    public static function derive(array $f, array $psuModels = [], array $psuClasses = []): array
     {
         $d = [];
         $devs = $f['pcie']['devices'] ?? [];
@@ -154,6 +364,7 @@ final class FluxEngine
                 $byBdf[$x['bdf']] = $x;
             }
         }
+        $onboard = self::onboardControllers($f['enclosures'] ?? null);
         $dd = [];
         foreach ($devs as $x) {
             $cc = strtolower((string)($x['class_code'] ?? ''));
@@ -232,13 +443,45 @@ final class FluxEngine
                 'label' => trim(self::shortName($nm) . ($bdf !== '' ? " ($bdf)" : '')),
             ];
             [$x['d']['slot'], $x['d']['location'], $x['d']['attach']] = self::place($x, $f['slots'] ?? [], $byBdf);
+            // a controller that carries the built-in bays of a unit the kit recognises is part of the board: no card to move,
+            // switch off or replace (its rules and texts say so)
+            $ob = $bdf !== '' ? ($onboard[self::bdfKey($bdf)] ?? null) : null;
+            $x['d']['onboard'] = $ob !== null;
+            if ($ob !== null) {
+                $x['d']['onboard_unit'] = $ob['name'];
+                $x['d']['onboard_bays'] = $ob['bays'];
+                $x['d']['fw_route'] = self::firmwareRoute($ob['profile'], $ob['name']);
+                // the unit's own BIOS version against the route (DMI, read by the collector into host): at the version the update
+                // gives there is no update to offer, below it the route stays, unread it stays with a note
+                $fw = self::firmwareStanding($ob['profile'], (string)($f['host']['bios_version'] ?? ''), (string)($f['host']['bios_date'] ?? ''));
+                $x['d']['fw_state'] = $fw['state'];
+                $x['d']['fw_current'] = $fw['state'] === 'current';
+                $x['d']['fw_note'] = $fw['text'];
+                if ($fw['text'] !== '' && $fw['state'] !== 'current') {
+                    $x['d']['fw_route'] .= ' ' . $fw['text'];
+                }
+                $x['d']['location'] = "part of the board of the {$ob['name']}, carrying its " . ($ob['bays'] > 0 ? "{$ob['bays']} drive bays" : 'drive bays');
+            }
             // L1 needs both ends of the link: the port above must offer it too (its LnkCap)
             $pcap = $parent['aspm_cap'] ?? null;
             $x['d']['parent_no_l1'] = $pcap !== null && !preg_match('/\bL1\b/', (string)$pcap);
             $x['d']['parent_aspm_cap'] = $pcap;
             $x['d']['iface'] = null;
+            $x['d']['operstate'] = null;
             foreach (($f['net'] ?? []) as $n) {
-                if (self::bdfKey((string)($n['pci'] ?? '')) === self::bdfKey($bdf) && $bdf !== '') $x['d']['iface'] = $n['iface'] ?? null;
+                if (self::bdfKey((string)($n['pci'] ?? '')) === self::bdfKey($bdf) && $bdf !== '') {
+                    $x['d']['iface'] = $n['iface'] ?? null;
+                    $x['d']['operstate'] = isset($n['operstate']) && $n['operstate'] !== '' ? strtolower((string)$n['operstate']) : null;
+                }
+            }
+            // no carrier (cable out, port unused): an Ethernet link that is down is not the "link up" case some rules are about.
+            // Unknown (older input, no matching interface) is not down
+            $x['d']['link_down'] = in_array($x['d']['operstate'], ['down', 'lowerlayerdown', 'notpresent'], true);
+            // the AER lines name this device (null: the collector did not list devices, older input)
+            $aerDev = $f['syslog_counts']['aer_devices'] ?? null;
+            $x['d']['aer_logged'] = is_array($aerDev) ? $bdf !== '' && in_array(self::bdfKey($bdf), array_map(fn($v) => self::bdfKey((string)$v), $aerDev), true) : null;
+            if ($kind === 'hba') {
+                [$x['d']['hba_disks'], $x['d']['hba_swap_ok'], $x['d']['hba_disks_text']] = self::hbaDisks($bdf, is_array($f['block'] ?? null) ? $f['block'] : []);
             }
             $dv = $f['writers']['r8125_driver_var'] ?? [];
             $x['d']['r8125_aspm_var'] = $x['d']['iface'] !== null ? ($dv[$x['d']['iface']] ?? null) : null;
@@ -357,31 +600,69 @@ final class FluxEngine
         $d['wall_range'] = $range;
         $d['wall_w'] = $wall;
         $d['wall_source'] = $wsrc;
-        // PSU loss: automatic 13-20 % of the wall reading; the optional PSU model / own table replaces it with the measured curve
-        $d['psu_loss_lo'] = $wall !== null ? $wall * 0.13 : null;
-        $d['psu_loss_hi'] = $wall !== null ? $wall * 0.20 : null;
+        // Other devices on the UPS (user 2026-12-14, GitHub issue 1): the user's own estimates for a modem, router, switch...
+        // on the same UPS. One rule everywhere: they are part of the UPS load, not of this server, so they come off the UPS
+        // reading before anything is worked out from the server's draw (PSU loss, the "no reading" rest, the answer line). The
+        // UPS total itself stays as read. A wall-meter total is not the UPS: the entries are not used then.
+        $fromUps = $wall !== null && !is_numeric($f['wall']['watts'] ?? null);
+        $od = self::parseOtherDevices(is_string($f['ups_other'] ?? null) ? $f['ups_other'] : '');
+        $other = $fromUps && $od['error'] === null ? $od['items'] : [];
+        $otherW = (float)array_sum(array_column($other, 'w'));
+        // outlet groups the UPS meters itself (NUT outlet.N.realpower / outlet.N.power): offered in the form as measured figures
+        $d['ups_outlets'] = is_array($u) ? array_values(array_filter(is_array($u['outlets'] ?? null) ? $u['outlets'] : [],
+            fn($x) => is_array($x) && (is_numeric($x['realpower_w'] ?? null) || is_numeric($x['power_va'] ?? null)))) : [];
+        $d['ups_other'] = $other;
+        $d['ups_other_w'] = $otherW;
+        $d['ups_other_error'] = $od['error'];
+        $d['ups_other_applies'] = $fromUps;   // the form is open only for a UPS total, whether or not anything is saved
+        $d['ups_other_ignored'] = !$fromUps && $od['items'] !== [] ? ($wall === null ? 'no UPS reading' : 'the total is a wall-meter reading, not the UPS') : null;
+        // this server's share of the reading (the whole reading when nothing is declared)
+        $srange = $range !== null ? [max(0.0, (float)$range[0] - $otherW), max(0.0, (float)$range[1] - $otherW)] : null;
+        $sw = $wall !== null ? max(0.0, $wall - $otherW) : null;
+        $d['server_w'] = $sw;
+        $d['server_range'] = $srange;
+        $d['ups_other_exceeds'] = $other !== [] && $range !== null && $otherW > (float)$range[1];   // more declared than the UPS reads at all
+        if ($other !== [] && $wsrc !== null) {
+            $d['wall_source'] = str_replace('taken as this server', sprintf('this server = the reading less %s W of other devices you declared', self::wNum($otherW)), $wsrc);
+        }
+        $d['ups_share'] = $wall === null ? null : ($other === []
+            ? ($fromUps ? 'It is taken as this server\'s draw: a modem, switch or KVM on the same UPS would be counted as the server (declare them under "Other devices on the UPS").' : 'The total is a wall-meter reading.')
+            : sprintf('%s W of it are other devices on the UPS that you declared (your estimate, not a measurement); the rest is taken as this server.', self::wNum($otherW)));
+        // PSU loss: automatic 13-20 % of this server's wall power; the optional PSU model / own table replaces it with the measured curve
+        $d['psu_loss_lo'] = $sw !== null ? $sw * 0.13 : null;
+        $d['psu_loss_hi'] = $sw !== null ? $sw * 0.20 : null;
         $d['psu_basis'] = 'estimated; the PSU model is not readable from the OS';
         $d['psu_refined'] = false;
-        $d['psu_loss_w'] = $wall !== null ? sprintf('%.0f-%.0f W', $wall * 0.13, $wall * 0.20) : null;
-        $d['psu_loss_text'] = $wall !== null ? sprintf('at %.0f W from the wall, a PSU at 80-87 %% efficiency (one reviewed unit at low load; yours may differ) loses about %.0f-%.0f W', $wall, $wall * 0.13, $wall * 0.20) : null;
-        $cv = $wall !== null ? self::psuCurve($f['psu'] ?? null, $psuModels) : null;
+        $d['psu_loss_w'] = $sw !== null ? sprintf('%.0f-%.0f W', $sw * 0.13, $sw * 0.20) : null;
+        $at = $other !== [] ? sprintf('at %.0f W from the wall for this server (the UPS reading less %s W of other devices you declared)', $sw, self::wNum($otherW)) : sprintf('at %.0f W from the wall', $sw);
+        $d['psu_loss_text'] = $sw !== null ? sprintf('%s, a PSU at 80-87 %% efficiency (one reviewed unit at low load; yours may differ) loses about %.0f-%.0f W', $at, $sw * 0.13, $sw * 0.20) : null;
+        $cv = $sw !== null && $sw > 0 ? self::psuCurve($f['psu'] ?? null, $psuModels, $psuClasses) : null;
         if ($cv !== null && $cv['points'] === []) {
             $d['psu_loss_text'] .= sprintf('. The PSU model you entered ("%s") is not in the curve table, so the automatic estimate stays', $cv['name']);
         } elseif ($cv !== null) {
-            $r0 = $range ?? [$wall, $wall];
-            $a = self::psuSolve((float)$r0[0], $cv['points']);
-            $b = self::psuSolve((float)$r0[1], $cv['points']);
-            $m = self::psuSolve($wall, $cv['points']);
+            $r0 = $srange ?? [$sw, $sw];
+            $a = self::psuSolve(max(0.1, (float)$r0[0]), $cv['points']);
+            $b = self::psuSolve(max(0.1, (float)$r0[1]), $cv['points']);
+            $m = self::psuSolve($sw, $cv['points']);
             $lo = min($a[2], $b[2]);
             $hi = max($a[2], $b[2]);
+            if (isset($cv['lo'], $cv['hi'])) {   // a class: the lowest and highest measured curve widen the range around the median curve
+                foreach ([$cv['lo'], $cv['hi']] as $edge) {
+                    foreach ([max(0.1, (float)$r0[0]), max(0.1, (float)$r0[1])] as $w) {
+                        $x = self::psuSolve($w, $edge);
+                        $lo = min($lo, $x[2]);
+                        $hi = max($hi, $x[2]);
+                    }
+                }
+            }
             $d['psu_loss_lo'] = $lo;
             $d['psu_loss_hi'] = $hi;
             $d['psu_refined'] = true;
-            $d['psu_basis'] = 'refined by your PSU model (' . $cv['short'] . ')';
+            $d['psu_basis'] = 'refined by your PSU ' . (($cv['kind'] ?? '') === 'class' ? 'class' : 'model') . ' (' . $cv['short'] . ')';
             $d['psu_loss_w'] = abs($hi - $lo) < 0.5 ? sprintf('%.0f W', $m[2]) : sprintf('%.0f-%.0f W', $lo, $hi);
             $edge = $m[0] < $cv['points'][0][0] ? sprintf(' (the DC load is below the lowest measured point, %.0f W; that point is held)', $cv['points'][0][0]) : '';
-            $d['psu_loss_text'] = sprintf('at %.0f W from the wall the DC load solves to about %.0f W at %.1f %% efficiency (wall = DC / efficiency(DC); %s; source: %s)%s, so the PSU loses about %s%s',
-                $wall, $m[0], $m[1] * 100, $cv['name'], $cv['source'], $edge, $d['psu_loss_w'], $cv['note'] !== '' ? '. Caveat: ' . $cv['note'] : '');
+            $d['psu_loss_text'] = sprintf('%s the DC load solves to about %.0f W at %.1f %% efficiency (wall = DC / efficiency(DC); %s; source: %s)%s, so the PSU loses about %s%s',
+                $at, $m[0], $m[1] * 100, $cv['name'], $cv['source'], $edge, $d['psu_loss_w'], $cv['note'] !== '' ? '. Caveat: ' . $cv['note'] : '');
         }
 
         // disks: Unraid slot number for per-disk overrides, spinning state, I/O in the window
@@ -450,12 +731,50 @@ final class FluxEngine
         }
         $d['waker_candidates'] = $cand ? implode('; ', $cand) : null;
         $d['plugins_lc'] = array_map('strtolower', array_map('strval', $f['unraid']['plugins'] ?? []));
-        // wakers: posted ones plus Unspin's own records (it names the program, container, VM or SMB client)
-        $wk = is_array($f['wakers'] ?? null) ? $f['wakers'] : [];
-        foreach (($f['unspin']['recent'] ?? []) as $u) {
-            $wk[] = ['disk' => $u['disk'] ?? null, 'by' => $u['name'] ?? '', 'kind' => $u['label'] ?? '', 'path' => $u['path'] ?? null, 'source' => 'unspin'];
+        // wakers: posted ones plus Unspin's own records (it names the program, container, VM or SMB client). A file path is
+        // user data: only its share (the folder under /mnt/<disk>/) is kept, never the file or folder names below it
+        $wk = [];
+        foreach (array_merge(is_array($f['wakers'] ?? null) ? $f['wakers'] : [], array_map(fn($u) => ['disk' => $u['disk'] ?? null, 'by' => $u['name'] ?? '',
+            'kind' => $u['label'] ?? '', 'share' => $u['share'] ?? null, 'path' => $u['path'] ?? null, 'source' => 'unspin'], is_array($f['unspin']['recent'] ?? null) ? $f['unspin']['recent'] : [])) as $w) {
+            if (!is_array($w)) continue;
+            $share = isset($w['share']) && is_string($w['share']) && $w['share'] !== '' ? self::shareOf('/mnt/x/' . $w['share']) : self::shareOf(isset($w['path']) ? (string)$w['path'] : null);
+            unset($w['path']);
+            $w['share'] = $share;
+            $w['seen'] = self::wakerSeen($w);
+            $wk[] = $w;
         }
         $d['wakers'] = $wk;
+        // pools as a whole (disks.ini has one entry per member; only the first member, named like the pool, carries the
+        // file system size and use; the others are named pool2, pool3, ...): a pool is empty only by its own use, and its
+        // members' draw counts only while they are awake (an SSD in standby draws a fraction of its idle power)
+        $pools = [];
+        $ini = array_values(array_filter(is_array($f['disks'] ?? null) ? $f['disks'] : [], fn($k) => is_array($k) && ($k['type'] ?? '') === 'Cache'));
+        $heads = array_values(array_filter(array_map(fn($k) => is_numeric($k['fsSize'] ?? null) && (float)$k['fsSize'] > 0 ? (string)($k['name'] ?? '') : '', $ini), fn($v) => $v !== ''));
+        // a member belongs to the LONGEST head name it extends by digits only ("cache22" is in pool "cache2", not in "cache")
+        $headOf = function (string $m) use ($heads): ?string {
+            $best = null;
+            foreach ($heads as $h) if (($m === $h || preg_match('/^' . preg_quote($h, '/') . '\d+$/', $m)) && ($best === null || strlen($h) > strlen($best))) $best = $h;
+            return $best;
+        };
+        foreach ($ini as $k) {
+            if (!is_numeric($k['fsSize'] ?? null) || (float)$k['fsSize'] <= 0) continue;
+            $name = (string)($k['name'] ?? '');
+            $mem = array_values(array_filter($ini, fn($m) => ($m['name'] ?? '') === $name
+                || (!is_numeric($m['fsSize'] ?? null) && $headOf((string)($m['name'] ?? '')) === $name)));
+            $awake = array_values(array_filter($mem, fn($m) => (string)($m['spundown'] ?? '') !== '1'));
+            $pools[] = ['name' => $name, 'fsSize' => (float)$k['fsSize'], 'fsUsed' => is_numeric($k['fsUsed'] ?? null) ? (float)$k['fsUsed'] : null,
+                'n' => count($mem), 'awake' => count($awake),
+                'members' => implode(', ', array_map(fn($m) => (string)($m['name'] ?? '?') . ' (' . (string)($m['device'] ?? '?') . ')', $mem))];
+        }
+        $d['pools'] = $pools;
+        // SATA ports with a link but no drive in use (facts.sata_nodrive): a neutral note, never counted as power. A drive the
+        // kernel detached may have been taken out on purpose
+        $nd = array_values(array_filter(is_array($f['sata_nodrive'] ?? null) ? $f['sata_nodrive'] : [], 'is_array'));
+        $det = array_values(array_filter($nd, fn($p) => ($p['detached'] ?? false) === true));
+        $d['sata_nodrive_count'] = count($nd);
+        $d['sata_nodrive_ports'] = implode(', ', array_map(fn($p) => 'ata' . (int)($p['port'] ?? 0) . ' (' . (string)($p['link'] ?? '?') . ')', $nd));
+        $d['sata_detached_count'] = count($det);
+        $d['sata_detached'] = implode('; ', array_map(fn($p) => 'ata' . (int)($p['port'] ?? 0) . (trim((string)($p['model'] ?? '')) !== '' ? ' (' . trim((string)$p['model']) . ')' : ''), $det)) ?: 'none';
         // who wrote the SATA link policy (cases/SUMMARY.md C-10: Unraid's kernel default is keep_firmware_settings, so any
         // other value was written by a tool: autotweak, Tips and Tweaks, powertop in the go file)
         $w = $f['writers'] ?? [];
@@ -503,6 +822,16 @@ final class FluxEngine
             $d['sata_ext_actionable'] = (int)($d['sata_ext_populated'] ?? 0);   // older input: ports not listed one by one
         }
         $d['sata_ext_table'] = ['head' => ['Port', 'Drive', 'Controller', 'Where', 'What to do'], 'rows' => array_map(fn($r) => [$r['port'], $r['drive'], $r['controller'], $r['where'], $r['action']], $d['sata_ext_rows'])];
+        // link resets on SATA ports that have a drive (ports from the syslog lines, drives from the block list)
+        $aerDev = $f['syslog_counts']['aer_devices'] ?? null;
+        $d['aer_devices'] = is_array($aerDev) ? ($aerDev ? implode(', ', array_map('strval', $aerDev)) : 'no device named') : 'devices not listed (collector before 2026.12.11c)';
+        $hr = $f['syslog_counts']['hard_reset_ports'] ?? null;
+        $withDrv = [];
+        foreach ($blk as $dv => $b) if (is_numeric($b['ata_port'] ?? null)) $withDrv[(int)$b['ata_port']] = (string)$dv;
+        $hrHit = [];
+        foreach (is_array($hr) ? $hr : [] as $hp) if (isset($withDrv[(int)$hp])) $hrHit[] = 'ata' . (int)$hp . ' (' . $withDrv[(int)$hp] . ')';
+        $d['hard_reset_drive_ports'] = count($hrHit);
+        $d['hard_reset_drive_ports_text'] = is_array($hr) ? ($hrHit ? implode(', ', $hrHit) : 'none') : 'ports not listed (collector before 2026.12.11c)';
         $d['sata'] = [];
         foreach (($f['sata'] ?? []) as $h) {
             $c = $h['controller'] ?? null;
@@ -626,6 +955,12 @@ final class FluxEngine
             'note' => 'For comparison (from our cases): ' . implode('; ', $ref) . '.']];
     }
 
+    /** watts as typed: 22, 7.5, 0.25 (no trailing zeros) */
+    public static function wNum(float $v): string
+    {
+        return rtrim(rtrim(sprintf('%.2f', $v), '0'), '.');
+    }
+
     private static function num(float $v): string
     {
         return $v >= 100 ? number_format($v) : ($v >= 10 ? sprintf('%.0f', $v) : ($v >= 1 ? sprintf('%.1f', $v) : sprintf('%.3f', $v)));
@@ -663,7 +998,9 @@ final class FluxEngine
             $action = match ($kind) {
                 'onboard' => 'BIOS: switch Hot Plug (or External SATA) off for this port',
                 'enclosure' => 'expected, no action (an enclosure that is meant to take drives in and out)',
-                'card' => 'the card has no BIOS switch: ahci.mask_port_ext boot parameter (see Fix via)',
+                // a NAS board's bay controller (kit enclosure profile) is neither chipset SATA nor a card
+                'card' => !empty($ctl['d']['onboard']) ? 'a bay of the ' . $ctl['d']['onboard_unit'] . ': if its drive stays in place, the ahci.mask_port_ext boot parameter (see Fix via)'
+                    : 'the card has no BIOS switch: ahci.mask_port_ext boot parameter (see Fix via)',
                 default => 'not known: which controller this port is on was not read',
             };
             if ($kind === 'enclosure') $exp++; else $act++;
@@ -711,14 +1048,18 @@ final class FluxEngine
             $isM2 = (bool)preg_match('/\bM\.?2/i', ($sl['designation'] ?? '') . ' ' . ($sl['type'] ?? ''));
             $row = ['slot' => (string)($sl['designation'] ?? ''), 'kind' => ($sl['source'] ?? '') === 'sysfs' ? 'kernel' : ($isM2 ? 'm2' : 'pcie'),
                     'usage' => (string)($sl['usage'] ?? ''), 'device' => null, 'side' => 'not stated', 'port' => null];
+            // every device in the slot (a card with a PCIe switch holds several: four SATA controllers behind one switch)
+            $in = [];
             foreach ($dd as $j => $x) {
                 if (!$x['d']['endpoint'] || ($x['d']['slot'] ?? null) !== $row['slot'] || $row['slot'] === '') continue;
-                $row['device'] = $x['d']['label'];
-                $row['bdf'] = self::bdfKey((string)($x['bdf'] ?? ''));
-                $row['port'] = $x['root_port'] ?? null;
-                $row['side'] = ['cpu' => 'CPU', 'chipset' => 'chipset'][$x['lanes'] ?? ''] ?? 'not stated';
+                if ($row['device'] === null) {
+                    $row['bdf'] = self::bdfKey((string)($x['bdf'] ?? ''));
+                    $row['port'] = $x['root_port'] ?? null;
+                    $row['side'] = ['cpu' => 'CPU', 'chipset' => 'chipset'][$x['lanes'] ?? ''] ?? 'not stated';
+                }
+                $in[] = $x['d']['label'];
+                $row['device'] = implode('; ', $in);
                 $byDev[$j] = $i;
-                break;
             }
             if ($row['device'] === null && preg_match('/^([0-9a-f]{2}):/', $sb, $m)) {
                 $port = $portOfBus(hexdec($m[1]));
@@ -756,14 +1097,120 @@ final class FluxEngine
                 $mv = "Check the board manual's block diagram or slot table for a free $what wired to the chipset, and move the $name there as a test.";
             }
             $dd[$j]['d']['move'] = $mv . ' A test here means an experiment to confirm the cause before buying or rebuilding anything: run a check afterwards; if the package now reaches a deeper state, the CPU-wired port was the cause. To undo it, move the device back.';
+            if (!empty($x['d']['onboard'])) {   // soldered on the board: it cannot go to another slot
+                $dd[$j]['d']['move'] = "the $name is part of the board of the {$x['d']['onboard_unit']} and carries its drive bays: it cannot be moved to another slot.";
+            }
         }
         return [$rows, $dd];
     }
 
     /** "bb:dd.f" without the PCI domain, lower case */
+    /** the drives behind an HBA and whether a SATA card could take its place: [count, swap_ok, text]. A drive is behind the
+     *  HBA when its sysfs path ends at the HBA's PCI address (the collector cuts the path at the SCSI host). SATA drives on a
+     *  SAS HBA report the vendor "ATA" (the SATA translation of the kernel); a SAS drive reports its maker. swap_ok only when every
+     *  drive has its vendor read, every one is SATA, and they fit on the 6 ports of an ASM1166-class card: SAS drives and SAS
+     *  expander backplanes work only on a SAS HBA */
+    public static function hbaDisks(string $bdf, array $block): array
+    {
+        $key = self::bdfKey($bdf);
+        $sata = $sas = $unknown = [];
+        foreach ($block as $dev => $b) {
+            $tp = (string)($b['transport_path'] ?? '');
+            if ($key === '' || $tp === '' || self::bdfKey(basename($tp)) !== $key) continue;
+            $v = isset($b['vendor']) ? trim((string)$b['vendor']) : '';
+            if ($v === '') $unknown[] = (string)$dev;
+            elseif (strtoupper($v) === 'ATA') $sata[] = (string)$dev;
+            else $sas[] = "$dev ($v)";
+        }
+        if (!$block) return [null, false, 'the drives behind it were not read (input without the block device list)'];
+        $n = count($sata) + count($sas) + count($unknown);
+        $ok = !$sas && !$unknown && $n <= 6;
+        $parts = [];
+        if ($sata) $parts[] = count($sata) . ' SATA (' . implode(', ', $sata) . ')';
+        if ($sas) $parts[] = count($sas) . ' SAS or other (' . implode(', ', $sas) . ')';
+        if ($unknown) $parts[] = count($unknown) . ' of unknown type (' . implode(', ', $unknown) . '; the drive type is read from 2026.12.11c on)';
+        $text = $n === 0 ? 'no drive found behind it' : $n . ' drive' . ($n === 1 ? '' : 's') . ' behind it: ' . implode('; ', $parts) . ($n > 6 ? '; more than the 6 ports of an ASM1166-class card' : '');
+        return [$n, $ok, $text];
+    }
+
+    /** the controllers that carry the built-in bays of a unit a kit enclosure profile recognises (the collector's
+     *  "enclosures": DriveEnclosures::units(); a unit with its bays built in has the switch "none"):
+     *  [bdfKey => ['profile', 'name', 'card', 'bays']]. A unit behind a PCIe switch is an add-in card with its own enclosure
+     *  (ex. a JBOD's host card) and is not taken. Anything malformed is skipped. */
+    public static function onboardControllers($units): array
+    {
+        $out = [];
+        foreach (is_array($units) ? $units : [] as $u) {
+            if (!is_array($u) || ($u['switch'] ?? null) !== 'none' || !is_array($u['controllers'] ?? null) || !is_string($u['name'] ?? null) || trim($u['name']) === '') continue;
+            $rec = ['profile' => is_string($u['profile'] ?? null) ? $u['profile'] : '', 'name' => trim($u['name']),
+                'card' => is_string($u['card'] ?? null) ? $u['card'] : '', 'bays' => is_int($u['bays'] ?? null) ? max(0, $u['bays']) : 0];
+            foreach ($u['controllers'] as $c) {
+                if (is_string($c) && $c !== '') $out[self::bdfKey($c)] = $rec;
+            }
+        }
+        return $out;
+    }
+
+    /** how the maker of a unit with a controller on its board updates firmware, per kit enclosure profile id. Only what the
+     *  maker publishes; a profile without an entry gets the general wording */
+    public const FIRMWARE_ROUTE = [
+        // https://www.asustor.com/en/app_central/app_detail?id=1494&type=0 (read 2026-12-12): app "Jasper Lake Bios Update",
+        // version 1.0.0.r7, support model AS67, ADM 4.1.0, last update 2023-02-08, "Update BIOS from v1.14/v1.17 to v1.21 or
+        // v1.15/v1.18 to v1.22". The page says nothing about the SATA controller.
+        'asustor-as6706t' => "Asustor updates the BIOS of its Jasper Lake units (AS67 series) with its App Central app \"Jasper Lake Bios Update\" (version 1.0.0.r7, last updated 2023-02-08: BIOS 1.14 or 1.17 to 1.21, 1.15 or 1.18 to 1.22). The app runs only under Asustor's own system, ADM, not under Unraid. Asustor does not say whether it also updates the ASM1166's own firmware.",
+    ];
+    /** the BIOS versions a route starts from and the one it gives, per line (same source as FIRMWARE_ROUTE) */
+    public const FIRMWARE_LINES = [
+        'asustor-as6706t' => [['from' => ['1.14', '1.17'], 'to' => '1.21'], ['from' => ['1.15', '1.18'], 'to' => '1.22']],
+    ];
+
+    public static function firmwareRoute(string $profile, string $name): string
+    {
+        return self::FIRMWARE_ROUTE[$profile]
+            ?? "the {$name}'s maker: its own BIOS or firmware update. Whether that update also changes the SATA controller's own firmware is for the maker's release notes to say.";
+    }
+
+    /** where this unit's BIOS (DMI bios_version, ex. "V1.21") stands against the maker's route: ['state' => current|below|
+     *  unlisted|unread|none, 'text' => a sentence or '']. current = at a version the route gives, or newer than all of them:
+     *  the update has nothing left to give. none = no line table for the profile (the general route text is kept as it is). */
+    public static function firmwareStanding(string $profile, string $version, string $date): array
+    {
+        $lines = self::FIRMWARE_LINES[$profile] ?? null;
+        if ($lines === null) {
+            return ['state' => 'none', 'text' => ''];
+        }
+        $shown = trim($version);
+        $when = trim($date) !== '' ? ' (dated ' . trim($date) . ')' : '';
+        if (!preg_match('/(\d+)\.(\d+)/', $shown, $m)) {
+            return ['state' => 'unread', 'text' => 'The BIOS version of this unit could not be read (the board\'s own record gives ' . ($shown === '' ? 'none' : '"' . $shown . '"')
+                . '), so whether the update still applies is not known.'];
+        }
+        $v = $m[1] . '.' . $m[2];
+        $line = fn(array $l) => implode('/', $l['from']) . ' to ' . $l['to'];
+        foreach ($lines as $l) {
+            if (version_compare($v, $l['to'], '==')) {
+                return ['state' => 'current', 'text' => "this unit already runs BIOS $shown$when, the newest the maker's update gives for this line (" . $line($l) . ')'];
+            }
+        }
+        $top = max(array_map(fn($l) => $l['to'], $lines));
+        if (version_compare($v, $top, '>')) {
+            return ['state' => 'current', 'text' => "this unit already runs BIOS $shown$when, newer than any version the maker's update gives ("
+                . implode(', ', array_map($line, $lines)) . ')'];
+        }
+        foreach ($lines as $l) {
+            if (in_array($v, $l['from'], true)) {
+                return ['state' => 'below', 'text' => "This unit runs BIOS $shown$when; the maker's update takes it to {$l['to']} (" . $line($l) . ').'];
+            }
+        }
+        return ['state' => 'unlisted', 'text' => "This unit runs BIOS $shown$when, which the update does not name as a starting version ("
+            . implode(', ', array_map($line, $lines)) . "): whether it applies is for the maker to say."];
+    }
+
     public static function bdfKey(string $b): string
     {
-        return strtolower((string)preg_replace('/^[0-9a-f]{4}:(?=[0-9a-f]{2}:)/i', '', trim($b)));
+        // only the default domain 0000 goes: a device in another PCI domain (0001:03:00.0) keeps it, or it would collide with
+        // 03:00.0 in domain 0 (the collector writes non-zero domains in full)
+        return strtolower((string)preg_replace('/^0000:(?=[0-9a-f]{2}:)/i', '', trim($b)));
     }
 
     /** where a device physically is and how it is wired: [slot designation or null, location text, attachment text].
@@ -787,6 +1234,24 @@ final class FluxEngine
                 }
             }
         }
+        // some firmware (seen on an ASUS board) writes a slot's address as the bus the card sits on plus a device
+        // number that does not exist there ("07:1b.3" for the card at 07:00.0): such a record names the slot of what is on
+        // that bus. Bus 00 never counts (every root port and onboard function is on it)
+        if ($hit === null) {
+            $have = [];
+            foreach (array_keys($byBdf) as $k) $have[self::bdfKey((string)$k)] = true;
+            foreach (array_merge([$bdf], $chain) as $b) {
+                foreach ($slots as $s) {
+                    $sb = self::bdfKey((string)($s['bus'] ?? ''));
+                    if (($s['source'] ?? '') === 'sysfs' || strcasecmp((string)($s['usage'] ?? ''), 'Available') === 0 || !preg_match('/^([0-9a-f]{2}):[0-9a-f]{2}\.[0-7]$/', $sb, $m)
+                        || $m[1] === '00' || isset($have[$sb])) continue;
+                    if (str_starts_with($b, $m[1] . ':')) {
+                        $hit = $s;
+                        break 2;
+                    }
+                }
+            }
+        }
         $root = $x['root_port'] ?? null;
         if ($hit !== null) {
             $d = (string)($hit['designation'] ?? '');
@@ -805,6 +1270,24 @@ final class FluxEngine
             default => 'whether its port belongs to the CPU or the chipset is not known',
         };
         return [$d, $loc, $att];
+    }
+
+    /** the share of a path under /mnt (/mnt/disk4/Media/... and /mnt/user/Media/... -> "Media"), null for any other path. Only
+     *  the share is shown: the file and folder names below it are the user's data */
+    public static function shareOf(?string $path): ?string
+    {
+        if ($path === null || !preg_match('#^/mnt/[^/]+/([^/]+)#', $path, $m)) return null;
+        return $m[1];
+    }
+
+    /** one waker record as text: "qbittorrent (container qbittorrent) on disk4, share Media", with "every N min" only when known */
+    public static function wakerSeen(array $w): string
+    {
+        $kind = trim((string)($w['kind'] ?? ''));
+        $t = trim((string)($w['by'] ?? '?')) . ($kind !== '' ? " ($kind)" : '') . ' on ' . (trim((string)($w['disk'] ?? '')) ?: 'an unnamed disk');
+        if (($w['share'] ?? null) !== null) $t .= ', share ' . $w['share'];
+        if (is_numeric($w['period_min'] ?? null) && (float)$w['period_min'] > 0) $t .= ', every ' . rtrim(rtrim(number_format((float)$w['period_min'], 1, '.', ''), '0'), '.') . ' min';
+        return $t;
     }
 
     public static function shortName(string $n): string
@@ -939,8 +1422,8 @@ final class FluxEngine
             if (is_bool($v)) {
                 return $v ? 'yes' : 'no';
             }
-            if (is_array($v)) {
-                return implode(', ', array_map(fn($x) => is_scalar($x) ? (string)$x : json_encode($x), $v));
+            if (is_array($v)) {   // an empty list is said ("VMs: none"), not left blank ("VMs: ")
+                return $v === [] ? 'none' : implode(', ', array_map(fn($x) => is_scalar($x) ? (string)$x : json_encode($x), $v));
             }
             return $v === null ? 'unknown' : (string)$v;
         }, $t);
@@ -964,13 +1447,29 @@ final class FluxEngine
             }
             $more = [];
             if (count($hits) > 2) {   // one finding for many equal devices: the first one's text, every subject in the evidence
-                foreach (array_slice($hits, 1) as $h) {
-                    $more[] = $this->fill((string)($r['subject'] ?? '{item.d.label}'), $h);
+                foreach (array_slice($hits, 1) as $h) {   // with its address, place or disk, so each one can still be found
+                    $sub = $this->fill((string)($r['subject'] ?? '{item.d.label}'), $h);
+                    $bdf = is_array($h) ? (string)($h['bdf'] ?? '') : '';
+                    $disk = is_array($h) && is_scalar($h['disk'] ?? null) ? (string)$h['disk'] : '';
+                    $at = array_values(array_filter([str_contains($sub, $bdf) ? '' : $bdf, is_array($h) ? (string)($h['d']['location'] ?? '') : '',
+                        $disk !== '' && !str_contains($sub, $disk) ? 'on ' . $disk : ''], fn($v) => $v !== ''));
+                    $k = $sub . ($at ? ' (' . implode(', ', $at) . ')' : '');
+                    $more[$k] = ($more[$k] ?? 0) + 1;
                 }
+                // equal entries once, with their count (ex. 12 records of the same client on the same disk)
+                $more = array_map(fn($k, $n) => $n > 1 ? "$k, $n times" : $k, array_keys($more), array_values($more));
+                $nMore = count($hits) - 1;
                 $hits = [$hits[0]];
             }
             foreach ($hits as $it) {
                 $eff = $r['effect'] ?? [];
+                // a replacement part is suggested only when its precondition holds (ex. a SATA card for an HBA only when
+                // every drive on the HBA is SATA): otherwise no saving and no payback is shown
+                if (is_array($eff['swap'] ?? null) && isset($eff['swap']['requires']) && !$this->evalCond($eff['swap']['requires'], $it)) {
+                    unset($eff['swap']);
+                }
+                // a fix is listed only for the case it fits (when: a condition like that of a rule); a fix without one always
+                $fixes = array_values(array_filter($r['fix_via'] ?? [], fn($x) => !isset($x['when']) || $this->evalCond($x['when'], $it)));
                 $cap = $eff['cap'] ?? null;
                 if (isset($eff['cap_fact'])) {
                     $cap = $this->get($eff['cap_fact'], $it);
@@ -982,7 +1481,7 @@ final class FluxEngine
                     'title' => $this->fill((string)($r['title'] ?? $r['id']), $it),
                     'subject' => $it !== null ? $this->fill((string)($r['subject'] ?? '{item.d.label}'), $it) : ($r['subject'] ?? null),
                     'evidence' => array_merge(array_map(fn($e) => $this->fill($e, $it), $r['evidence'] ?? []),
-                        $more ? ['the same applies to ' . count($more) . ' more: ' . implode('; ', $more)] : []),
+                        $more ? ['the same applies to ' . $nMore . ' more: ' . implode('; ', $more)] : []),
                     'effect' => ['kind' => $eff['kind'] ?? 'info', 'cap' => $cap, 'text' => $this->fill((string)($eff['text'] ?? ''), $it),
                         'watts' => $eff['watts'] ?? null, 'device_draw_w' => $eff['device_draw_w'] ?? null, 'payback' => self::payback($eff['swap'] ?? null),
                         'swap_w' => is_array($eff['swap']['saving_w'] ?? null) ? array_map('floatval', $eff['swap']['saving_w']) : null],
@@ -990,10 +1489,10 @@ final class FluxEngine
                     'explanation' => ['reason' => $this->fill((string)($r['explanation']['reason'] ?? ''), $it),
                         'example' => $this->fill((string)($r['explanation']['example'] ?? ''), $it)],
                     'sources' => $r['sources'] ?? [], 'fix_via' => array_map(fn($x) => ['tool' => $this->fill((string)($x['tool'] ?? ''), $it), 'how' => $this->fill((string)($x['how'] ?? ''), $it)]
-                        + (is_array($x['apply'] ?? null) ? ['apply' => array_map(fn($v) => is_string($v) ? $this->fill($v, $it) : $v, $x['apply'])] : []) + $x, $r['fix_via'] ?? []), 'risk' => $r['risk'] ?? 'none',
+                        + (is_array($x['apply'] ?? null) ? ['apply' => array_map(fn($v) => is_string($v) ? $this->fill($v, $it) : $v, $x['apply'])] : []) + array_diff_key($x, ['when' => 1]), $fixes), 'risk' => $r['risk'] ?? 'none',
                     'verdict' => isset($r['verdict']) ? $this->fill((string)$r['verdict'], $it) : null,
                     'table' => isset($r['table']) ? $this->get((string)$r['table'], $it) : null,
-                    'effort' => $r['effort'] ?? null, 'named' => $r['named'] ?? true, 'discriminating_test' => isset($r['discriminating_test']) ? $this->fill($r['discriminating_test'], $it) : null,
+                    'effort' => $r['effort'] ?? null, 'nothing_left' => !empty($r['nothing_left']), 'named' => $r['named'] ?? true, 'discriminating_test' => isset($r['discriminating_test']) ? $this->fill($r['discriminating_test'], $it) : null,
                 ];
             }
         }
@@ -1049,6 +1548,13 @@ final class FluxEngine
                 $b['worth'] = $this->stepWorth($reach, $next, $tied);
             } else {
                 $b['worth'] = ['w_min' => 0.0, 'w_max' => 0.0, 'text' => 'saves 0 W while a shallower blocker above it remains: necessary, not sufficient'];
+            }
+            if (!empty($b['nothing_left'])) {   // a cap with no update, setting or part left to change (ex. a NAS board at its newest BIOS)
+                $b['worth'] = ['w_min' => 0.0, 'w_max' => 0.0, 'none' => true,
+                    'text' => 'nothing to do on this unit: no update, setting or part change is left for it, so '
+                        . ($b['status'] === 'limiting' ? 'it is the floor this board sets (' . $b['effect']['cap'] . ')'
+                            : 'once the blockers above it are fixed, it is what holds the package at ' . $b['effect']['cap'])
+                        . '. It is listed so the cap is explained, not as a task.'];
             }
         }
         unset($b);
@@ -1127,7 +1633,7 @@ final class FluxEngine
         $e = $C['hdd_spinup_extra_j_default'];
         $timer = $this->facts['unraid']['spindown_delay_default'] ?? null;
         $budget = FluxEcon::ssBudgetMinGap($C['hdd_ss_rating_typical'], 5);
-        $out['assumptions'] = sprintf('example drive Seagate IronWolf Pro 24 TB: idle %.2f W, standby %.2f W, spin-up %d J extra (inference, 37-640 J), %.4f ' . FluxEcon::cur() . '/kWh (' . (FluxEcon::kwhIsDefault() ? 'EU average, Eurostat 2026-05-05' : 'your setting') . '), start/stop rating %d over 5 years: a periodic waker faster than every %.1f min uses up the rating',
+        $out['assumptions'] = sprintf('example drive Seagate IronWolf Pro 24 TB: idle %.2f W, standby %.2f W, spin-up %d J extra (inference, 37-640 J), %.4f ' . FluxEcon::cur() . '/kWh (' . (FluxEcon::kwhIsDefault() ? FluxEcon::KWH_SOURCE : 'your setting') . '), start/stop rating %d over 5 years: a periodic waker faster than every %.1f min uses up the rating',
             $pi, $ps, $e, $price, $C['hdd_ss_rating_typical'], $budget);
         $out['budget_gap_min'] = $budget;
         $out['spinning'] = $this->d['hdd_spinning'];
@@ -1145,13 +1651,15 @@ final class FluxEngine
         $lo = $hi = $kLo = $kHi = 0.0;
         $wearDay = $wear4h = 0.0;
         $known = 0;
+        $read = 0;   // models read from the drive (known or not in the datasheet table)
         $t = (float)(is_numeric($timer) && $timer > 0 ? $timer : 30);
         foreach ($this->d['hdds'] as $k) {
             if ($k['d']['spinning'] === true && $k['d']['io_reads'] === 0 && $k['d']['io_writes'] === 0) {
                 $sh = FluxEcon::driveSheet($k['d']['model']);
                 $name = (string)($k['name'] ?? $k['device'] ?? '?');
-                $quiet[] = $name . ($sh['known'] ? ' ' . $sh['model'] : '');
+                $quiet[] = self::diskLabel($name) . ($sh['known'] ? ' ' . $sh['model'] : '');
                 $known += $sh['known'] ? 1 : 0;
+                $read += trim((string)$k['d']['model']) !== '' ? 1 : 0;
                 $pl = FluxEcon::hddPattern(240, $t, $sh['idle_low'], $sh['standby'], $e, $price, 5, $sh['rating'], $C['hdd_lu_rating_nas']);
                 $ph = FluxEcon::hddPattern(1440, $t, $sh['idle'], $sh['standby'], $e, $price, 5, $sh['rating'], $C['hdd_lu_rating_nas']);
                 $lo += $pl['money_per_year'];
@@ -1161,7 +1669,7 @@ final class FluxEngine
                 $wearDay = max($wearDay, $ph['ss_rating_used_pct']);
                 $wear4h = max($wear4h, $pl['ss_rating_used_pct']);
                 if ($k['d']['writes_since_boot'] === 0) {
-                    $unused[] = $name;
+                    $unused[] = self::diskLabel($name);
                 }
             }
         }
@@ -1186,7 +1694,7 @@ final class FluxEngine
                 $txt .= sprintf('; %d SATA SSDs (%s) wrote nothing since boot as well: they do not spin, and draw about 0.5-1.3 W each at idle', count($ssd), implode(', ', $ssd));
             }
             $txt .= sprintf('. Spin-down for the HDDs is worth about %.0f-%.0f kWh/year, %.0f-%.0f ' . FluxEcon::cur() . '/year (an access every 4 h from the lowest idle, to one a day from full idle; %s)',
-                $kLo, $kHi, $lo, $hi, $known === count($quiet) ? 'watts from each model\'s datasheet' : ($known ? "datasheet watts for $known of them, the example drive for the rest" : 'watts of the example drive; the models were not read'));
+                $kLo, $kHi, $lo, $hi, $known === count($quiet) ? 'watts from each model\'s datasheet' : ($known ? "datasheet watts for $known of them, the example drive for the rest" : ($read ? 'watts of the example drive: ' . ($read === count($quiet) ? 'the models' : "$read of the models") . ' were read but are not in the datasheet table' : 'watts of the example drive; the models were not read')));
             $txt .= sprintf(', at %.1f-%.0f %% of the start/stop rating in 5 years (one access a day to every 4 h)', $wearDay, $wear4h);
             $out['quiet'] = ['disks' => $quiet, 'unused' => $unused, 'eur_year' => [round($lo, 1), round($hi, 1)], 'kwh_year' => [round($kLo), round($kHi)],
                 'rating_used_pct' => [round($wearDay, 1), round($wear4h, 1)], 'text' => $txt . '; a week of access history settles the gap'];
@@ -1235,8 +1743,13 @@ final class FluxEngine
                     $who[(string)$w['by']] = true;
                 }
             }
-            $row = ['disk' => $name, 'device' => $dev, 'woken_by' => array_keys($who)];
+            $row = ['disk' => $name, 'label' => self::diskLabel($name), 'device' => $dev, 'woken_by' => array_keys($who)];
             $a = $acc[$dev] ?? ($acc[$name] ?? null);
+            // the history is kept per slot name: a drive replaced or moved between the check and now has another device,
+            // and the gaps belong to the drive that made them, not to this one (an entry without a device is older input)
+            if (is_array($a) && (string)($a['dev'] ?? '') !== '' && $dev !== '' && (string)$a['dev'] !== $dev) {
+                $a = null;
+            }
             if (is_array($a) && is_array($a['gaps_min'] ?? null) && is_numeric($a['span_h'] ?? null) && (float)$a['span_h'] > 0) {
                 $g = array_map('floatval', $a['gaps_min']);
                 sort($g);
@@ -1270,7 +1783,11 @@ final class FluxEngine
             } else {
                 $r = $k['d']['io_reads'];
                 $w = $k['d']['io_writes'];
-                if (is_int($r) && is_int($w) && $r + $w > 0) {
+                if ($k['d']['spinning'] === false && !(is_int($r) && is_int($w) && $r + $w > 0)) {
+                    // already in standby: spin-down works for it, there is nothing to price "if it could spin down"
+                    $v = 'standby';
+                    $why = 'in standby now: it spins down already';
+                } elseif (is_int($r) && is_int($w) && $r + $w > 0) {
                     $v = 'holds-now';
                     $why = sprintf('%d reads, %d writes in the %s s window', $r, $w, $win);
                 } elseif ($k['d']['writes_since_boot'] === 0) {
@@ -1293,7 +1810,7 @@ final class FluxEngine
             $row['verdict'] = $v;
             $row['why'] = $why . ($row['woken_by'] ? '; woken by ' . implode(', ', $row['woken_by']) : '');
             $rows[] = $row;
-            $groups[$v][] = $name;
+            $groups[$v][] = self::diskLabel($name);
         }
         $txt = [];
         $label = [
@@ -1302,6 +1819,7 @@ final class FluxEngine
             'holds-now' => 'accessed in the window, so the assumption holds for now: %s',
             'unused' => 'unused (no write since boot, no I/O in the window): the assumption does not hold: %s',
             'quiet' => 'no access in the window: the assumption is untested: %s',
+            'standby' => 'in standby already, so spin-down works for them: %s',
             'unknown' => 'no I/O reading: %s',
         ];
         foreach ($label as $v => $fmt) {
@@ -1392,11 +1910,46 @@ final class FluxEngine
         $part('psu', 'Power supply loss', (float)$this->d['psu_loss_lo'], (float)$this->d['psu_loss_hi']);
         $lo += $this->d['psu_loss_lo'];
         $hi += $this->d['psu_loss_hi'];
-        $note = 'motherboard, RAM, fans, NICs and add-in cards are in the remainder; they have no reading here. The UPS load is taken as this server: a switch or KVM on the same UPS would add a few W (an 8-port gigabit switch: 3 W max; a 24-port: 13.6 W max, vendor datasheets)';
-        $parts[] = ['key' => 'rest', 'label' => 'No reading: board, RAM, fans, network', 'w_min' => max(0.0, $wall - $hi), 'w_max' => max(0.0, $wall - $lo), 'line' => $note];
+        // other devices on the UPS: each entry its own part, marked as the user's estimate; part of the UPS load, not of the server
+        $other = $this->d['ups_other'] ?? [];
+        $ow = (float)($this->d['ups_other_w'] ?? 0.0);
+        $declared = [];
+        foreach ($other as $i => $x) {
+            $lines[] = sprintf('%s: %s W, declared by you (an estimate, not a measurement; not part of this server)', $x['name'], self::wNum((float)$x['w']));
+            $declared[] = ['key' => 'other', 'label' => $x['name'], 'w_min' => (float)$x['w'], 'w_max' => (float)$x['w'], 'line' => end($lines), 'declared' => true];
+        }
+        $parts = array_merge($declared, $parts);   // first: they come off the UPS reading before the server's own parts
+        $note = $other === [] && empty($this->d['ups_other_applies'])
+            ? 'motherboard, RAM, fans, NICs and add-in cards are in the remainder; they have no reading here. The total is a wall-meter reading, so it holds only what is plugged in behind that meter'
+            : ($other === []
+            ? 'motherboard, RAM, fans, NICs and add-in cards are in the remainder; they have no reading here. The UPS load is taken as this server: a switch or KVM on the same UPS would add a few W (an 8-port gigabit switch: 3 W max; a 24-port: 13.6 W max, vendor datasheets); declare them under "Other devices on the UPS"'
+            : sprintf('motherboard, RAM, fans, NICs and add-in cards are in the remainder; they have no reading here. %s W of the UPS load are other devices you declared, so they are not in the remainder', self::wNum($ow)));
+        $range = $this->d['wall_range'] ?? [$wall, $wall];
+        // what is left for "no reading": the UPS reading less the declared devices less the server's readings. A sum above the
+        // reading is never shown as a negative or a silent 0: the overshoot is said, with its likely causes
+        $restLo = (float)$range[0] - $ow - $hi;
+        $restHi = (float)$range[1] - $ow - $lo;
+        $over = null;
+        if ($other !== [] && $restHi < 0) {
+            $over = ['w' => -$restHi, 'declared_w' => $ow, 'readings_low_w' => $lo, 'ups_high_w' => (float)$range[1],
+                'text' => self::overshootText(-$restHi, $ow, $lo, (float)$range[1], $this->d['ups_step_w'] ?? null, !empty($this->d['ups_other_exceeds']))];
+        }
+        $parts[] = ['key' => 'rest', 'label' => 'No reading: board, RAM, fans, network', 'w_min' => max(0.0, $restLo), 'w_max' => max(0.0, $restHi), 'line' => $note]
+            + ($over !== null ? ['over_w' => $over['w']] : []);
         return ['wall_w' => $wall, 'source' => $this->d['wall_source'], 'explained_w' => [$lo, $hi],
-            'unattributed_w' => [max(0.0, $wall - $hi), max(0.0, $wall - $lo)], 'lines' => $lines, 'parts' => $parts,
-            'note' => $note];
+            'unattributed_w' => [max(0.0, $restLo), max(0.0, $restHi)], 'lines' => $lines, 'parts' => $parts,
+            'note' => $note, 'server_w' => $this->d['server_w'] ?? $wall, 'other_w' => $ow, 'other' => $other, 'overshoot' => $over];
+    }
+
+    /** the overshoot, said plainly: how much, and the likely causes (ups-load-steps / x14_ups in rules/80-guards.json) */
+    public static function overshootText(float $over, float $declared, float $readingsLow, float $upsHigh, ?float $step, bool $exceeds): string
+    {
+        $t = $exceeds
+            ? sprintf('The other devices you declared (%s W) are more than the UPS reads (%s W at most), so this server\'s share cannot be worked out.', self::wNum($declared), self::wNum(round($upsHigh, 1)))
+            : sprintf('Over by %s W: the other devices you declared (%s W) and the lowest readings of this server (%s W) add up to more than the UPS reads (%s W at most).', self::wNum(round($over, 1)), self::wNum($declared), self::wNum(round($readingsLow, 1)), self::wNum(round($upsHigh, 1)));
+        return $t . ' Likely causes: the estimate is too high; or the UPS reads low at this light load (UPS meters can be off by a third: one read 21 W where a plug meter read 30 W)'
+            . ($step !== null ? sprintf('; this UPS gives only a load percentage, in steps of %s W', self::wNum((float)$step)) : '')
+            . '. A plug-in power meter on the devices, or between the wall and the UPS, settles it.';
     }
 
     /** the causes this run names, for the replay scorer: limiting blockers + disk/outside/trap findings of medium+ confidence */

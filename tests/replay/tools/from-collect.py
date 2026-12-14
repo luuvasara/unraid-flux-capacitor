@@ -90,10 +90,13 @@ f["syslog_counts"] = {"aer": 0, "read_smart": int(sc.get("read SMART", 0)), "spi
                       "spinning_down": int(sc.get("spinning down", 0)), "hard_resetting_link": int(sc.get("hard resetting link", 0)),
                       "_note": "aer set to 0: the capture's raw 'AER:' count was boot 'enabled' lines (cases/SUMMARY.md D7)"}
 net = []
+# the capture runs `ethtool -i eth0` only (cases/scripts/collect.sh): its driver line is eth0's, and another interface's
+# driver is not known (U25: it used to be copied to every ethN)
+drv0 = (re.search(r"^driver: (\S+)", sec["eth link"], re.M) or [None, None])[1]
 for line in sec["eth link"].splitlines():
     m = re.match(r"(eth\d+) speed=(\d+) mtu=(\d+) oper=(\w+)", line)
     if m: net.append({"iface": m.group(1), "speed_mbps": int(m.group(2)), "mtu": int(m.group(3)), "operstate": m.group(4),
-                      "driver": (re.search(r"^driver: (\S+)", sec["eth link"], re.M) or [None, None])[1]})
+                      "driver": drv0 if m.group(1) == "eth0" else None})
 f["net"] = net
 json.dump(f, sys.stdout, indent=1)
 print()

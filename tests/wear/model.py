@@ -356,18 +356,29 @@ def load_drives(path: str = DRIVES_TSV) -> dict:
     return out
 
 
-def gaps_from_accesses(accesses: list[float], window_start: float, window_end: float) -> dict:
+def gaps_from_accesses(accesses: list[float], window_start: float, window_end: float,
+                       holes: list | None = None) -> dict:
     """Wake-causing access times (epoch s, any order) inside a sampling window ->
     gaps in minutes. The head (window_start -> first access) is DROPPED: the
     drive's state before the window is unknown. The tail (last access ->
     window_end) is kept as `tail_min`: it can give standby time but no wake.
-    No accesses at all -> the whole window is the tail."""
+    No accesses at all -> the whole window is the tail.
+    `holes` = [[a, b], ...] stretches with no sample (the sampler was not
+    running): a gap that spans one is dropped (unknown, neither idle nor a
+    wake), window_days is the window minus the holes, and the tail starts after
+    the last hole that ends after the last access."""
+    hs = sorted((max(a, window_start), min(b, window_end)) for a, b in (holes or []))
+    hs = [(a, b) for a, b in hs if b > a]
     ts = sorted(t for t in accesses if window_start <= t <= window_end)
-    days = (window_end - window_start) / 86400.0
+    days = max(0.0, (window_end - window_start) - sum(b - a for a, b in hs)) / 86400.0
     if not ts:
         return {"window_days": days, "gaps_min": [], "tail_min": days * 1440.0}
-    gaps = [(b - a) / 60.0 for a, b in zip(ts, ts[1:])]
-    return {"window_days": days, "gaps_min": gaps, "tail_min": (window_end - ts[-1]) / 60.0}
+    gaps = [(b - a) / 60.0 for a, b in zip(ts, ts[1:]) if not any(x < b and y > a for x, y in hs)]
+    tail_from = ts[-1]
+    for x, y in hs:
+        if y > tail_from:
+            tail_from = y
+    return {"window_days": days, "gaps_min": gaps, "tail_min": (window_end - tail_from) / 60.0}
 
 
 def load_gaps(path: str) -> dict:
@@ -380,7 +391,7 @@ def load_gaps(path: str) -> dict:
     with open(path) as fh:
         j = json.load(fh)
     if "accesses" in j:
-        return gaps_from_accesses(j["accesses"], j["window_start"], j["window_end"])
+        return gaps_from_accesses(j["accesses"], j["window_start"], j["window_end"], j.get("holes"))
     return {"window_days": float(j["window_days"]), "gaps_min": list(j["gaps_min"]),
             "tail_min": float(j.get("tail_min", 0.0))}
 
@@ -423,6 +434,8 @@ def energy_and_wakes(g: dict, timer_min: float, p_idle_w: float, p_standby_w: fl
     if tail > timer_min:  # spun down at the end of the window, not yet woken
         standby_min += tail - timer_min
         wh += (p_idle_w - p_standby_w) * (tail - timer_min) / 60.0  # spin-up not yet paid
+    if g["window_days"] <= 0:  # no observed time yet: nothing to scale
+        return {"wakes_per_year": 0.0, "wakes_per_day": 0.0, "kwh_saved_per_year": 0.0, "standby_h_per_day": 0.0}
     scale = 365.0 / g["window_days"]
     return {"wakes_per_year": wakes * scale, "wakes_per_day": wakes / g["window_days"],
             "kwh_saved_per_year": wh * scale / 1000.0,
@@ -491,6 +504,16 @@ def break_even_wakes_per_day(drive: dict, timer_min: float, price_kwh: float, sc
             return lo_w
         prev_w, prev_win = w, win
         w = w * 1.05 if w > 1 else w + 0.05
+    # the steps rarely land on `hi` itself: when the last sample won but `hi` loses, the break-even lies between them
+    def _wins(x):
+        return verdict(busy_then_quiet_gaps(x, active_h, days=BE_DAYS, include_burst=False),
+                       drive, timer_min, price_kwh, scenario, p, epc)["net_eur_per_year"] > 0
+    if prev_win and prev_w < hi and not _wins(hi):
+        lo_w, hi_w = prev_w, hi
+        for _ in range(40):
+            mid = (lo_w + hi_w) / 2
+            lo_w, hi_w = (mid, hi_w) if _wins(mid) else (lo_w, mid)
+        return lo_w
     return math.inf
 
 

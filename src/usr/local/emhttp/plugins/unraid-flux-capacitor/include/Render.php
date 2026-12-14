@@ -11,7 +11,13 @@ final class FluxRender
     {
         $l = [];
         $r = $st['remainder'];
-        if ($r) {
+        if ($r && !empty($r['other'])) {   // one fact per line: the UPS reading, the declared devices, this server's share
+            $l[] = sprintf('Draw at the UPS: about %.0f W (%s).', $r['wall_w'], $r['source']);
+            $l[] = sprintf('Other devices on the UPS, declared by you: %s W (your estimate, not a measurement).', FluxEngine::wNum((float)$r['other_w']));
+            $l[] = !empty($r['overshoot']) && $r['other_w'] > $r['overshoot']['ups_high_w']
+                ? 'This server: its share cannot be worked out (more is declared than the UPS reads).'
+                : sprintf('This server: about %.0f W.', $r['server_w']);
+        } elseif ($r) {
             $l[] = sprintf('Draw: about %.0f W (%s).', $r['wall_w'], $r['source']);
         } else {
             $l[] = 'Draw: no wall or UPS reading (enter a wall-meter reading to get the unexplained remainder).';
@@ -103,7 +109,7 @@ final class FluxRender
         if (!empty($e['per_disk']['text'])) {
             $o[] = '    Per disk: ' . $e['per_disk']['text'];
             foreach ($e['per_disk']['rows'] as $r) {
-                $o[] = sprintf('      %-10s %s', $r['disk'], $r['why']);
+                $o[] = sprintf('      %-10s %s', $r['label'] ?? $r['disk'], $r['why']);
             }
         }
         if (isset($e['if_spun_down']) || isset($e['quiet']) || isset($e['wakers'])) {
@@ -125,13 +131,16 @@ final class FluxRender
                 $o[] = '   - ' . $l;
             }
             $o[] = sprintf('   Explained: %.0f-%.0f W. Unattributed: %.0f-%.0f W (%s).', $r['explained_w'][0], $r['explained_w'][1], $r['unattributed_w'][0], $r['unattributed_w'][1], $r['note']);
+            if (!empty($r['overshoot'])) {
+                $o[] = '   ' . $r['overshoot']['text'];
+            }
         }
         $notes = array_merge($st['guards'], $st['info']);
         if ($notes) {
             $o[] = '';
             $o[] = '== Reading the numbers right';
             foreach ($notes as $g) {
-                $o[] = '   - ' . $g['title'] . ': ' . $g['effect']['text'] . '. ' . $g['explanation']['reason'];
+                $o[] = '   - ' . $g['title'] . ': ' . $g['effect']['text'] . '. ' . $g['explanation']['reason'] . self::noteTail($g, fn($r) => 'Risk: ' . $r);
             }
         }
         if ($st['missing']) {
@@ -169,6 +178,9 @@ final class FluxRender
         if (!empty($f['discriminating_test'])) {
             $o[] = '      Test:     ' . $f['discriminating_test'];
         }
+        if (($f['verdict'] ?? null) !== null && $f['verdict'] !== '') {
+            $o[] = '      Compared: ' . $f['verdict'];
+        }
         foreach ($f['fix_via'] as $x) {
             $o[] = '      Fix via:  ' . $x['tool'] . ': ' . $x['how'];
         }
@@ -179,5 +191,19 @@ final class FluxRender
             $o[] = sprintf('      [%s] %s (%s) "%s"', $s['mark'], $s['url'], $s['date'], $s['quote']);
         }
         return $o;
+    }
+
+    /** what a note adds after its reason: its fixes (not the "none" / "no action" ones) and its risk, as plain text; '' when
+     *  it has neither. A note can carry an undo step for a risky setting (forced-aspm-risk): without this the page and the
+     *  CLI showed the warning but not what to do about it. $risk turns a risk key into its label ('none' is not passed) */
+    public static function noteTail(array $g, callable $risk): string
+    {
+        $fx = [];
+        foreach ($g['fix_via'] ?? [] as $x) {
+            if (in_array(strtolower((string)($x['tool'] ?? '')), ['none', ''], true) || strtolower(trim((string)($x['how'] ?? ''))) === 'no action') continue;
+            $fx[] = $x['tool'] . ': ' . $x['how'];
+        }
+        $r = (string)($g['risk'] ?? 'none');
+        return ($fx ? ' What to do: ' . implode('; ', $fx) . '.' : '') . ($r !== 'none' ? ' ' . rtrim((string)$risk($r), '.') . '.' : '');
     }
 }

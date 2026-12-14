@@ -16,11 +16,22 @@ final class FluxPage
     }
 
     /** a check is running: the marker exists and is younger than 700 s (a check takes at most 120 s plus the collector's
-     * own time; an older marker is left from a check that was killed, and must not lock the page) */
+     * own time; an older marker is left from a check that was killed, and must not lock the page). The empty
+     * placeholder of action.php counts for 60 s only: flux-run replaces it within a second, so an empty one older than that is from a
+     * flux-run that never started. A marker flux-run wrote counts while flux-run holds its lock (it does for the whole
+     * check): a run that was killed leaves the marker without a holder */
     public static function running(string $dir = '/var/run/unraid-flux-capacitor'): bool
     {
+        clearstatcache(true, "$dir/running");   // PHP 8.2 keeps an old mtime after touch() in the same process
         $t = @filemtime("$dir/running");
-        return $t !== false && (time() - $t) < 700;
+        if ($t === false || time() - $t >= 700) return false;
+        if (trim((string)@file_get_contents("$dir/running")) === '') return time() - $t < 60;
+        $h = @fopen("$dir/lock", 'r');
+        if ($h === false) return true;   // no lock file to ask: trust the age of the marker
+        $free = flock($h, LOCK_SH | LOCK_NB);
+        if ($free) flock($h, LOCK_UN);
+        fclose($h);
+        return !$free;
     }
 
     /** the running check: [start epoch, window s, reason] from the marker flux-run writes; action.php's first empty
@@ -92,8 +103,15 @@ final class FluxPage
      * the quoted value in the cfg file or reach a shell (no quotes, $, backtick, backslash, newline) */
     public static function psuInputError(string $model, string $curve): ?string
     {
-        if (!preg_match('/^[A-Za-z0-9 +._\/()-]{0,80}\z/', $model) || !preg_match('/^[0-9.:,; %]{0,200}\z/', $curve)) {
-            return 'model: letters, digits and + . _ / ( ) - only (80 characters); table: pairs like 20:0.62, 40:0.80';
+        if (!preg_match('/^[A-Za-z0-9 +._\/()-]{0,80}\z/', $model)) {
+            return 'model: letters, digits and + . _ / ( ) - only, up to 80 characters';
+        }
+        $e = FluxEngine::parsePsuCurve($curve)['error'];   // the same parser the check uses: what saves is what is used; it names the bad pair
+        if ($e !== null) {
+            return $e;
+        }
+        if (!preg_match('/^[0-9.:,; %]{0,200}\z/', $curve)) {
+            return 'table: only digits, . : , ; space and % are allowed, as pairs like 20:0.62, 40:0.80 (up to 200 characters)';
         }
         return null;
     }
@@ -108,21 +126,92 @@ final class FluxPage
     }
 
     /** the optional refinement form: secondary by rule, closed by default; the analysis never needs it */
-    private static function refineHtml(string $root): string
+    private static function refineHtml(string $root, ?array $derived = null, ?string $cfgFile = null): string
     {
-        $cfg = (string)@file_get_contents('/boot/config/plugins/unraid-flux-capacitor/unraid-flux-capacitor.cfg');
+        $cfg = (string)@file_get_contents($cfgFile ?? FluxHistory::cfgFile());   // the same file every save writes (FLUX_CFG in tests)
         $get = fn(string $k): string => preg_match('/^' . $k . '="?([^"\r\n]*)"?\s*$/m', $cfg, $m) ? $m[1] : '';
         $opts = '';
-        foreach (FluxEngine::loadPsuModels("$root/rules") as $m) {
-            $opts .= '<option value="' . self::h($m['name'] ?? '') . '">';
+        $models = FluxEngine::loadPsuModels("$root/rules");
+        $classes = FluxEngine::loadPsuClasses("$root/rules");
+        $opts = '';
+        $units = [];
+        foreach ($models as $m) {
+            $units[(string)($m['name'] ?? '')] = true;
+            $opts .= '<option value="' . self::h(trim(($m['name'] ?? '') . ' ' . ($m['input'] ?? ''))) . '">';
         }
+        foreach ($classes as $c) {
+            $opts .= '<option value="' . self::h('Class ' . ($c['label'] ?? '') . ' ' . ($c['input'] ?? '')) . '">';
+        }
+        $nUnits = count($units);
         return '<details class="fc-refine"><summary>Optional: tell Flux Capacitor your power supply</summary>'
             . '<p class="fc-muted">Nothing here is needed: the check already estimates the power supply loss as 13-20 % of the wall power. If you give the model, the loss is read from that unit\'s measured efficiency at your actual load, which can be several watts tighter at low load, where units differ most. The model is on the label on the unit. Ex. a unit measured at 88 % efficiency at your load: about 12 W at 100 W from the wall, instead of 13-20 W. Applies from the next check.</p>'
-            . '<label for="fc-psu-model">Model</label> <input id="fc-psu-model" list="fc-psu-models" maxlength="80" size="40" value="' . self::h($get('PSU_MODEL')) . '" title="Ex. the model name on the label (a model in the list uses its measured curve)">'
-            . '<datalist id="fc-psu-models">' . $opts . '</datalist> '
-            . '<label for="fc-psu-curve">or your own table</label> <input id="fc-psu-curve" maxlength="200" size="30" value="' . self::h($get('PSU_CURVE')) . '" placeholder="20:0.62, 40:0.80, 80:0.88" title="DC watts:efficiency pairs from the unit\'s Cybenetics report, at least two. Ex. 20:0.62, 40:0.80, 80:0.88. Used instead of the model when given.">'
-            . ' <button type="button" id="fc-psu-save">Save</button> <span id="fc-psu-msg" class="fc-muted" role="status"></span></details>'
+            . '<p><label for="fc-psu-model">Model</label> <input id="fc-psu-model" list="fc-psu-models" maxlength="80" size="40" value="' . self::h($get('PSU_MODEL')) . '" aria-describedby="fc-psu-model-h"> '
+            . '<datalist id="fc-psu-models">' . $opts . '</datalist>'
+            . '<span id="fc-psu-model-h" class="fc-muted fc-field-h">Ex. Corsair RM750x, or Corsair RM750x 115 V if your mains is 115 V (230 V is used when you do not say). The list holds measured curves for about ' . $nUnits . ' power supplies; type a few letters of the name or the part number and pick from it. Not listed: type <b>Class</b> and your unit\'s efficiency level (the badge on the box: Bronze, Silver, Gold, Platinum or Titanium, ex. Class Gold 230 V) to use the median of the measured units of that level, with their lowest and highest shown as the range. Nothing fits: the automatic 13-20 % estimate stays, unless you fill in your own table below.</span></p>'
+            . '<p><label for="fc-psu-curve">or your own table</label> <input id="fc-psu-curve" maxlength="200" size="40" value="' . self::h($get('PSU_CURVE')) . '" placeholder="20:0.62, 40:0.80, 80:0.88" aria-describedby="fc-psu-curve-h"></p>'
+            . '<div id="fc-psu-curve-h" class="fc-muted"><p>Efficiency is the share of the power drawn from the wall that reaches the parts; the rest is lost as heat in the supply.</p>'
+            . '<p>The table is the unit\'s efficiency at a few loads, from its test report: pairs of <b>watts:efficiency</b>, where watts is the power the unit delivers to the parts (DC output) at that point.</p>'
+            . '<ul><li>Give at least two pairs, separated by commas or spaces, each watts once.</li>'
+            . '<li>Write the efficiency as 0.88 or as 88 (88 % also works).</li>'
+            . '<li>Ex. <code>20:0.62, 40:0.80, 80:0.88</code>: at 20 W delivered it is 62 % efficient, at 80 W 88 %.</li>'
+            . '<li>Find the numbers in the unit\'s independent test report (look for the load tests table: DC output watts and efficiency); the manufacturer\'s data sheet often lists only a few loads.</li>'
+            . '<li>When filled in, the table is used instead of the model.</li></ul></div>'
+            . '<p><button type="button" id="fc-psu-save">Save</button> <span id="fc-psu-msg" class="fc-muted" role="status"></span></p>'
+            . '<p class="fc-muted" id="fc-psu-src">The next check uses: ' . self::h(FluxEngine::psuSource($get('PSU_MODEL'), $get('PSU_CURVE'), $models, $classes)) . '.</p></details>'
+            . self::otherHtml($get('UPS_OTHER'), $derived)
             . self::pricesHtml();
+    }
+
+    /** why the "Other devices on the UPS" fields are closed, or null when the last check read watts from the UPS */
+    public static function otherClosed(?array $derived): ?string
+    {
+        if ($derived === null) return 'No check result yet. The fields open once a check has read the UPS (the first check starts by itself).';
+        if (($derived['wall_w'] ?? null) === null) return 'The last check found no power reading from a UPS: no UPS answered through NUT or apcupsd, or it reports neither watts nor a load percentage with its rated watts. With no UPS reading there is nothing to take these devices off.';
+        if (empty($derived['ups_other_applies'])) return 'The total of the last check is a wall-meter reading, not the UPS, so devices on the UPS do not apply to it.';
+        return null;
+    }
+
+    /** outlet groups the UPS meters itself: a measured figure to use instead of an estimate, when the devices sit on one group */
+    private static function outletsHtml(array $outlets): string
+    {
+        if ($outlets === []) return '';
+        $li = '';
+        foreach ($outlets as $x) {
+            $name = trim((string)($x['desc'] ?? '')) !== '' ? (string)$x['desc'] : 'Outlet group ' . (int)($x['n'] ?? 0);
+            $li .= '<li>' . self::h($name) . ': ' . (is_numeric($x['realpower_w'] ?? null)
+                ? self::h(FluxEngine::wNum((float)$x['realpower_w'])) . ' W'
+                : self::h(FluxEngine::wNum((float)$x['power_va'])) . ' VA (apparent power; the watts are a little lower, about 90-99 % of it for a modern power supply)') . '</li>';
+        }
+        return '<div class="fc-note" id="fc-other-outlets"><p>This UPS measures some of its outlet groups itself (last check):</p><ul>' . $li
+            . '</ul><p>If the other devices are on one of these groups and this server is not, a figure in W is a measurement: enter it below instead of an estimate. A figure in VA is not watts: enter about 90-99 % of it, which is still an estimate, or measure the watts.</p></div>';
+    }
+
+    /** "Other devices on the UPS" (GitHub issue 1): name + watts rows, the user's estimates; closed with the reason when there is no UPS reading */
+    private static function otherHtml(string $saved, ?array $derived): string
+    {
+        $p = FluxEngine::parseOtherDevices($saved);
+        $items = $p['error'] === null ? $p['items'] : [];
+        $closed = self::otherClosed($derived);
+        $dis = $closed !== null ? ' disabled' : '';
+        $n = min(FluxEngine::OTHER_MAX_ITEMS, max(2, count($items) + 1));   // the saved entries and one empty row
+        $rows = '';
+        for ($i = 0; $i < $n; $i++) {
+            $it = $items[$i] ?? null;
+            $rows .= '<tr><td><input class="fc-other-name" aria-label="Device or group ' . ($i + 1) . ': name" maxlength="' . FluxEngine::OTHER_MAX_NAME . '" size="28" value="' . self::h($it['name'] ?? '') . '"' . ($i === 0 ? ' placeholder="Modem, router, switch"' : '') . $dis . '></td>'
+                . '<td><input class="fc-other-w" aria-label="Device or group ' . ($i + 1) . ': watts" inputmode="decimal" maxlength="7" size="6" value="' . self::h($it !== null ? FluxEngine::wNum((float)$it['w']) : '') . '"' . ($i === 0 ? ' placeholder="22"' : '') . $dis . '> W</td></tr>';
+        }
+        $now = $items === [] ? 'Nothing declared: the whole UPS reading is taken as this server.'
+            : 'Declared: ' . implode('; ', array_map(fn($x) => $x['name'] . ' ' . FluxEngine::wNum((float)$x['w']) . ' W', $items)) . ' (' . FluxEngine::wNum((float)$p['total_w']) . ' W in all).';
+        return '<details class="fc-refine" id="fc-other"><summary>Optional: other devices on the UPS</summary>'
+            . '<p class="fc-muted">The UPS reading is taken as this server. If the same UPS also powers other devices, give their watts here. They come off the UPS reading before the server\'s share is worked out, and the breakdown shows them as their own rows, marked "your estimate".</p>'
+            . '<p class="fc-muted">Ex. a modem, a router and a switch that together draw about 22 W: one entry "Modem, router, switch" with 22. Devices that draw about the same all day can share one entry. These numbers are your estimates, not measurements: a plug-in power meter between the wall and the device (or a power strip with all of them) gives the figure. Leave this empty when the UPS powers only this server.</p>'
+            . self::outletsHtml($derived['ups_outlets'] ?? [])
+            . ($closed !== null ? '<p class="fc-note" role="note" id="fc-other-closed">' . self::h($closed) . '</p>' : '')
+            . ($p['error'] !== null ? '<p class="fc-error" role="alert">The saved entries cannot be read (' . self::h($p['error']) . '), so none are used. Save them again.</p>' : '')
+            . '<table class="fc-other-t"><caption class="fe-vh">Other devices on the UPS: name and watts</caption><thead><tr><th scope="col">Device or group</th><th scope="col">Watts</th></tr></thead><tbody>' . $rows . '</tbody></table>'
+            . '<p class="fc-muted fc-field-h" id="fc-other-h">Up to ' . FluxEngine::OTHER_MAX_ITEMS . ' entries, each 0-' . (int)FluxEngine::OTHER_MAX_W . ' W, with a dot for decimals (ex. 7.5). An empty row is skipped. Save to add another row.</p>'
+            . '<p><button type="button" id="fc-other-save"' . $dis . '>Save</button> <span id="fc-other-msg" class="fc-muted" role="status"></span></p>'
+            . '<p class="fc-muted" id="fc-other-now">' . self::h($now) . ($closed === null ? ' Applies at once to the result below.' : ($items === [] ? '' : ' Not used now: see the reason above.')) . '</p></details>';
     }
 
     /** the money settings: electricity price, drive price per TB, currency label (FluxHistory::money; empty = the default) */
@@ -146,6 +235,7 @@ final class FluxPage
         $running = self::running($dir);
         $o[] = '<div class="fc-controls">';
         $o[] = '<p class="fc-intro">Explains why this server does not idle lower: what holds the CPU package out of deep sleep, what keeps the disks spinning, and what each fix is worth, with sources. It reads only: nothing is changed and no disk is woken (no SMART or disk commands are sent).</p>';
+        $o[] = '<p class="fc-muted fc-scope-line">Flux Capacitor shows where this server\'s power goes, part by part; for tracking use over days and months, Home Assistant\'s Energy dashboard or Grafana with Prometheus or InfluxDB work well alongside it.</p>';
         $o[] = '<label for="fc-window">Sample for</label> <select id="fc-window" title="Longer windows average out short bursts. Ex. 30 s for a quick look, 120 s on a busy server.">'
             . '<option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="120">120 s</option></select> '
             . '<button type="button" id="fc-run"' . ($running ? ' disabled' : '') . '>Run a check</button> <span id="fc-msg" class="fc-muted" role="status"></span>';
@@ -186,15 +276,21 @@ final class FluxPage
         }
         // each hard disk's spin-down delay from Unraid's own state/config (SpinDown.php): "Never" is said as such, not as "too early"
         $o[] = FluxHistoryView::html($hist, FluxHistory::enabled(), is_file(FluxHistory::runDir() . '/sampler.pid'), $dt, $map, FluxSpinDown::read());
-        $o[] = self::refineHtml($root);
         $facts = is_file("$dir/facts.json") ? json_decode((string)file_get_contents("$dir/facts.json"), true) : null;
         if (is_array($facts) && $hist !== null && $hist['days'] >= 1 && !isset($facts['disk_access'])) {
             $facts['disk_access'] = FluxHistory::diskAccess(time());
         }
-        if (!is_array($facts) || (int)($facts['schema_version'] ?? 0) !== 1) {
+        $eng = null;
+        if (is_array($facts) && (int)($facts['schema_version'] ?? 0) === 1) {
+            // "Other devices on the UPS" applies at once: the saved setting replaces the one the check recorded
+            $facts['ups_other'] = (string)FluxHistory::cfg('UPS_OTHER', '');
+            $eng = new FluxEngine($facts, FluxEngine::loadRules("$root/rules"));
+        }
+        $o[] = self::refineHtml($root, $eng?->derived());
+        if ($eng === null) {
             $o[] = '<p class="fc-empty">' . ($running || !$failed ? 'The result appears here when the check ends; the page reloads by itself.' : 'No result yet. "Run a check" samples the server for the chosen time.') . ' A result stays until the next check or a reboot.</p>';
         } else {
-            $st = (new FluxEngine($facts, FluxEngine::loadRules("$root/rules")))->stack();
+            $st = $eng->stack();
             $o[] = FluxLayoutE::render($facts, $st, self::takenLine($dir, $facts));   // the result layout (2026.12.05e); render() stays for reference and tests
         }
         // every technical term gets its explanation where it is shown (Glossary.php), plus the list at the end; Unraid page
@@ -296,12 +392,14 @@ final class FluxPage
                 $o[] = '<li>' . self::h($l) . '</li>';
             }
             $o[] = '</ul><p>' . self::h(sprintf('Explained %.0f-%.0f W; not explained %.0f-%.0f W (%s).', $r['explained_w'][0], $r['explained_w'][1], $r['unattributed_w'][0], $r['unattributed_w'][1], $r['note'])) . '</p>';
+            if (!empty($r['overshoot'])) $o[] = '<p class="fc-error" role="note">' . self::h($r['overshoot']['text']) . '</p>';
         }
         $notes = array_merge($st['guards'], $st['info']);
         if ($notes) {
             $o[] = '<h3 class="fc-h">Reading the numbers right</h3><ul class="fc-notes">';
             foreach ($notes as $g) {
-                $o[] = '<li><b>' . self::h($g['title']) . '.</b> ' . self::h($g['effect']['text']) . '. ' . self::h($g['explanation']['reason']) . '</li>';
+                $o[] = '<li><b>' . self::h($g['title']) . '.</b> ' . self::h($g['effect']['text']) . '. ' . self::h($g['explanation']['reason'])
+                    . self::h(FluxRender::noteTail($g, fn($r) => FluxGlossary::riskLabel($r) ?? '')) . '</li>';
             }
             $o[] = '</ul>';
         }
@@ -361,11 +459,13 @@ final class FluxPage
         $rows = $st['slotmap'] ?? [];
         if ($rows) {
             $o[] = '<details class="fc-slots"><summary>Slots and sockets: wired to the CPU or the chipset</summary>';
+            // a slot from the kernel's list (/sys/bus/pci/slots) has a number for a name and no usage field: no device on its
+            // address means nothing is in it (the kernel enumerates every device that answers there)
             $o[] = self::table(['Slot or socket', 'Wired to', 'Port', 'In it now'], array_map(fn($r) => [
-                $r['slot'] ?? 'not named by the firmware',
+                $r['slot'] === null ? 'not named by the firmware' : (($r['kind'] ?? '') === 'kernel' ? 'kernel slot ' . $r['slot'] : $r['slot']),
                 $r['side'],
                 $r['port'] ?? 'not stated',
-                $r['device'] ?? (strcasecmp((string)$r['usage'], 'Available') === 0 ? 'empty' : ($r['usage'] !== '' ? strtolower($r['usage']) : 'not stated')),
+                $r['device'] ?? (strcasecmp((string)$r['usage'], 'Available') === 0 || ($r['kind'] ?? '') === 'kernel' ? 'empty' : ($r['usage'] !== '' ? strtolower($r['usage']) : 'not stated')),
             ], $rows));
             $o[] = '<p class="fc-muted">From the board\'s slot table (SMBIOS) and the kernel\'s PCI tree. "Not stated" means the data does not say; the board manual\'s block diagram does.</p></details>';
         } else {

@@ -134,6 +134,9 @@ final class FluxWear
             $wh += ($pIdle - $pStandby) * ($tail - $timer) / 60.0;
         }
         $days = (float)$g['window_days'];
+        if ($days <= 0) {   // no observed time yet (the page opened in the second of the first sample): nothing to scale
+            return ['wakes_per_year' => 0.0, 'wakes_per_day' => 0.0, 'kwh_saved_per_year' => 0.0, 'standby_h_per_day' => 0.0];
+        }
         $scale = 365.0 / $days;
         return ['wakes_per_year' => $wakes * $scale, 'wakes_per_day' => $wakes / $days, 'kwh_saved_per_year' => $wh * $scale / 1000.0,
             'standby_h_per_day' => $standby / 60.0 / $days];
@@ -194,6 +197,15 @@ final class FluxWear
             }
             [$prevW, $prevWin] = [$w, $ok];
             $w = $w > 1 ? $w * 1.05 : $w + 0.05;
+        }
+        // the steps rarely land on $hi itself: when the last sample won but $hi loses, the break-even lies between them
+        if ($prevWin && $prevW < $hi && !$win($hi)) {
+            [$lo, $up] = [$prevW, $hi];
+            for ($i = 0; $i < 40; $i++) {
+                $mid = ($lo + $up) / 2;
+                [$lo, $up] = $win($mid) ? [$mid, $up] : [$lo, $mid];
+            }
+            return $lo;
         }
         return INF;
     }

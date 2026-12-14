@@ -181,13 +181,64 @@
    },
    {
     "tool": "Main > Flash > Syslinux configuration",
-    "how": "for an add-in card's ports: the boot parameter ahci.mask_port_ext=<PCI address>=<port mask> tells the driver to ignore the flag (see the kernel source in Sources). Undo: remove the parameter and reboot"
+    "how": "for an add-in card's ports, or the bays of a NAS board's own controller, with internal drives that stay in place (not a swap bay you use): the boot parameter ahci.mask_port_ext=<PCI address>=<port mask> tells the driver to ignore the flag (see the kernel source in Sources). Undo: remove the parameter and reboot"
    }
   ],
   "risk": "recoverable",
   "effort": "bios_change",
   "inputs": [
    "d.sata_ext_actionable"
+  ]
+ },
+ {
+  "id": "sata-link-no-drive",
+  "catalog": [
+   "C4"
+  ],
+  "layer": "sata",
+  "question": "Which SATA ports have a link but no drive in use?",
+  "condition": {
+   "fact": "d.sata_nodrive_count",
+   "op": "gt",
+   "value": 0
+  },
+  "title": "{d.sata_nodrive_count} SATA ports have a link but no drive in use",
+  "evidence": [
+   "ports: {d.sata_nodrive_ports}",
+   "a drive the kernel detached on: {d.sata_detached}"
+  ],
+  "effect": {
+   "kind": "info",
+   "text": "ports {d.sata_nodrive_ports}; a drive the kernel detached: {d.sata_detached}; these are not part of the readings above"
+  },
+  "confidence": "medium",
+  "explanation": {
+   "reason": "The kernel keeps a link up when something answers on the port: a drive it detached (its syslog says 'detaching' and names the model) or an enclosure's own bridge on an empty bay. If you removed the drive, nothing to do; if not, check its cable and power.",
+   "example": "4 drives detached in a 16-bay enclosure after 'model number mismatch' lines, 3 empty bays answered by the enclosure's bridge: 7 ports with a link and no drive."
+  },
+  "sources": [
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/libata-core.c",
+    "date": "read 2026-12-11 (Linux 6.18.60, ata_dev_same_device)",
+    "quote": "if (strcmp(model[0], model[1])) { ata_dev_info(dev, \"model number mismatch '%s' != '%s'\\n\", model[0], model[1]); return 0; }",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/ata/libata-scsi.c",
+    "date": "read 2026-12-11 (Linux 6.18.60, ata_scsi_remove_dev)",
+    "quote": "ata_dev_info(dev, \"detaching (SCSI %s)\\n\", dev_name(&sdev->sdev_gendev)); scsi_remove_device(sdev);",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "none",
+    "how": "if you removed the drive, nothing to do; if not, check its cable and power, then Main shows it again"
+   }
+  ],
+  "risk": "none",
+  "inputs": [
+   "d.sata_nodrive_count"
   ]
  },
  {

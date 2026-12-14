@@ -6,7 +6,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 RUN=$PWD/src/usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-run
-W=$(mktemp -d "${TMPDIR:-/tmp}/fc-run-test.XXXXXX"); trap 'rm -rf "$W"; [ -n "${SLEEPER:-}" ] && kill "$SLEEPER" 2>/dev/null' EXIT
+# the work dir must exist before anything removes paths under it: an empty $W would make "rm -rf $W/root $W/run" remove
+# /root and /run (F14, reproduced with TMPDIR=/nonexistent)
+W=$(mktemp -d "${TMPDIR:-/tmp}/fc-run-test.XXXXXX") || { echo "FAIL mktemp: no work dir"; exit 2; }
+[ -n "$W" ] && [ -d "$W" ] || { echo "FAIL mktemp gave no directory"; exit 2; }
+trap 'rm -rf "$W"; [ -n "${SLEEPER:-}" ] && kill "$SLEEPER" 2>/dev/null' EXIT
 fails=0
 ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; fails=$((fails + 1)); fi; }
 # a collector stand-in: prints a facts document (flux-run only moves it into place)

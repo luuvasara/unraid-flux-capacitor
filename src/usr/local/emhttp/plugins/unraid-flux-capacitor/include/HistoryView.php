@@ -5,6 +5,7 @@
  * interrupts and package residency over the window, and the on/off switch. Text from facts goes through h().
  * PHP 8.2 compatible. */
 declare(strict_types=1);
+require_once __DIR__ . '/Engine.php';
 require_once __DIR__ . '/History.php';
 require_once __DIR__ . '/DiskTalkers.php';
 require_once __DIR__ . '/SpinDown.php';
@@ -18,7 +19,10 @@ final class FluxHistoryView
         return is_infinite($x) ? 'never' : number_format($x, $x != 0 && abs($x) < 10 ? $d : 0);
     }
 
-    /** the verdict on one disk's wake rate at a 15 min delay: [class, sentence] */
+    /** the verdict on one disk's wake rate at a 15 min delay: [class, sentence]. The break-even is the 15 min one, so the
+     *  rate it is compared with must be the 15 min one too: the spin-ups seen count only when the own delay of the disk is 15
+     *  min. At another delay they are said as a fact next to the 15 min model figure, never compared (a disk at 2 hours
+     *  wakes less than it would at 15 min, and "below the break-even" would then be wrong advice) */
     public static function verdict(array $d, float $days, ?array $spin = null): array
     {
         $r = $d['delays'][0];
@@ -26,8 +30,10 @@ final class FluxHistoryView
         $lo = min($r['be']['a_linear_lu'], $r['be']['b_idema']);
         $hi = max($r['be']['a_linear_lu'], $r['be']['b_idema']);
         $seen = $d['spinups'] > 0;
-        $rate = $seen ? $d['spinups_per_day'] : $r['wakes_per_day'];
-        $what = $seen ? sprintf('%s spin-ups a day seen', self::num($rate)) : sprintf('%s wakes a day if it spun down after 15 min', self::num($rate));
+        $same = $seen && $spin !== null && $spin['min'] === (int)$r['delay_min'];
+        $rate = $same ? $d['spinups_per_day'] : $r['wakes_per_day'];
+        $what = $same ? sprintf('%s spin-ups a day seen', self::num($rate)) : sprintf('%s wakes a day if it spun down after 15 min', self::num($rate))
+            . ($seen ? sprintf(' (%s spin-ups a day seen at %s)', self::num((float)$d['spinups_per_day']), $spin !== null ? 'its delay of ' . FluxSpinDown::label((int)$spin['min']) : 'its own delay') : '');
         $be = sprintf('break-even %s (wear as load/unload rating) to %s (IDEMA example) wakes a day', self::num($r['be']['a_linear_lu']), self::num($r['be']['b_idema']));
         if ($days < 1) {
             return ['wait', "$what; less than a day of data is too little to judge"];
@@ -38,7 +44,7 @@ final class FluxHistoryView
             return ['busy', sprintf('no quiet 15 minutes in %s days: it is always in use, so spin-down would not stop it and there is nothing to save', self::num($days))];
         }
         if ($rate <= 0) {
-            return ['good', sprintf('no wake in %s days: spin-down would save about %s %s a year, with no wear to pay for', self::num($days), self::num($r['net']['c_none']), FluxEcon::cur())];
+            return ['good', sprintf('no wake%s in %s days: spin-down would save about %s %s a year, with no wear to pay for', $seen && !$same ? ' at 15 min' : '', self::num($days), self::num($r['net']['c_none']), FluxEcon::cur())];
         }
         if ($rate < $lo) {
             return ['good', "$what: below the $be, so spin-down pays under every wear reading"];
@@ -100,6 +106,27 @@ final class FluxHistoryView
         if ($rate < $lo) return ['off', $own . "$if, below $be, so turning it on pays (up to about $max)"];
         if ($rate > $hi) return ['off', $own . "$if, above $be, so leaving it spinning costs less unless what keeps it busy moves"];
         return ['off', $own . "$if, between $be: the data cannot decide"];
+    }
+
+    /** what parity is and what it does to spin-down, said once above the disk table when a parity disk is listed ('' otherwise).
+     *  Sources (read 2026-12-11): docs.unraid.net/unraid-os/using-unraid-to/manage-storage/array/overview/ ("Array write modes":
+     *  read/modify/write = "only the parity drive and the target data drive spin up"; turbo write = "all drives"; a file is read from
+     *  the drive that holds it) and .../array/array-health-and-maintenance/ ("Parity checks": all data disks are read and compared with
+     *  the parity disk(s)). The consequence for parity (written with any data disk, so it wakes most often) follows from those lines
+     *  and is worded as a consequence, not as a measurement. The write method is Unraid's own setting, read from var.ini. */
+    public static function parityNote(array $disks, ?array $spin): string
+    {
+        $par = [];
+        foreach ($disks as $d) if (FluxEngine::isParity((string)$d['name'])) $par[] = FluxEngine::diskLabel((string)$d['name']);
+        if (!$par) return '';
+        $wm = FluxSpinDown::writeMethod($spin['write_method'] ?? null);
+        $set = $wm === null ? 'This page could not read the write method (Settings, Disk Settings, Tunable md_write_method).'
+            : 'Write method set now: <b>' . self::h($wm) . '</b>' . ($wm === 'read/modify/write' ? ': a write spins up the data disk and parity only.' : (str_starts_with($wm, 'reconstruct') ? ': a write spins up every disk in the array.' : '.'));
+        return '<div class="fc-par fc-muted"><p><b>' . self::h(implode(' and ', $par)) . ': the parity ' . (count($par) > 1 ? 'disks' : 'disk') . '.</b> Parity holds no files, only the data to rebuild a failed disk, so reading a file wakes the data disk that holds it and not parity. '
+            . 'Every write to any data disk also writes parity, so parity wakes with whichever data disk is written.</p>'
+            . '<ul><li>' . $set . ' Read/modify/write wakes the data disk and parity; reconstruct write ("turbo write") wakes all array disks.</li>'
+            . '<li>A parity check or rebuild reads every disk.</li>'
+            . '<li>So parity usually has the most spin-ups, and it never sleeps if something writes to the array regularly. Ex. appdata or docker.img on an array disk, or the mover.</li></ul></div>';
     }
 
     /** the one line about spin-down settings above the table; '' when every disk spins down */
@@ -172,8 +199,13 @@ final class FluxHistoryView
     {
         $top = [];
         $of = 0;
+        $counted = [];
         foreach ($rows as $disk => $e) {
             if ($e === null) continue;
+            // the members of a pool share one Disk Talkers record (via = its id): one record is one vote, not one per member
+            $rec = ($e['via'] ?? '') !== '' ? (string)$e['via'] : (string)$disk;
+            if (isset($counted[$rec])) continue;
+            $counted[$rec] = true;
             $of++;
             $t = $e['awake'][0] ?? null;
             if ($t === null || self::src((string)$t[0]) !== $t[0]) continue;   // "no file access" is not a source to move
@@ -222,7 +254,8 @@ final class FluxHistoryView
     public static function html(?array $s, bool $enabled, bool $running, ?array $dt = null, array $map = [], ?array $spin = null): string
     {
         $o = ['<section class="fc-hist fc-scope" aria-labelledby="fc-hist-h"><h3 class="fc-h" id="fc-hist-h">Background history</h3>'];
-        $btn = '<button type="button" id="fc-hist-toggle" data-on="' . ($enabled ? '0' : '1') . '">' . ($enabled ? 'Turn background history off' : 'Turn background history on') . '</button>';
+        $btn = '<button type="button" id="fc-hist-toggle" data-on="' . ($enabled ? '0' : '1') . '">' . ($enabled ? 'Turn background history off' : 'Turn background history on') . '</button>'
+            . ' <span id="fc-hist-msg" role="status"></span>';
         if (!$enabled) {
             $o[] = '<p>Background history is off. With it on, Flux Capacitor samples once a minute what wakes nothing (disk I/O counters, spin state, interrupts, package C-states) and keeps 14 days: 30 seconds show a moment, 24 hours a daily pattern, 14 days the real one. ' . $btn . '</p></section>';
             return implode("\n", $o);
@@ -237,9 +270,24 @@ final class FluxHistoryView
             . self::h($s['samples']) . ' samples, from ' . self::h(date('Y-m-d H:i', (int)$s['window'][0])) . ').'
             . ($days < 1 ? ' Less than a day is a start; a day shows the daily pattern, 14 days the real one.' : ($days < 7 ? ' A week or two shows the weekly pattern too.' : ''))
             . ($s['last_snapshot'] ? ' Saved to the flash drive ' . self::h(date('Y-m-d H:i', (int)$s['last_snapshot'])) . ($s['snapshot_bytes'] ? ' (' . self::h(number_format((int)$s['snapshot_bytes'])) . ' bytes, once a day and when the array stops)' : '') . '.' : '')
+            . (($s['snapshot_failed'] ?? null) ? ' <b>The last save to the flash drive failed</b> (' . self::h(date('Y-m-d H:i', (int)$s['snapshot_failed'])) . '; is the flash drive full or read-only?); it is tried again every 15 minutes.' : '')
             . ' ' . $btn . '</p>';
+        // the numbers end at the last sample: a sampler that stopped is said, and its dead time is not counted as quiet
+        if (($s['stale_s'] ?? 0) > FluxHistory::GAP_S) {
+            $o[] = '<p class="fc-hist-stale"><b>No sample for ' . self::h(FluxDiskTalkers::ago((int)$s['stale_s'])) . '</b> (last one '
+                . self::h(date('Y-m-d H:i', (int)$s['last_ts'])) . '): the numbers below end there. '
+                . ($running ? 'The sampler is running; it writes once a minute, so this clears with its next sample.' : 'The sampler is not running: turning background history off and on starts it again.') . '</p>';
+        }
+        // a parity check or rebuild keeps every disk busy: its time and its spin-ups are left out of the rates below, and said so
+        if (($s['resync_s'] ?? 0) > 0) {
+            $when = implode(', ', array_map(fn($r) => date('Y-m-d H:i', (int)$r[0]) . ' to ' . date('Y-m-d H:i', (int)$r[1]), $s['resync']));
+            $o[] = '<p class="fc-hist-resync"><b>Parity check or rebuild left out: ' . self::h(self::num($s['resync_s'] / 3600.0)) . ' h</b> (' . self::h($when)
+                . '). Every disk is busy for the whole check, which says nothing about what wakes them, so that time and the spin-ups in it are not counted in "Spin-ups a day" or the wake rates below.</p>';
+        }
         if ($s['disks']) {
             $o[] = self::spinNote($spin, $s['disks']);
+            $pn = self::parityNote($s['disks'], $spin);
+            if ($pn !== '') $o[] = $pn;
             $fresh = $dt !== null && $dt['state'] === 'ok';
             $rows = [];
             if ($fresh) foreach ($s['disks'] as $d) $rows[(string)$d['name']] = self::dtOf($dt, $map, (string)$d['name']);
@@ -253,7 +301,7 @@ final class FluxHistoryView
                 $who = $fresh ? self::cellA($rows[(string)$d['name']], $sp !== null && $sp['min'] === 0) : '';
                 $p = $d['profile'];
                 $drive = self::h($p['name']) . ' <span class="fc-muted">(' . self::h(number_format($p['price_eur'], 0)) . ' ' . self::h(FluxEcon::cur()) . ')</span>';
-                $o[] = '<tr><td>' . self::h($d['name']) . '</td><td>' . $drive . '</td><td class="fe-num">' . self::h($d['minutes_with_io']) . '</td><td class="fe-num">'
+                $o[] = '<tr><td>' . self::h(FluxEngine::diskLabel((string)$d['name'])) . '</td><td>' . $drive . '</td><td class="fe-num">' . self::h($d['minutes_with_io']) . '</td><td class="fe-num">'
                     . self::num((float)$d['spinups_per_day']) . '</td><td><span class="fc-hv fc-hv-' . $cls . '">' . self::h(['good' => 'Spin-down pays', 'bad' => 'Find the waker', 'open' => 'Cannot decide', 'wait' => 'Too early', 'off' => 'Spin-down off', 'busy' => 'Always busy'][$cls]) . '</span> ' . self::h($txt) . '.' . $who . '</td></tr>';
             }
             $o[] = '</tbody></table></div>';
@@ -264,10 +312,10 @@ final class FluxHistoryView
                         self::num((float)$r['net']['a_linear_lu']), self::num((float)$r['net']['b_idema']), self::num((float)$r['net']['c_none']),
                         self::num((float)$r['be']['a_linear_lu']) . ' / ' . self::num((float)$r['be']['b_idema'])];
                 }
-                $o[] = '<details class="fe-more"><summary>' . self::h($d['name']) . ': what each spin-down delay would mean</summary>'
+                $o[] = '<details class="fe-more"><summary>' . self::h(FluxEngine::diskLabel((string)$d['name'])) . ': what each spin-down delay would mean</summary>'
                     . FluxPage::table(['Delay', 'Wakes a day', 'Energy saved a year', 'Net ' . FluxEcon::cur() . '/year: wear as load/unload rating', 'IDEMA example', 'No wear', 'Break-even wakes a day (rating / IDEMA)'], $rows)
                     . '<p class="fc-muted">From the measured gaps between accesses: a gap longer than the delay means a spin-down and a wake. Positive net = spin-down wins. Electricity '
-                    . self::h(FluxEcon::kwhPrice() . ' ' . FluxEcon::cur() . '/kWh (' . (FluxEcon::kwhIsDefault() ? 'EU average, Eurostat 2025-S2; set your own below' : 'your setting') . ')') . '. Wear readings: the drive price over its load/unload rating per wake; the IDEMA R2-98 example (300 starts a month add 0.15 % per 1000 h), taken as linear; none (no field study measures a wear effect of spin-ups). '
+                    . self::h(FluxEcon::kwhPrice() . ' ' . FluxEcon::cur() . '/kWh (' . (FluxEcon::kwhIsDefault() ? FluxEcon::KWH_SOURCE . '; set your own below' : 'your setting') . ')') . '. Wear readings: the drive price over its load/unload rating per wake; the IDEMA R2-98 example (300 starts a month add 0.15 % per 1000 h), taken as linear; none (no field study measures a wear effect of spin-ups). '
                     . 'Drive: ' . self::h($d['profile']['name']) . ', ' . self::h($d['profile']['price_src']) . ', idle ' . self::h($d['profile']['p_idle_w']) . ' W, standby ' . self::h($d['profile']['p_standby_w']) . ' W.'
                     . ' <a href="/plugins/unraid-flux-capacitor/include/export.php?export=' . rawurlencode($d['name']) . '" download="flux-gaps-' . self::h($d['name']) . '.json">Download the access times</a> (JSON for model.py).</p></details>';
             }

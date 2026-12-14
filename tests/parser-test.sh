@@ -48,9 +48,30 @@ fx .firmware_aspm.source '"dmesg+syslog"'
 fx '.sata_lpm_ext | [.ports, .populated, .populated_ports]' '[3,1,[9]]'   # ata9/10/11 flagged, only ata9 has a drive; ata9 twice in the logs
 fx .sata_lpm_ext_ports 3
 fx '.block.sdd | [.model, .ata_port]' '["TOSHIBA HDWD120",9]'
+fx '[.block.sdd.vendor, .block.sdb.vendor]' '["ATA","SEAGATE"]'   # the HBA swap check reads it: ATA = a SATA drive (F12)
+# the devices the AER lines name (domain 0000 dropped, another domain kept) and the ports that reset (U8, U14)
+fx '.syslog_counts | [.aer_devices, .hard_reset_ports]' '[["0001:00:02.0","0001:03:00.0","00:1c.4","07:00.0"],[9,12]]'
 fx '[.slots[] | [.designation, .bus, .source]]' '[["PCIEX16_1","0000:01:00.0","smbios"],["M2_1","0000:07:00.0","smbios"],["3","0000:0b:00","sysfs"]]'   # the Available slot at ff:1f.7 is dropped
 fx '.pci_sysfs["00:1c.4"]' '{"sec":29,"sub":29,"iommu_group":""}'
 fx '.pci_sysfs["07:00.0"].iommu_group' '"12"'
+# 2026.12.11d (truth audit): the whole model from udev when it extends the 16-character sysfs one, never another model (T13);
+# one governor, not two concatenated ("menumenu", T13); ports with a link and no drive, a detached drive named from the
+# kernel's line, PMP sub-links and <unknown>/empty speeds skipped (M13); Unspin records keep the share only (T7)
+fx '[.block.sde.model, .block.sde.ata_port, .block.sdd.model]' '["ST20000NM007D-3DJ103",2,"TOSHIBA HDWD120"]'
+fx .cpuidle.governor '"menu"'
+fx .sata_nodrive '[{"port":11,"link":"6.0 Gbps","detached":true,"model":"ST3000VN006-3CW10G"},{"port":12,"link":"3.0 Gbps","detached":false,"model":""}]'
+fx '[.unspin.recent[] | [.disk, .share, has("path")]]' '[["disk4","Media",false],["disk5",null,false]]'
+grep -q 'Example Folder' tests/collector-root/var/run/unspind.wakeups && ! grep -q 'Example Folder' <<<"$J" \
+  && echo "ok   the Unspin file names a folder and a file (control), the collector output names neither" \
+  || { echo "FAIL a user folder or file name from the Unspin records reached the facts"; fails=$((fails + 1)); }
+# 2026.12.14a: "Other devices on the UPS" as typed (CRLF cfg) and the UPS's metered outlet groups (a fake upsc on PATH;
+# outlet 3 has no meter and is left out)
+fx .ups_other '"Modem, router, switch=22|Camera=4.5"'
+J=$(PATH="$PWD/tests/collector-root/fakebin:$PATH" FLUX_TEST_ROOT="$PWD/tests/collector-root" bash "$S" --window 1); rc=$?
+[ $rc = 0 ] || { echo "FAIL fixture root run with the fake upsc rc=$rc"; fails=$((fails + 1)); }
+fx '.ups | [.model, .realpower_w, .realpower_nominal_w]' '["Example 1500",120,900]'
+fx .ups.outlets '[{"n":1,"desc":"PowerShare Outlet 1","realpower_w":18,"power_va":null},{"n":2,"desc":"PowerShare Outlet 2","realpower_w":null,"power_va":25},{"n":11,"desc":"Group 11","realpower_w":7,"power_va":null}]'
+J=$(FLUX_TEST_ROOT="$PWD/tests/collector-root" bash "$S" --window 1)
 # control: without the CR strip the old reader returns nothing for the same file
 old=$(sed -n 's/^spindownDelay="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' tests/collector-root/boot/config/disk.cfg)
 [ -z "$old" ] && echo "ok   control: the 2026.12.04b reader gets nothing from the CRLF disk.cfg" || { echo "FAIL control: old reader got '$old'"; fails=$((fails + 1)); }

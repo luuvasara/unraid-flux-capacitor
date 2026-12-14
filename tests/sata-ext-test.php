@@ -49,7 +49,7 @@ $d = FluxEngine::derive($facts);
 $rows = $d['sata_ext_rows'];
 $by = []; foreach ($rows as $r) $by[$r['port']] = $r;
 check('one row per flagged port with a drive', count($rows) === 14, (string)count($rows));
-check('DriveMap label in the row', ($by['ata32']['drive'] ?? '') === 'dev1 (sdk, WDC WD40EFPX, serial EXJB01F1C74A)', $by['ata32']['drive'] ?? 'missing');
+check('DriveMap label in the row (an unassigned drive says so)', ($by['ata32']['drive'] ?? '') === 'dev1 (unassigned, sdk, WDC WD40EFPX, serial EXJB01F1C74A)', $by['ata32']['drive'] ?? 'missing');
 check('enclosure ports: expected, no action', ($by['ata32']['kind'] ?? '') === 'enclosure' && str_starts_with($by['ata32']['action'], 'expected, no action'));
 check('enclosure controller and place', str_contains($by['ata32']['controller'], 'ASM1164') && $by['ata32']['where'] === 'in PCIe slot PCIEX16_1', $by['ata32']['where'] ?? '');
 check('onboard port: BIOS Hot Plug switch', ($by['ata1']['kind'] ?? '') === 'onboard' && str_contains($by['ata1']['action'], 'BIOS: switch Hot Plug') && $by['ata1']['where'] === 'on the motherboard (chipset SATA)');

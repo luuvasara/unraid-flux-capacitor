@@ -17,7 +17,7 @@ final class FluxLayoutE
     /** effort label and sort rank per rule "effort" value */
     public const EFFORT = ['unraid_setting' => ['Unraid setting', 1], 'workload_change' => ['Container or VM change', 2],
         'existing_plugin' => ['Plugin from Apps', 2], 'bios_change' => ['BIOS setting', 3], 'boot_param_or_go' => ['Driver option, reboot', 3],
-        'hardware_swap' => ['Hardware change', 5]];
+        'vendor_firmware' => ["Maker's firmware update", 4], 'hardware_swap' => ['Hardware change', 5]];
     /** rules whose finding is about the CPU package, whatever their layer */
     private const CPU_RULES = ['bios-pkg-limit', 'bios-owns-aspm', 'workload-holds-package', 'workload-residue', 'wakeup-rate-high', 'vm-running',
         'governor-performance', 'idle-states-disabled', 'amd-chiplet-floor', 'sata-lpm-off', 'sata-lpm-hotplug', 'sata-hotplug-enclosure', 'nvidia-p0'];
@@ -53,7 +53,8 @@ final class FluxLayoutE
     public static function parts(array $r): array
     {
         return array_map(fn($p) => ['key' => (string)$p['key'], 'label' => $p['key'] === 'card' ? self::cardLabel((string)$p['label']) : (string)$p['label'],
-            'w' => [(float)$p['w_min'], (float)$p['w_max']], 'line' => (string)($p['line'] ?? ''), 'bdf' => $p['bdf'] ?? null], $r['parts'] ?? []);
+            'w' => [(float)$p['w_min'], (float)$p['w_max']], 'line' => (string)($p['line'] ?? ''), 'bdf' => $p['bdf'] ?? null,
+            'declared' => !empty($p['declared']), 'over_w' => isset($p['over_w']) ? (float)$p['over_w'] : null], $r['parts'] ?? []);
     }
 
     /** a card's bar label: the first three words without vendor noise ("Broadcom / LSI SAS2008 card") */
@@ -85,6 +86,9 @@ final class FluxLayoutE
      * draw when the engine prices a swap); spin-down from the quiet disks' kWh/year; a device's own watts */
     public static function savesNow(array $f, string $group, array $st): array
     {
+        if (!empty($f['worth']['none'])) {
+            return [[0, 0], 'nothing left to change on this unit'];
+        }
         if ($group === 'floor') {
             return isset($f['worth']['w_min']) ? [[$f['worth']['w_min'], $f['worth']['w_max']], 'moves the package from ' . ($f['effect']['cap'] ?? '?') . ' to ' . ($f['worth']['to'] ?? 'the next cap')] : [null, ''];
         }
@@ -128,7 +132,14 @@ final class FluxLayoutE
     public static function answer(array $facts, array $st): string
     {
         $r = $st['remainder'];
-        $s = $r ? 'This server draws about <b>' . self::h(round((float)$r['wall_w'])) . ' W</b>. ' : '';
+        $s = '';
+        if ($r && !empty($r['other']) && !empty($r['overshoot']) && $r['other_w'] > ($r['overshoot']['ups_high_w'] ?? INF)) {
+            $s = 'The UPS reads about <b>' . self::h(round((float)$r['wall_w'])) . ' W</b>, less than the ' . self::h(FluxEngine::wNum((float)$r['other_w'])) . ' W you declared for other devices on it, so this server\'s share cannot be worked out. ';
+        } elseif ($r && !empty($r['other'])) {
+            $s = 'This server draws about <b>' . self::h(round((float)$r['server_w'])) . ' W</b>: the UPS reads ' . self::h(round((float)$r['wall_w'])) . ' W, and ' . self::h(FluxEngine::wNum((float)$r['other_w'])) . ' W of it are other devices you declared. ';
+        } elseif ($r) {
+            $s = 'This server draws about <b>' . self::h(round((float)$r['wall_w'])) . ' W</b>. ';
+        }
         $lim = array_values(array_filter($st['blockers'], fn($b) => $b['status'] === 'limiting'))[0] ?? null;
         $deep = $st['measured_deepest'];
         if ($lim && $deep !== null) {
@@ -214,14 +225,24 @@ final class FluxLayoutE
             }
             $nw = count(array_filter($cs, fn($c) => $c['g'] === 'waiting'));
             if ($nw) $chips .= '<span class="fe-chip fe-chip-wait">' . $nw . ' waiting: 0 W for now</span>';
+            if ($p['declared']) {   // a device the user declared on the UPS: their estimate, said in words and drawn hatched
+                $chips = '<span class="fe-chip fe-chip-est">Your estimate, not measured</span>';
+            }
+            if ($p['over_w'] !== null) {
+                $chips .= '<span class="fe-chip fe-chip-over">Over by ' . self::h(FluxEngine::wNum(round($p['over_w'], 1))) . ' W: see below the chart</span>';
+            }
             $btn = $cs
                 ? '<button type="button" class="fe-part" data-part="' . self::h($p['key']) . '" aria-pressed="false" aria-controls="fe-t">' . self::h($p['label']) . ' <span class="fc-muted">(' . count($cs) . ')</span></button>'
-                : '<span class="fe-part-none">' . self::h($p['label']) . '</span>';
-            $o[] = '<div class="fe-row' . ($p['key'] === 'rest' ? ' fe-rest' : '') . '" title="' . self::h($p['line']) . '"><span class="fe-label">' . $btn . '</span>'
+                : '<span class="fe-part-none">' . self::h($p['label']) . ($p['declared'] ? '<span class="fe-sub">other device on the UPS, not this server</span>' : '') . '</span>';
+            $o[] = '<div class="fe-row' . ($p['key'] === 'rest' ? ' fe-rest' : '') . ($p['declared'] ? ' fe-declared' : '') . '" title="' . self::h($p['line']) . '"><span class="fe-label">' . $btn . '</span>'
                 . '<span class="fe-track" aria-hidden="true"><span class="fe-bar" style="left:' . round($left, 2) . '%;width:' . round($wmin, 2) . '%"></span><span class="fe-range" style="left:' . round(min(100, $left + $wmin), 2) . '%;width:' . round(max(0, $wmax - $wmin), 2) . '%"></span></span>'
                 . '<span class="fe-val">' . self::w($p['w']) . '</span><span class="fe-fix">' . $chips . '</span></div>';
         }
-        $o[] = '</div><p class="fc-muted fe-src">Measured: ' . self::h($r['source']) . '</p></section>';
+        $o[] = '</div>';
+        if (!empty($r['overshoot'])) $o[] = '<p class="fc-error fe-over" role="note">' . self::h($r['overshoot']['text']) . '</p>';
+        $o[] = '<p class="fc-muted fe-src">Measured: ' . self::h($r['source']) . '</p>';
+        if (!empty($r['other'])) $o[] = '<p class="fc-muted fe-src">Declared: the hatched rows marked "Your estimate" are the other devices on the UPS that you entered under "Other devices on the UPS". They are part of the UPS reading, not of this server, so they are taken off before the server\'s parts and the rest with no reading.</p>';
+        $o[] = '</section>';
         return implode("\n", $o);
     }
 
@@ -282,8 +303,8 @@ final class FluxLayoutE
             }
             $tbl = '';
             if (!empty($e['per_disk']['rows'])) {
-                $rows = array_map(fn($r) => [$r['disk'], $r['verdict'] === 'quiet' ? 'quiet, no I/O' : preg_replace('/ in the .*$/', '', (string)$r['why']),
-                    self::eurYear($r['eur_year'] ?? null)], $e['per_disk']['rows']);
+                $rows = array_map(fn($r) => [$r['label'] ?? $r['disk'], $r['verdict'] === 'quiet' ? 'quiet, no I/O' : ($r['verdict'] === 'standby' ? 'in standby' : preg_replace('/ in the .*$/', '', (string)$r['why'])),
+                    $r['verdict'] === 'standby' ? 'spins down already' : self::eurYear($r['eur_year'] ?? null)], $e['per_disk']['rows']);
                 $tbl = FluxPage::table(['Disk', 'In the sample', 'If it could spin down'], $rows);
             }
             $o[] = '<details class="fe-more fc-econ"><summary>Is spin-down worth it, disk by disk</summary>' . ($li !== '' ? '<ul>' . $li . '</ul>' : '') . $tbl
@@ -299,7 +320,8 @@ final class FluxLayoutE
         $notes = array_merge($st['guards'], $st['info']);
         if ($notes) {
             $li = '';
-            foreach ($notes as $g) $li .= '<li><b>' . self::h($g['title']) . '.</b> ' . self::h(ucfirst($g['effect']['text'])) . '. ' . self::h($g['explanation']['reason']) . '</li>';
+            foreach ($notes as $g) $li .= '<li><b>' . self::h($g['title']) . '.</b> ' . self::h(ucfirst($g['effect']['text'])) . '. ' . self::h($g['explanation']['reason'])
+                . self::h(FluxRender::noteTail($g, fn($r) => FluxGlossary::riskLabel($r) ?? '')) . '</li>';
             $o[] = '<details class="fe-more fc-scope"><summary>Reading the numbers right (' . count($notes) . ')</summary><ul class="fc-notes">' . $li . '</ul></details>';
         }
         if ($st['missing']) {

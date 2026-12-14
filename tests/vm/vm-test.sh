@@ -25,6 +25,9 @@ for v in FC_VM_HOST FC_VM_PORT FC_VM_PWFILE FC_VM_LOCK FC_SHOT_SSH FC_SHOT_DOCKE
   [ -n "${!v:-}" ] || { echo "set $v (see the header of this script)"; exit 2; }
 done
 REPO=$PWD; OUT=$REPO/tests/.work/vm; mkdir -p "$OUT"
+# every step that can fail counts here, and the exit status says so (F16: the run used to end 0 whatever failed)
+FAILS=0
+fail() { echo "FAIL $*"; FAILS=$((FAILS + 1)); }
 H="ssh -o BatchMode=yes -o ConnectTimeout=8 $FC_SHOT_SSH"
 R="ssh -o BatchMode=yes -o ConnectTimeout=8 -p $FC_VM_PORT root@$FC_VM_HOST"
 VER=$(sed -n 's/.*ENTITY version *"\([^"]*\)".*/\1/p' unraid-flux-capacitor.plg)
@@ -43,7 +46,7 @@ echo "VM idle: $(head -1 "$OUT/vm-idle-irq.txt")"
 THEME=$(sed -n 's/^theme="\(.*\)"/\1/p' "$OUT/snap-before.txt")
 echo "theme before: $THEME"
 shot() { local n=$1; shift; $H "rm -rf ~/fc-test/gui/out/$n"; docker --context "$FC_SHOT_DOCKER" run --rm --network host --user 1000:1000 -e HOME=/tmp -e B="$FC_SHOT_URL" -e PWM=/nm/node_modules/playwright -e PWFILE=/w/.pw -e LINKS="${LINKS:-}" \
-  -v "$FC_SHOT_NM:/nm:ro" -v "$GUI:/w" -w /w mcr.microsoft.com/playwright:v1.65.2-noble node /w/fc-shot.js "/w/out/$n" "$@"; echo "shot $n rc=$?"; }
+  -v "$FC_SHOT_NM:/nm:ro" -v "$GUI:/w" -w /w mcr.microsoft.com/playwright:v1.65.2-noble node /w/fc-shot.js "/w/out/$n" "$@"; local rc=$?; echo "shot $n rc=$rc"; [ $rc -eq 0 ] || fail "shot $n (rc $rc)"; return $rc; }
 settheme() { $R "sed -i 's/^theme=.*/theme=\"$1\"/' /boot/config/plugins/dynamix/dynamix.cfg"; }
 $H 'mkdir -p ~/fc-test/gui && chmod 700 ~/fc-test' && scp -q tests/vm/fc-shot.js "$FC_SHOT_SSH:fc-test/gui/"
 $H 'umask 077; cat > ~/fc-test/gui/.pw' < "$FC_VM_PWFILE"
@@ -53,16 +56,22 @@ if [ -n "${FC_VM_BEFORE_PLG:-}" ] && [ -n "${FC_VM_BEFORE_PKG:-}" ]; then
   # Unraid names a plugin after its .plg file: the earlier .plg keeps its name, in a directory of its own
   mkdir -p "$OUT/before"; sed 's|<URL>&pkgURL;</URL>|<LOCAL>/tmp/\&pkg;</LOCAL>|' "$FC_VM_BEFORE_PLG" > "$OUT/before/unraid-flux-capacitor.plg"
   $R 'mkdir -p /tmp/fc-before' && scp -q -P "$FC_VM_PORT" "$OUT/before/unraid-flux-capacitor.plg" "root@$FC_VM_HOST:/tmp/fc-before/" && scp -q -P "$FC_VM_PORT" "$FC_VM_BEFORE_PKG" "root@$FC_VM_HOST:/tmp/" || exit 6
-  $R 'plugin install /tmp/fc-before/unraid-flux-capacitor.plg forced' > "$OUT/install-before.log" 2>&1; echo "install before rc=$?"; tail -3 "$OUT/install-before.log"
+  $R 'plugin install /tmp/fc-before/unraid-flux-capacitor.plg forced' > "$OUT/install-before.log" 2>&1; rc=$?; echo "install before rc=$rc"; [ $rc -eq 0 ] || fail "install of the earlier release (rc $rc)"; tail -3 "$OUT/install-before.log"
   shot plugins-before plugins-before plugins
 fi
 sed 's|<URL>&pkgURL;</URL>|<LOCAL>/tmp/\&pkg;</LOCAL>|' unraid-flux-capacitor.plg > "$OUT/unraid-flux-capacitor.plg"
 grep -q '<LOCAL>/tmp/&pkg;</LOCAL>' "$OUT/unraid-flux-capacitor.plg" || { echo "test plg rewrite failed"; exit 5; }
 scp -q -P "$FC_VM_PORT" "packages/$PKG" "$OUT/unraid-flux-capacitor.plg" "root@$FC_VM_HOST:/tmp/" || exit 6
-$R 'plugin install /tmp/unraid-flux-capacitor.plg forced' > "$OUT/install.log" 2>&1; echo "install rc=$?" | tee -a "$OUT/install.log"
+# the earlier release's install check may have written last-run already: only a last-run written after this install
+# counts (U28), so the old one goes and its time is the floor
+$R 'rm -f /var/run/unraid-flux-capacitor/last-run'
+T_INSTALL=$($R 'date +%s')
+$R 'plugin install /tmp/unraid-flux-capacitor.plg forced' > "$OUT/install.log" 2>&1; rc=$?; echo "install rc=$rc" | tee -a "$OUT/install.log"; [ $rc -eq 0 ] || fail "install (rc $rc)"
 tail -15 "$OUT/install.log"
 # the background check the install started (20 s delay + a 30 s window): wait for its last-run, up to 150 s
-for _ in $(seq 30); do $R 'test -s /var/run/unraid-flux-capacitor/last-run' && break; sleep 5; done
+got=
+for _ in $(seq 30); do $R "f=/var/run/unraid-flux-capacitor/last-run; test -s \$f && [ \$(stat -c %Y \$f) -ge $T_INSTALL ]" && { got=1; break; }; sleep 5; done
+[ -n "$got" ] || fail "no last-run from this install's background check within 150 s"
 $R 'cat /var/run/unraid-flux-capacitor/last-run; ls -l /var/run/unraid-flux-capacitor/' > "$OUT/install-run.txt" 2>&1; echo "install run:"; cat "$OUT/install-run.txt"
 shot plugins-after plugins-after plugins
 $R 'ls -l /var/log/plugins/unraid-flux-capacitor.plg; ls /usr/local/emhttp/plugins/unraid-flux-capacitor/' >> "$OUT/install.log" 2>&1
@@ -70,9 +79,9 @@ $R 'ls -l /var/log/plugins/unraid-flux-capacitor.plg; ls /usr/local/emhttp/plugi
 $R 'touch /tmp/fc-marker; sleep 1'
 $R 'bash -s -- --window 3' < src/usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-collect > "$OUT/vm-facts.json"; echo "ssh collect rc=$?"
 # files changed since the marker on / and /boot (other services on the VM may write too: the list is saved for reading)
-$R 'touch /tmp/fc-control; find / /boot -xdev -newer /tmp/fc-marker -type f 2>&1 | grep -vE "^/(proc|sys|dev)/" | sort; rm -f /tmp/fc-marker /tmp/fc-control' > "$OUT/ssh-collect-writes.txt"; echo "files changed during the SSH collect run: $(grep -c . "$OUT/ssh-collect-writes.txt") (see ssh-collect-writes.txt; /tmp/fc-control is the planted control and must be listed)"; grep -qx /tmp/fc-control "$OUT/ssh-collect-writes.txt" && echo "control listed: the check can see a write" || echo "CONTROL MISSING: the write check is blind"
-jq -e '.schema_version == 1' "$OUT/vm-facts.json" >/dev/null && echo "VM facts: valid JSON" || echo "VM facts: INVALID"
-php src/usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-capacitor analyze "$OUT/vm-facts.json" > "$OUT/vm-analysis.txt"; echo "analyze rc=$?"
+$R 'touch /tmp/fc-control; find / /boot -xdev -newer /tmp/fc-marker -type f 2>&1 | grep -vE "^/(proc|sys|dev)/" | sort; rm -f /tmp/fc-marker /tmp/fc-control' > "$OUT/ssh-collect-writes.txt"; echo "files changed during the SSH collect run: $(grep -c . "$OUT/ssh-collect-writes.txt") (see ssh-collect-writes.txt; /tmp/fc-control is the planted control and must be listed)"; if grep -qx /tmp/fc-control "$OUT/ssh-collect-writes.txt"; then echo "control listed: the check can see a write"; else fail "CONTROL MISSING: the write check is blind"; fi
+if jq -e '.schema_version == 1' "$OUT/vm-facts.json" >/dev/null; then echo "VM facts: valid JSON"; else fail "VM facts: INVALID"; fi
+php src/usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-capacitor analyze "$OUT/vm-facts.json" > "$OUT/vm-analysis.txt"; rc=$?; echo "analyze rc=$rc"; [ $rc -eq 0 ] || fail "analyze of the VM facts (rc $rc)"
 if [ -n "${FC_VM_TRACE:-}" ]; then
   scp -q -P "$FC_VM_PORT" "$FC_VM_TRACE" "root@$FC_VM_HOST:/tmp/fc-trace.sh"
   $R 'bash /tmp/fc-trace.sh -- /usr/local/emhttp/plugins/unraid-flux-capacitor/scripts/flux-collect --window 3; echo' > "$OUT/vm-trace.txt" 2>&1
@@ -113,17 +122,18 @@ mkdir -p "$OUT/shots"; $H 'tar -C ~/fc-test/gui/out -cf - .' | tar -C "$OUT/shot
 $H 'rm -rf ~/fc-test'
 grep -hv 'Permissions policy violation: unload' "$OUT"/shots/*/*-errors.txt > "$OUT/page-errors.txt"; echo "page errors: $(grep -c . "$OUT/page-errors.txt")"
 # remove and compare
-$R 'plugin remove unraid-flux-capacitor.plg' > "$OUT/remove.log" 2>&1; echo "remove rc=$?"; tail -3 "$OUT/remove.log"
+$R 'plugin remove unraid-flux-capacitor.plg' > "$OUT/remove.log" 2>&1; rc=$?; echo "remove rc=$rc"; [ $rc -eq 0 ] || fail "remove (rc $rc)"; tail -3 "$OUT/remove.log"
 $R 'rm -rf /tmp/fc-before; rm -f /tmp/'"$(basename "${FC_VM_BEFORE_PKG:-none}")"'; rm -f /tmp/unraid-flux-capacitor.plg /tmp/'"$PKG"'; rm -f /boot/config/plugins-removed/unraid-flux-capacitor.plg'
 snap > "$OUT/snap-after.txt"
-if diff <(awk '{print $NF}' "$OUT/snap-before.txt") <(awk '{print $NF}' "$OUT/snap-after.txt") > "$OUT/snap-diff.txt"; then echo "state after remove = before"; else echo "STATE DIFFERS:"; cat "$OUT/snap-diff.txt"; fi
+if diff <(awk '{print $NF}' "$OUT/snap-before.txt") <(awk '{print $NF}' "$OUT/snap-after.txt") > "$OUT/snap-diff.txt"; then echo "state after remove = before"; else fail "STATE DIFFERS:"; cat "$OUT/snap-diff.txt"; fi
 find "$OUT/shots" -name '*.png' | sed "s#^$OUT/##" | sort
 # FC_VM_README_SHOTS=1: the README screenshots from this run (single panels of the example servers, the empty page, About)
 if [ "${FC_VM_README_SHOTS:-}" = 1 ]; then
   for pair in example-a-white/example-a-white-stack:example-a-light example-a-black/example-a-black-stack:example-a-dark \
     example-b-white/example-b-white-stack:example-b-light example-b-black/example-b-black-stack:example-b-dark \
     black-empty/black-empty-progress:first-run-dark white/white-about:about-light black/black-about:about-dark; do
-    cp "$OUT/shots/${pair%%:*}.png" "docs/screenshots/${pair#*:}.png" || echo "MISSING ${pair%%:*}"
+    cp "$OUT/shots/${pair%%:*}.png" "docs/screenshots/${pair#*:}.png" || fail "MISSING ${pair%%:*}"
   done
 fi
-echo "done $(date -Is)"
+echo "done $(date -Is): $FAILS failure(s)"
+exit $((FAILS > 0))

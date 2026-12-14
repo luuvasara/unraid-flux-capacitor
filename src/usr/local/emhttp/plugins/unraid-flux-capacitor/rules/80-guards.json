@@ -144,7 +144,7 @@
   },
   "confidence": "low",
   "explanation": {
-   "reason": "Efficiency at 10-20 % load decides idle loss, and it differs by 10 points between units with the same 80 Plus badge. Look up the model's Cybenetics report at its low-load points.",
+   "reason": "Efficiency at 10-20 % load decides idle loss, and it differs by 10 points between units with the same 80 Plus badge. Look up the model's independent test report at its low-load points.",
    "example": "About 130 W DC through an unknown 80 Plus Gold unit loses about 15-19 W."
   },
   "sources": [
@@ -158,7 +158,7 @@
   "fix_via": [
    {
     "tool": "optional refinement",
-    "how": "the PSU model (label on the unit) and its Cybenetics 10-20 % load efficiency narrow the range"
+    "how": "the PSU model (label on the unit) and its measured 10-20 % load efficiency narrow the range"
    }
   ],
   "risk": "none",
@@ -254,7 +254,7 @@
   },
   "confidence": "high",
   "explanation": {
-   "reason": "Some units (several APC Back-UPS models among them) report only a load percentage and the nominal watts. Without ups.realpower, watts are load % x nominal, in steps of 1 % of the nominal. It is taken as this server's draw (a switch or KVM on the same UPS would add a few W), and UPS meters can be off by a third.",
+   "reason": "Some units (several APC Back-UPS models among them) report only a load percentage and the nominal watts. Without ups.realpower, watts are load % x nominal, in steps of 1 % of the nominal. {d.ups_share} UPS meters can be off by a third.",
    "example": "a UPS meter showed 21 W where a plug meter showed 30 W"
   },
   "sources": [

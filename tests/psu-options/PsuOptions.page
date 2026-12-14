@@ -1,0 +1,18 @@
+Menu="FluxCapacitor:9"
+Title="PSU form"
+Markdown="false"
+---
+<?php
+/* Render harness page (tests only, never shipped): the optional power supply form, ?cfg=none|unknown|table|model reads
+ * cfg-<name>.cfg from the plugin folder instead of the flash drive. Works on the 2026.12.07a tree too (it ignores the cfg argument). */
+$fc_root = ($docroot ?? '/usr/local/emhttp') . '/plugins/unraid-flux-capacitor';
+require_once "$fc_root/include/Page.php";
+$cfg = $fc_root . '/cfg-' . preg_replace('/[^a-z]/', '', (string)($_GET['cfg'] ?? 'none')) . '.cfg';
+$m = new ReflectionMethod('FluxPage', 'refineHtml');
+$fc_dark = in_array(getenv('THEME'), ['black', 'gray'], true);
+?>
+<link rel="stylesheet" href="/plugins/unraid-flux-capacitor/assets/flux.css?v=<?=md5_file("$fc_root/assets/flux.css")?>">
+<div class="fc<?=$fc_dark ? ' fc-dark' : ''?>" id="fc-stack" data-csrf="TESTTOKEN">
+<?=$m->invoke(null, $fc_root, $cfg)?>
+</div>
+<script src="/plugins/unraid-flux-capacitor/assets/flux.js"></script>

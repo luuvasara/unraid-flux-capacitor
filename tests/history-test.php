@@ -86,7 +86,10 @@ check('disk1: 4 minutes with I/O a day (56 in 14 days)', abs($by['disk1']['minut
 check('disk1: about 4 spin-ups a day seen in disks.ini', abs($by['disk1']['spinups_per_day'] - 4.0) < 0.2, (string)$by['disk1']['spinups_per_day']);
 check('disk3: never touched, no access, no spin-up', $by['disk3']['minutes_with_io'] === 0 && $by['disk3']['spinups'] === 0);
 $d15 = $by['disk1']['delays'][0];
-check('disk1 at a 15 min delay: 4 wakes a day', abs($d15['wakes_per_day'] - 4.0) < 0.15, (string)$d15['wakes_per_day']);
+// 4 accesses a day; the one at the reboot is not seen (counters restart) and the 6 h gap across the 1 h hole is unknown
+// (no sample: neither idle nor a wake), so 53 wakes over the observed time: 14 days minus the 61 min without a sample
+$obs = (14 * 86400 - 3660) / 86400;
+check('disk1 at a 15 min delay: 53 wakes over the observed 13.96 days (about 3.8 a day)', abs($d15['wakes_per_day'] - 53 / $obs) < 0.01, (string)$d15['wakes_per_day']);
 $d2 = $by['disk2']['delays'][0];
 check('disk2 at 15 min: the stray accesses wake it (about 33 a day)', $d2['wakes_per_day'] > 30 && $d2['wakes_per_day'] < 36, (string)$d2['wakes_per_day']);
 check('disk2 at 60 min: no wake (every gap is 40 min or less)', $by['disk2']['delays'][2]['wakes_per_day'] < 0.2, (string)$by['disk2']['delays'][2]['wakes_per_day']);
@@ -144,9 +147,13 @@ $f = array_replace_recursive(json_decode((string)file_get_contents(__DIR__ . '/h
 $rules = FluxEngine::loadRules("$root/rules");
 $before = array_column((new FluxEngine($f, $rules))->stack()['economics']['per_disk']['rows'], null, 'disk');
 $f['disk_access'] = FluxHistory::diskAccess($now);
+// the history fixture has disk1 on sdb, example-a has it on sdd: a measurement from another device is not this drive's
+$mis = array_column((new FluxEngine($f, $rules))->stack()['economics']['per_disk']['rows'], null, 'disk');
+check('control: history of disk1 taken on sdb is not used for the disk1 on sdd', abs((float)($mis['disk1']['spinups_per_day'] ?? -1) - (float)($before['disk1']['spinups_per_day'] ?? -1)) < 1e-9, (string)($mis['disk1']['spinups_per_day'] ?? ''));
+foreach ($f['disks'] as $i => $k) if (isset($f['disk_access'][$k['name'] ?? ''])) $f['disks'][$i]['device'] = $f['disk_access'][$k['name']]['dev'];
 $after = array_column((new FluxEngine($f, $rules))->stack()['economics']['per_disk']['rows'], null, 'disk');
-check(sprintf('engine: disk1 from the history - 4 spin-ups a day over 14 days (%.2f; one window alone: %s)', (float)($after['disk1']['spinups_per_day'] ?? -1), (string)($before['disk1']['verdict'] ?? '?')),
-    abs((float)($after['disk1']['spinups_per_day'] ?? -1) - 4.0) < 0.15 && ($before['disk1']['verdict'] ?? '') !== ($after['disk1']['verdict'] ?? ''));
+check(sprintf('engine: disk1 from the history - about 3.8 spin-ups a day over the observed 13.96 days (%.2f; one window alone: %s)', (float)($after['disk1']['spinups_per_day'] ?? -1), (string)($before['disk1']['verdict'] ?? '?')),
+    abs((float)($after['disk1']['spinups_per_day'] ?? -1) - 53 / $obs) < 0.05 && ($before['disk1']['verdict'] ?? '') !== ($after['disk1']['verdict'] ?? ''));
 // the page block: coverage, the wake-rate verdicts, the delay tables, escaping
 require_once "$root/include/Page.php";
 $h = FluxHistoryView::html($s, true, true);
@@ -163,7 +170,7 @@ $x = $s; $x['disks'][0]['name'] = '<img src=x>';
 check('a disk name with markup is escaped', !str_contains(FluxHistoryView::html($x, true, true), '<img src=x>'));
 // money settings: defaults, the user's prices and currency, validation
 check('defaults: EU average electricity, example 45.5 per TB, EUR', FluxEcon::kwhPrice() == 0.2896 && FluxWear::perTb() == 45.5 && FluxEcon::cur() === 'EUR'
-    && str_contains($h, 'EU average, Eurostat 2025-S2; set your own below') && str_contains($h, 'example price'));
+    && str_contains($h, FluxEcon::KWH_SOURCE . '; set your own below') && str_contains(FluxEcon::KWH_SOURCE, 'Eurostat 2025-S2') && str_contains($h, 'example price'));
 $net0 = $s['disks'][0]['delays'][0]['net']['c_none'];
 file_put_contents(getenv('FLUX_CFG'), "PRICE_KWH=\"0.5792\"\nPRICE_PER_TB=\"20\"\nCURRENCY=\"CHF\"\n");
 $s2 = FluxHistory::summary($now);

@@ -4,6 +4,9 @@ Explains why an Unraid server does not idle lower, and what each fix is worth. I
 and sends no disk command. Every finding names the existing Unraid setting, plugin, BIOS option or hardware change
 that would fix it, with sources.
 
+Flux Capacitor shows where your server's power goes, part by part; for tracking use over days and months, Home
+Assistant's Energy dashboard or Grafana with Prometheus or InfluxDB work well alongside it.
+
 ## Install
 
 Plugins, Install Plugin, paste:
@@ -33,6 +36,10 @@ Flux Capacitor counts how often a disk wakes, not what wakes it. When the separa
 the page shows next to each disk's wake rate the sources Disk Talkers attributes to its newest spin-ups and its awake
 time, labelled as Disk Talkers' attribution. Without it, one note above the wake-rate table says it can add that detail.
 
+If the UPS also powers other devices (a modem, a router, a switch), give their watts under **Optional: other devices
+on the UPS**. They are your estimates; a plug-in power meter gives the figure. The breakdown shows them as their own
+rows marked "your estimate" and takes them off the UPS reading before this server's share is worked out.
+
 Prices are settings on the page (Optional: your prices): the electricity price per kWh, the drive price per TB and a
 currency label. The defaults are the EU average electricity price and an example drive price.
 
@@ -60,8 +67,8 @@ The screenshots show example data.
 ## Sources
 
 Every finding links the source it rests on and quotes it. A quote marked [SRC] states the fact; [INF] marks an
-inference from it that the source does not state. Each power supply in `rules/psu-curves.json` names where its
-efficiency points come from.
+inference from it that the source does not state. `rules/psu-curves.json` holds measured efficiency curves for about 56
+power supplies (the optional power supply form), with a median curve per efficiency class as the fallback.
 
 ## Read-only
 
@@ -75,8 +82,8 @@ efficiency points come from.
   keeps it; it never writes to an array or pool disk.
 - When Disk Talkers is installed, the page reads its data file in RAM (`/tmp/disk.talkers/state.json`). It never
   writes that file, starts or stops Disk Talkers or calls its control API.
-- The other file it writes on the flash drive is its settings file, when you save the optional power supply form or
-  switch the history off. Removing the plugin removes both.
+- The other file it writes on the flash drive is its settings file, when you save one of the optional settings (power
+  supply, other devices on the UPS, your prices) or switch the history off. Removing the plugin removes both.
 
 ## Command line
 

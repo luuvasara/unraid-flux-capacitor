@@ -1,0 +1,3 @@
+C	1796000000	disk4	qbittorrent	3
+W	1796000100	disk4	container qbittorrent	qbittorrent	read	/mnt/disk4/Media/Example Folder/example file.mkv	x
+W	1796000200	disk5	smb	client-a	read	/mnt/disk5	x

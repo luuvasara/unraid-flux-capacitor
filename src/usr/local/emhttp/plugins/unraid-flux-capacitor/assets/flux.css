@@ -85,6 +85,16 @@
 .fc .fe-total .fe-bar { background: var(--fe-total); }
 .fc .fe-total > * { font-weight: 700; }
 .fc .fe-rest .fe-bar, .fc .fe-rest .fe-range { background: repeating-linear-gradient(45deg, var(--fe-range) 0 4px, transparent 4px 8px); outline: 1px solid var(--fe-range); }
+/* a device the user declared on the UPS: hatched the other way and dashed, and labelled "Your estimate" in words */
+.fc .fe-declared .fe-bar, .fc .fe-declared .fe-range { background: repeating-linear-gradient(-45deg, var(--fe-bar) 0 3px, transparent 3px 7px); outline: 1px dashed var(--fe-bar); }
+.fc .fe-chip-est { border-style: dashed; }
+.fc .fe-chip-over { border-color: var(--fc-lim); border-left-width: 4px; }
+.fc .fe-part-none .fe-sub { display: block; font-size: 0.85em; color: var(--fc-muted); }
+.fc .fe-over { margin-top: 0.6em; }
+.fc .fc-note { padding: 0.5rem 0.8rem; border: 1px solid var(--fc-line); border-left: 5px solid var(--fc-hid); border-radius: 4px; background: var(--fc-surface); }
+/* the settings table keeps the watts next to the name: Unraid styles every table at full width */
+.fc table.fc-other-t { width: auto; margin: 0.3rem 0; }
+.fc table.fc-other-t td, .fc table.fc-other-t th { padding: 0.2rem 0.6rem 0.2rem 0; text-align: left; border: 0; }
 .fc .fe-val { grid-column: 3; justify-content: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fc .fe-fix { grid-column: 4; flex-wrap: wrap; gap: 0.3em; }
 .fc .fe-chip { display: inline-block; font-size: 0.9em; padding: 0 0.6em; border: 1px solid var(--fc-line); border-radius: 4px; }
@@ -138,8 +148,9 @@
   .fc table.fe-t thead { display: none; }
   .fc table.fe-t, .fc table.fe-t tbody, .fc table.fe-t tr, .fc table.fe-t td { display: block; width: auto; min-width: 0; }
   .fc table.fe-t tr.fe-det[hidden], .fc table.fe-t tbody[hidden] { display: none; }
-  .fc table.fe-t td { border: 0; padding: 0.2em 0; text-align: left; }
-  .fc table.fe-t td:first-child { display: none; }
+  /* Unraid's tables give every body cell height: 2.6rem; as a block that is a fixed height and the next row drew over the rest */
+  .fc table.fe-t td { border: 0; padding: 0.2em 0; text-align: left; height: auto; }
+  .fc table.fe-t tr:not(.fe-det) > td:first-child { display: none; }   /* not the detail row: its one cell is the first child too (U2) */
   .fc table.fe-t td.fe-num { text-align: left; }
   .fc table.fe-t tbody { border-bottom: 1px solid var(--fc-line); padding: 0.5em 0; }
 }
@@ -194,3 +205,9 @@
   .fc-hist table.fc-table.fc-hist-t td:nth-child(4)::before { content: "Spin-ups a day: "; color: var(--fc-muted); }
   .fc .fc-dtc { min-width: 0; }
 }
+
+/* the power supply form: each field's help sits on its own line under it; the labels do not stretch in a narrow window */
+.fc .fc-refine p { text-align: left; }
+.fc .fc-refine .fc-field-h { display: block; margin-top: 0.3rem; }
+.fc .fc-par { margin: 0.6rem 0; text-align: left; }
+.fc .fc-par ul { margin: 0.3rem 0 0 1.2rem; }

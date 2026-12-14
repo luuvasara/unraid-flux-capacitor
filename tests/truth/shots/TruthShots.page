@@ -1,0 +1,25 @@
+Menu="FluxCapacitor:9"
+Title="Truth audit"
+Markdown="false"
+---
+<?php
+/* Render harness page (tests only, never shipped): ?v=stack the result layout, ?v=history the background history block,
+ * both from tests/truth/shots/fixture.php example data. */
+$fc_root = ($docroot ?? '/usr/local/emhttp') . '/plugins/unraid-flux-capacitor';
+require_once "$fc_root/include/Page.php";
+require_once "$fc_root/include/History.php";
+require_once "$fc_root/truth-fixture.php";
+$fc_dark = in_array(getenv('THEME'), ['black', 'gray'], true);
+if (($_GET['v'] ?? 'stack') === 'history') {
+    $body = FluxHistoryView::html(truth_history(dirname($fc_root)), true, true);
+} else {
+    $facts = truth_facts("$fc_root/tests");
+    $st = (new FluxEngine($facts, FluxEngine::loadRules("$fc_root/rules")))->stack();
+    $body = FluxLayoutE::render($facts, $st, 'Example data.');
+}
+?>
+<link rel="stylesheet" href="/plugins/unraid-flux-capacitor/assets/flux.css?v=<?=md5_file("$fc_root/assets/flux.css")?>">
+<div class="fc<?=$fc_dark ? ' fc-dark' : ''?>" id="fc-stack">
+<?=FluxGlossary::mark($body, ['disk1', 'disk2', 'disk3', 'disk4', 'disk5', 'disk6', 'disk7'])?>
+</div>
+<script src="/plugins/unraid-flux-capacitor/assets/flux.js"></script>

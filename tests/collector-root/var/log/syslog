@@ -1,2 +1,12 @@
 Dec  5 08:00:00 host emhttpd: spinning down /dev/sdd
 Dec  5 08:00:01 host kernel: ata9: SATA max UDMA/133 abar m8192@0x84a00000 port 0x84a00100 irq 155 lpm-pol 0 ext
+Dec  5 08:01:00 host kernel: pcieport 0000:00:1c.4: AER: Corrected error message received from 0000:07:00.0
+Dec  5 08:01:00 host kernel: nvme 0000:07:00.0: PCIe Bus Error: severity=Corrected, type=Physical Layer, (Receiver ID)
+Dec  5 08:01:01 host kernel: pcieport 0001:00:02.0: AER: Multiple Corrected error message received from 0001:03:00.0
+Dec  5 08:02:00 host kernel: ata9: hard resetting link
+Dec  5 08:02:01 host kernel: ata9: SATA link up 6.0 Gbps (SStatus 133 SControl 300)
+Dec  5 08:03:00 host kernel: ata12.00: hard resetting link
+Dec  5 08:04:00 host kernel: ata11.00: model number mismatch 'ST3000VN006-3CW10G' != 'ASMT109x- Config'
+Dec  5 08:04:00 host kernel: ata11.00: revalidation failed (errno=-19)
+Dec  5 08:04:00 host kernel: ata11.00: disable device
+Dec  5 08:04:01 host kernel: ata11.00: detaching (SCSI 10:0:0:0)

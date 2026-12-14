@@ -30,6 +30,16 @@ final class FluxSpinDown
         return $n <= 9 ? $n * 60 : $n;   // "1".."9" are hours, "15"/"30"/"45" minutes (DiskSettings.page:316-324)
     }
 
+    /** the array write method as Unraid names it (Settings > Disk Settings, Tunable md_write_method): "0" = read/modify/write (the
+     *  default), "1" = reconstruct write ("turbo write"), "auto"; null when nothing says. Values: the docs name the two modes and
+     *  the default (docs.unraid.net/unraid-os/using-unraid-to/manage-storage/array/overview/, "Array write modes"); the numbers
+     *  0 and 1 are what `mdcmd set md_write_method 0|1` takes (forums.unraid.net/topic/157724). Any other value is shown as it is. */
+    public static function writeMethod($v): ?string
+    {
+        if ($v === null || $v === '') return null;
+        return ['0' => 'read/modify/write', '1' => 'reconstruct write (turbo write)', 'auto' => 'auto'][strtolower((string)$v)] ?? 'md_write_method = ' . $v;
+    }
+
     /** "Never", "30 minutes", "2 hours" */
     public static function label(int $min): string
     {
@@ -55,9 +65,10 @@ final class FluxSpinDown
     public static function read(): array
     {
         $R = self::root();
-        $out = ['default' => null, 'source' => 'none', 'disks' => []];
+        $out = ['default' => null, 'source' => 'none', 'disks' => [], 'write_method' => null];
         $var = @parse_ini_file("$R/var/local/emhttp/var.ini", false, INI_SCANNER_RAW);
         $dsk = @parse_ini_file("$R/var/local/emhttp/disks.ini", true, INI_SCANNER_RAW);
+        if (is_array($var) && isset($var['md_write_method'])) $out['write_method'] = (string)$var['md_write_method'];   // Unraid's own live value (Settings > Disk Settings, Tunable md_write_method)
         if (is_array($var) && isset($var['spindownDelay'])) {
             $out['default'] = (string)$var['spindownDelay'];
             $out['source'] = 'var.ini';
@@ -70,6 +81,7 @@ final class FluxSpinDown
         if ($out['source'] === 'var.ini' && $out['disks']) return $out;
         // fallback: the flash files
         $c = self::cfg("$R/boot/config/disk.cfg");
+        if ($out['write_method'] === null && isset($c['md_write_method'])) $out['write_method'] = $c['md_write_method'];
         if ($out['default'] === null && isset($c['spindownDelay'])) {
             $out['default'] = $c['spindownDelay'];
             $out['source'] = 'disk.cfg';

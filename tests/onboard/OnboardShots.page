@@ -1,0 +1,24 @@
+Menu="FluxCapacitor:9"
+Title="On-board controller"
+Markdown="false"
+---
+<?php
+/* Render harness page (tests only, never shipped): the result layout for tests/onboard/fixture.php (an Asustor AS6706T,
+ * example data; FC_BIOS sets its BIOS version and date). */
+$fc_root = ($docroot ?? '/usr/local/emhttp') . '/plugins/unraid-flux-capacitor';
+require_once "$fc_root/include/Page.php";
+require_once "$fc_root/onboard-fixture.php";
+$fc_dark = in_array(getenv('THEME'), ['black', 'gray'], true);
+$facts = onboard_facts("$fc_root/tests");
+// FC_BIOS="V1.21|12/01/2022" (example values): the unit's DMI BIOS version and date (2026.12.12c compares them with the update)
+if (($fc_bios = (string)getenv('FC_BIOS')) !== '') {
+    [$facts['host']['bios_version'], $facts['host']['bios_date']] = array_pad(explode('|', $fc_bios, 2), 2, '');
+}
+$st = (new FluxEngine($facts, FluxEngine::loadRules("$fc_root/rules")))->stack();
+$body = FluxLayoutE::render($facts, $st, 'Example data.');
+?>
+<link rel="stylesheet" href="/plugins/unraid-flux-capacitor/assets/flux.css?v=<?=md5_file("$fc_root/assets/flux.css")?>">
+<div class="fc<?=$fc_dark ? ' fc-dark' : ''?>" id="fc-stack">
+<?=FluxGlossary::mark($body, ['disk1', 'disk2', 'disk3', 'disk4', 'disk5', 'disk6', 'disk7'])?>
+</div>
+<script src="/plugins/unraid-flux-capacitor/assets/flux.js"></script>
