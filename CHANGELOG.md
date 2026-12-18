@@ -2,6 +2,9 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.18a
+- Author shown as luuvasara.
+
 ## 2026.12.14a
 - New optional setting, Other devices on the UPS (on the Why not lower? tab, under the power supply setting): when the UPS also powers a modem, a router, a switch or the like, give a name and their watts, one device or a group per row (for example "Modem, router, switch" with 22 W). These are your estimates; a plug-in power meter gives the figure, and the help text says so. Up to 6 rows of 0-2000 W each.
 - The declared watts are part of the UPS reading, not of this server. They come off the UPS reading before this server's share is worked out, so the answer line, the power supply loss and the watts with no reading all use the server's share, while the UPS total stays as read. In Where the watts go each entry is its own row, hatched and marked "Your estimate, not measured". The change applies at once to the last result.
