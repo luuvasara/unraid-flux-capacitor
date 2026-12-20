@@ -532,7 +532,7 @@
      "lanes": "chipset",
      "width": 1,
      "class_code": "0108",
-     "aspm_cap": "L1",
+     "aspm_cap": "L0s",
      "aspm_ctl": "Disabled"
     }
    ]
@@ -1343,5 +1343,116 @@
    }
   ],
   "schema_version": 1
+ },
+ "nvme-port-aspm-off": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:1c.0",
+     "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #3",
+     "class_code": "0604",
+     "vendor_device": "8086:7a38",
+     "driver": "pcieport",
+     "root_port": "00:1c.0",
+     "upstream": [],
+     "lanes": "root-complex",
+     "aspm_cap": "not supported",
+     "aspm_ctl": "Disabled"
+    },
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0108",
+     "aspm_cap": "L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "nvme-l1-off": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:1c.0",
+     "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #3",
+     "class_code": "0604",
+     "vendor_device": "8086:7a38",
+     "driver": "pcieport",
+     "root_port": "00:1c.0",
+     "upstream": [],
+     "lanes": "root-complex",
+     "aspm_cap": "L1",
+     "aspm_ctl": "Disabled"
+    },
+    {
+     "bdf": "02:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0108",
+     "aspm_cap": "L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "schema_version": 1
+ },
+ "sata-onboard-port-aspm-off": {
+  "pcie": {
+   "devices": [
+    {
+     "bdf": "00:1c.0",
+     "name": "Intel Corporation 700 Series Chipset Family PCIe Root Port #3",
+     "class_code": "0604",
+     "vendor_device": "8086:7a38",
+     "driver": "pcieport",
+     "root_port": "00:1c.0",
+     "upstream": [],
+     "lanes": "root-complex",
+     "aspm_cap": "not supported",
+     "aspm_ctl": "Disabled"
+    },
+    {
+     "bdf": "01:00.0",
+     "root_port": "00:1c.0",
+     "upstream": [
+      "00:1c.0"
+     ],
+     "lanes": "chipset",
+     "width": 1,
+     "class_code": "0106",
+     "vendor_device": "1b21:1166",
+     "name": "ASMedia ASM1166",
+     "aspm_cap": "L0s L1",
+     "aspm_ctl": "Disabled"
+    }
+   ]
+  },
+  "enclosures": [
+   {
+    "profile": "asustor-as6706t",
+    "name": "Asustor AS6706T",
+    "card": "ASM1166 on the board",
+    "switch": "none",
+    "controllers": [
+     "0000:01:00.0"
+    ],
+    "bays": 6
+   }
+  ],
+  "schema_version": 1,
+  "host": {
+   "bios_version": "V1.21",
+   "bios_date": "12/01/2022"
+  }
  }
 }

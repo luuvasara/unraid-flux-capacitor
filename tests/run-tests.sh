@@ -167,6 +167,8 @@ step "truth audit (2026-12-11): one check and a control per item" php tests/trut
 step "truth audit: each fix reverted in a copy fails its own check" python3 -I tests/truth-mutants.py
 step "a NAS board's own SATA controller (AS6706T): on-board, the maker's update route, no move or replace (2026.12.12b)" php tests/onboard-test.php
 step "other devices on the UPS (2026.12.14a): parser, server share, overshoot, closed form, page (example data)" php -d short_open_tag=1 tests/other-devices-test.php
+step "who switched ASPM off (2026.12.20a): firmware keeps control vs one root port's setting; worth lines agree; part change only where the readings say so" php tests/aspm-port-test.php
+step "who switched ASPM off: each part reverted in a copy must fail the test" python3 -I tests/aspm-port-mutants.py
 step "other devices on the UPS: each part reverted in a copy must fail the test" python3 -I tests/other-mutants.py
 step "CLI" cli
 step "replay score + catalog coverage" scores

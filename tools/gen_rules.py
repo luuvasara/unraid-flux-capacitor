@@ -34,13 +34,30 @@ def dev(kind_in, states=None):
     c = [fact("item.d.kind", "in", kind_in)]
     if states: c.append(fact("item.d.aspm_state", "in", states))
     return c
-LNK = ["LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+LNK = ["LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
        "Where: {item.d.location}; {item.d.attach}",
        "In Tools > System Devices: {item.d.sysdev}"]
-# firmware owns ASPM: the FADT boot line, or every root port reporting "ASPM not supported" (Engine::derive; the boot line
-# is gone from dmesg on a long-running server, the lspci view is not)
+# firmware keeps ASPM control from Linux: the FADT boot line, or the kernel's "OS doesn't have ASPM control" (Engine::derive).
+# Root ports that report "ASPM not supported" are a different case since 2026.12.20a (F125): the port rules below
 FW_OWNS = fact("d.firmware_owns_aspm", "truthy")
 NOT_FADT = NOT(FW_OWNS)
+# the device offers L1 (its LnkCap) and the root port above it reports none: the port's own ASPM setting in the firmware
+# setup. Measured 2026-12-19: that setting changed from Disabled to L1, and the same port read LnkCap "ASPM L1" instead of
+# "ASPM not supported", LnkCtl "ASPM L1 Enabled" on the port and its device. "Physical change" (HW) is kept for links where
+# the readings show that the device or the port cannot do L1
+PORT_OFF = ALL(fact("item.d.aspm_state", "eq", "l1_off"), fact("item.d.parent_no_l1", "truthy"))
+PORT_ROOT = fact("item.d.parent_is_root", "truthy")
+PORT_WHY = ("L1 needs both ends of the link. {item.d.l1_offer_note} The port directly above it ({item.d.parent_desc}) reports LnkCap {item.d.parent_aspm_cap}, "
+            "so the kernel leaves L1 off on this link. {d.aspm_control_note} {item.d.parent_port_note}")
+PORT_EX = ("measured 2026-12-19 on an Intel chipset board: one root port's ASPM setting changed from Disabled to L1 in the firmware setup; after the reboot that port read LnkCap 'ASPM L1' "
+           "instead of 'ASPM not supported', and LnkCtl 'ASPM L1 Enabled' on the port and on its device. The other ports stayed as they were.")
+def PORT_FIX(after="", before=""):
+    """the root port's own setting where the port above the device is a root port; a switch or bridge port has none"""
+    return [dict(BIOS(before + "where the setup has an ASPM setting for each PCIe root port (on Intel boards often Chipset or PCH-IO Configuration > PCI Express Configuration > PCI Express Root Port N): "
+                      "note its value for the port of this device ({item.root_port}; the slot table names it), set it to L1 or Auto, save, reboot, then check again: LnkCtl of the port and the device should read 'ASPM L1 Enabled'. "
+                      "Undo: set it back to the value it had." + after), when=PORT_ROOT),
+            {"tool": "hardware", "how": "the port above this device belongs to a PCIe switch or bridge that offers no L1: a slot or socket wired straight to a root port, or a card whose own ports offer L1", "when": NOT(PORT_ROOT)}]
+PORT_SRC = ["k_aspm_both", "k_osc_aspm"]
 # a controller on the board of a unit a kit enclosure profile recognises (an Asustor AS6706T's ASM1166 carries all its
 # bays): no card to move, switch off or replace (Engine::onboardControllers, collector "enclosures"; 2026.12.12b)
 ONB = fact("item.d.onboard", "truthy")
@@ -165,9 +182,9 @@ rule("20-firmware.json", id="bios-owns-aspm", catalog=["B1", "B3"], layer="bios"
   evidence=["{d.firmware_aspm_evidence}", "links capable of L1 but off: see the devices below"],
   effect={"kind": "pkg_cap", "cap": "PC3", "text": "with links held in L0 the package stays at PC2/PC3"},
   confidence="high",
-  explanation={"reason": "When the FADT says ASPM is unsupported, Linux leaves ASPM to the firmware and cannot turn it on; policy writes fail. The FADT line alone proves nothing (it appears on working boxes too); the LnkCtl values of the devices do.",
+  explanation={"reason": "Linux may change ASPM only when the firmware lets it. When the FADT says ASPM is unsupported, or the firmware keeps control of the PCIe features (_OSC), Linux leaves every link as the firmware set it and cannot turn ASPM on; policy writes fail. The kernel lines in the evidence show that this is the case here. The FADT line alone says nothing about savings (it appears on working boxes too); the LnkCtl values of the devices do.",
                "example": "every NVMe and the NIC at 'ASPM Disabled' although LnkCap lists L1."},
-  sources=S("b3_fadt", "b1", "b1b", "fadt_pitfall"), fix_via=[BIOS("PCIe / chipset: enable ASPM (PEG, PCH, DMI) and 'Native ASPM'; ASRock hides some as 'Low Power S0 Idle Capability'")],
+  sources=S("b3_fadt", "k_osc_aspm", "k_osc_retain", "b1", "b1b", "fadt_pitfall"), fix_via=[BIOS("PCIe / chipset: enable ASPM (PEG, PCH, DMI) and 'Native ASPM'; ASRock hides some as 'Low Power S0 Idle Capability'")],
   risk="recoverable", effort="bios_change")
 
 rule("20-firmware.json", id="acpi-idle-fallback", catalog=["B4", "X14"], layer="measurement",
@@ -244,17 +261,17 @@ devrule("realtek-r8125-aspm1-still-off", ["P2"], ["nic_realtek"], ["l1_off"], "P
   "recoverable", "bios_change", question="Is my Realtek NIC blocking C-states?",
   extra=[NOT_FADT, fact("item.driver", "eq", "r8125"), fact("d.r8125_aspm1", "truthy"), NOT(fact("item.d.parent_no_l1", "truthy"))])
 devrule("realtek-port-no-aspm", ["P2"], ["nic_realtek"], ["l1_off"], "PC3", "high",
-  "{item.d.label}: the board's port does not offer ASPM, so the NIC's link cannot sleep",
+  "{item.d.label}: the port above it offers no ASPM L1, so the NIC's link cannot sleep",
   "the NIC's link stays in L0, holding the package at PC3",
-  "L1 needs both ends of the link. The PCIe port the NIC hangs on ({item.root_port}) reports LnkCap {item.d.parent_aspm_cap}: the board or its BIOS gives that port no ASPM. The NIC driver's aspm option would not change this, so it is not suggested here. Flux checks in this order: does Linux have ASPM control (firmware), does the port offer it, and only then the driver's default. Note: the r8126 and r8127 drivers keep L0s off even with aspm=1.",
-  "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control' on a board whose root port reports 'ASPM not supported'.",
-  ["rtl1", "k_aspm_both"], [BIOS("look for a per-port or chipset 'PCIe ASPM' option and a BIOS update; otherwise a NIC on another port, or an Intel NIC")],
+  PORT_WHY + " The NIC driver's aspm option comes after the port: with the port at 'not supported' it changes nothing, so it is not suggested here. Note: the r8126 and r8127 drivers keep L0s off even with aspm=1.",
+  PORT_EX,
+  ["rtl1"] + PORT_SRC, PORT_FIX(" Where the setup has no such setting, a BIOS update may bring one; a NIC on another port comes after that."),
   "recoverable", "bios_change", question="Is my Realtek NIC blocking C-states?",
-  extra=[NOT_FADT, fact("item.d.parent_no_l1", "truthy")])
+  extra=[NOT_FADT, fact("item.d.parent_no_l1", "truthy")])   # all l1_off states of a Realtek NIC behind such a port, as before
 devrule("realtek-behind-fadt", ["P2"], ["nic_realtek"], ["l1_off", "no_l1_hw"], "PC3", "medium",
   "{item.d.label}: Realtek NIC with ASPM off (also needs the BIOS change above)",
   "the NIC's link stays in L0",
-  "The firmware has not handed ASPM control to Linux (see the evidence: the FADT flag, the kernel's 'OS doesn't have ASPM control' line, or every root port hiding ASPM). Then no driver can enable it, and the r8125 aspm option would change nothing. Once the BIOS hands ASPM to the OS, check again: the port must offer ASPM, and only then does the driver's own default matter.",
+  "The firmware has not handed ASPM control to Linux (see the evidence in the first finding: the FADT flag or the kernel's 'OS doesn't have ASPM control' line). Then no driver can enable it, and the r8125 aspm option would change nothing. Once the BIOS hands ASPM to the OS, check again: the port must offer ASPM, and only then does the driver's own default matter.",
   "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control'.", ["rtl1", "rtl_kernel", "rtl_aspm1"],
   [BIOS("hand ASPM to the OS (often 'Native ASPM' on, or a BIOS update); until then the r8125 aspm option changes nothing, so it is not suggested")], "recoverable", "boot_param_or_go",
   extra=[FW_OWNS], question="Is my Realtek NIC blocking C-states?")
@@ -297,7 +314,18 @@ devrule("sata-onboard-no-l1", ["P4", "P1"], ["sata_card"], ["no_l1_hw", "l1_off"
   "This controller is part of the board of the {item.d.onboard_unit} and carries its {item.d.onboard_bays} drive bays. The unit has no other SATA ports to move the drives to, and switching the controller off or replacing it would take every bay away, so neither is suggested. Its link does not use ASPM L1 (the LnkCap and LnkCtl line above: not offered, or offered and off), which holds the package at PC3. The update route named here is the maker's own (Fix via); whether that update changes the controller's own firmware is for the maker to say.",
   "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8).", ["p4", "p4_jmb", "asustor_bios"],
   [{"tool": "vendor firmware", "how": "{item.d.fw_route}"}, {"tool": "none", "how": "no hardware change: the controller carries every drive bay of the unit"}],
-  "data_path", "vendor_firmware", question="Is my NAS's own SATA controller the limiter / safe for LPM?", extra=[ONB, NOT(FWCUR)])
+  "data_path", "vendor_firmware", question="Is my NAS's own SATA controller the limiter / safe for LPM?", extra=[ONB, NOT(FWCUR), NOT(PORT_OFF)])
+# the controller offers L1 and its root port reports none: the port's ASPM setting in the unit's firmware setup, whatever the
+# BIOS version (F125: this link was called "nothing to do on this unit" next to "fixing all 4 together moves the package")
+devrule("sata-onboard-port-aspm-off", ["P4", "P1"], ["sata_card"], ["l1_off"], "PC3", "high",
+  "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit}; the port above it offers no ASPM L1",
+  "the controller's link stays in L0, holding the package at PC3",
+  "This controller is part of the board of the {item.d.onboard_unit} and carries its {item.d.onboard_bays} drive bays, so it stays where it is. " + PORT_WHY
+  + " Every drive bay hangs on this link, so the change is checked with the array stopped (see the fix).",
+  PORT_EX, ["p4"] + PORT_SRC,
+  PORT_FIX(before="first set Settings > Disk Settings > Enable auto start to No, so the array stays stopped after the reboot. Then, ",
+           after=" With the array still stopped, check that Main lists every drive and that the system log shows no link or AER errors for the controller. If a drive is missing or errors show, set the port back before starting the array. Afterwards set Enable auto start back to what it was."),
+  "data_path", "bios_change", question="Is my NAS's own SATA controller the limiter / safe for LPM?", extra=[ONB, PORT_OFF])
 # the same controller when the unit already runs the newest BIOS the maker's route gives (DMI bios_version, 2026.12.12c): no update
 # to offer, so nothing to change; the finding stays so the cap is explained (worth: nothing to do)
 devrule("sata-onboard-no-l1-current", ["P4", "P1"], ["sata_card"], ["no_l1_hw", "l1_off"], "PC3", "high",
@@ -306,7 +334,7 @@ devrule("sata-onboard-no-l1-current", ["P4", "P1"], ["sata_card"], ["no_l1_hw", 
   "This controller is part of the board of the {item.d.onboard_unit} and carries its {item.d.onboard_bays} drive bays. The unit has no other SATA ports to move the drives to, and switching the controller off or replacing it would take every bay away, so neither is suggested. Its link does not use ASPM L1 (the LnkCap and LnkCtl line above: not offered, or offered and off), which holds the package at PC3. The maker's update has nothing left to give: {item.d.fw_note}.",
   "JMB585 +8 W vs ASM1166 +2 W for 4 drives on the chipset slot (C3 vs C8).", ["p4", "p4_jmb", "asustor_bios"],
   [{"tool": "none", "how": "no hardware change: the controller carries every drive bay of the unit"}],
-  "none", None, question="Is my NAS's own SATA controller the limiter / safe for LPM?", extra=[ONB, FWCUR], nothing_left=True)
+  "none", None, question="Is my NAS's own SATA controller the limiter / safe for LPM?", extra=[ONB, FWCUR, NOT(PORT_OFF)], nothing_left=True)
 devrule("sata-onboard-unknown", ["P4"], ["sata_card"], ["unknown"], "PC3", "medium",
   "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit} (link state not read)",
   "JMicron and older ASMedia controllers hold the package at C3 in nearly every report",
@@ -336,12 +364,27 @@ devrule("cpu-lanes-shallow", ["C3", "X3"], ["nvme", "gpu", "gpu_nvidia", "sata_c
   "Reports show CPU-slot devices with ASPM enabled still capping the package (Multi-VC, L1 substates off on CPU ports). Not universal: other boards reach C10 with a CPU-slot SSD.",
   "ASM1166 in the CPU x16 slot: C3; same card in a chipset slot: C6.", ["x3", "c3a"], [{"tool": "hardware", "how": "{item.d.move}"}],
   "recoverable", "hardware_swap", extra=[fact("item.d.cpu_lanes", "truthy"), fact("d.pkg.shallow", "truthy"), NOT(ONB)])
-devrule("nvme-no-l1", ["P5", "X2"], ["nvme"], ["no_l1_hw", "l1_off"], "PC3", "high",
-  "{item.d.label}: NVMe drive with ASPM off",
+# three readings, three answers (F125): the drive's own LnkCap has no L1 = the drive (a part change); the drive offers L1 and
+# its root port reports none = the port's firmware setting; both offer L1 and the link is off = a setting or policy
+devrule("nvme-no-l1", ["P5", "X2"], ["nvme"], ["no_l1_hw"], "PC3", "high",
+  "{item.d.label}: NVMe drive without ASPM L1",
   "the drive's link stays in L0, holding the package at PC3",
-  "Some NVMe controllers lack working ASPM; the model decides. Swapping the drive is the confirmed fix in the threads.",
+  "The drive's own LnkCap lists no L1 (see the evidence line), so no setting can switch it on for this link. Some NVMe controllers lack working ASPM; the model decides. Swapping the drive is the confirmed fix in the threads.",
   "Lexar/no-name NVMe -> Samsung 970 Evo Plus: C2 -> C10; KC3000 -> 990 Pro: 5-7 W.", ["x2"], [HW], "recoverable", "hardware_swap",
   extra=[NOT_FADT, NOT(fact("item.d.cpu_lanes", "truthy"))], question="Is my NVMe blocking deep states (ASPM/APST)?")
+devrule("nvme-port-aspm-off", ["P5", "X2"], ["nvme"], ["l1_off"], "PC3", "high",
+  "{item.d.label}: NVMe drive behind a port that offers no ASPM L1",
+  "the drive's link stays in L0, holding the package at PC3",
+  PORT_WHY, PORT_EX, PORT_SRC,
+  PORT_FIX(" Where the setup has no such setting, a BIOS update may bring one; another M.2 socket or slot comes after that."),
+  "recoverable", "bios_change", extra=[NOT_FADT, NOT(fact("item.d.cpu_lanes", "truthy")), PORT_OFF], question="Is my NVMe blocking deep states (ASPM/APST)?")
+devrule("nvme-l1-off", ["P5", "X2"], ["nvme"], ["l1_off"], "PC3", "high",
+  "{item.d.label}: NVMe drive with ASPM L1 switched off on its link",
+  "the drive's link stays in L0, holding the package at PC3",
+  "LnkCtl shows ASPM Disabled on this link, and neither end rules L1 out (LnkCap of the drive: {item.aspm_cap}; of the port above it, {item.d.parent_desc}: {item.d.parent_aspm_cap}). A value shown as unknown could not be read: read it with lspci -vv before changing anything. With the kernel's default ASPM policy a link stays the way the firmware left it, so this is a firmware setting or a policy and it can change. {d.aspm_control_note}",
+  "every NVMe and the NIC at 'ASPM Disabled' although LnkCap lists L1.", ["k_aspm_both", "gad_c1"],
+  [BIOS("ASPM for the port or slot of this drive ({item.root_port}): note its value, set L1 or Auto, save, reboot, check LnkCtl again. Undo: set it back to the value it had"), ASPMH],
+  "recoverable", "bios_change", extra=[NOT_FADT, NOT(fact("item.d.cpu_lanes", "truthy")), NOT(PORT_OFF)], question="Is my NVMe blocking deep states (ASPM/APST)?")
 devrule("nic10g-no-l1", ["P6"], ["nic_10g"], ["no_l1_hw", "l1_off", "unknown"], "PC3", "medium",
   "{item.d.label}: 10G NIC",
   "10G NICs without working ASPM hold the package at C3, and draw 5-10 W themselves",

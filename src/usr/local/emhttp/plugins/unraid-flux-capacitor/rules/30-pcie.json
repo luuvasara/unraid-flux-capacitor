@@ -30,7 +30,7 @@
   "title": "{item.d.label}: storage controller without ASPM L1",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -147,7 +147,7 @@
   "title": "{item.d.label}: SAS/RAID controller (link state not read)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -268,7 +268,7 @@
   "title": "{item.d.label}: Realtek NIC with ASPM off",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -400,7 +400,7 @@
   "title": "{item.d.label}: the r8125 driver switched ASPM off",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -532,7 +532,7 @@
   "title": "{item.d.label}: aspm=1 is set for r8125, the link still has ASPM off",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -641,10 +641,10 @@
     }
    ]
   },
-  "title": "{item.d.label}: the board's port does not offer ASPM, so the NIC's link cannot sleep",
+  "title": "{item.d.label}: the port above it offers no ASPM L1, so the NIC's link cannot sleep",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -655,8 +655,8 @@
   },
   "confidence": "high",
   "explanation": {
-   "reason": "L1 needs both ends of the link. The PCIe port the NIC hangs on ({item.root_port}) reports LnkCap {item.d.parent_aspm_cap}: the board or its BIOS gives that port no ASPM. The NIC driver's aspm option would not change this, so it is not suggested here. Flux checks in this order: does Linux have ASPM control (firmware), does the port offer it, and only then the driver's default. Note: the r8126 and r8127 drivers keep L0s off even with aspm=1.",
-   "example": "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control' on a board whose root port reports 'ASPM not supported'."
+   "reason": "L1 needs both ends of the link. {item.d.l1_offer_note} The port directly above it ({item.d.parent_desc}) reports LnkCap {item.d.parent_aspm_cap}, so the kernel leaves L1 off on this link. {d.aspm_control_note} {item.d.parent_port_note} The NIC driver's aspm option comes after the port: with the port at 'not supported' it changes nothing, so it is not suggested here. Note: the r8126 and r8127 drivers keep L0s off even with aspm=1.",
+   "example": "measured 2026-12-19 on an Intel chipset board: one root port's ASPM setting changed from Disabled to L1 in the firmware setup; after the reboot that port read LnkCap 'ASPM L1' instead of 'ASPM not supported', and LnkCtl 'ASPM L1 Enabled' on the port and on its device. The other ports stayed as they were."
   },
   "sources": [
    {
@@ -670,12 +670,32 @@
     "date": "read 2026-12-05 (Linux 6.18.60)",
     "quote": "/* Setup L1 state */ if (parent->aspm_l1_support && child->aspm_l1_support) link->aspm_support |= PCIE_LINK_STATE_L1;",
     "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/acpi/pci_root.c",
+    "date": "read 2026-12-19 (Linux 6.18.60, negotiate_os_control)",
+    "quote": "We have ASPM control, but the FADT indicates that it's unsupported. Leave existing configuration intact and prevent the OS from touching it.",
+    "mark": "SRC"
    }
   ],
   "fix_via": [
    {
     "tool": "BIOS",
-    "how": "look for a per-port or chipset 'PCIe ASPM' option and a BIOS update; otherwise a NIC on another port, or an Intel NIC"
+    "how": "where the setup has an ASPM setting for each PCIe root port (on Intel boards often Chipset or PCH-IO Configuration > PCI Express Configuration > PCI Express Root Port N): note its value for the port of this device ({item.root_port}; the slot table names it), set it to L1 or Auto, save, reboot, then check again: LnkCtl of the port and the device should read 'ASPM L1 Enabled'. Undo: set it back to the value it had. Where the setup has no such setting, a BIOS update may bring one; a NIC on another port comes after that.",
+    "when": {
+     "fact": "item.d.parent_is_root",
+     "op": "truthy"
+    }
+   },
+   {
+    "tool": "hardware",
+    "how": "the port above this device belongs to a PCIe switch or bridge that offers no L1: a slot or socket wired straight to a root port, or a card whose own ports offer L1",
+    "when": {
+     "not": {
+      "fact": "item.d.parent_is_root",
+      "op": "truthy"
+     }
+    }
    }
   ],
   "risk": "recoverable",
@@ -721,7 +741,7 @@
   "title": "{item.d.label}: Realtek NIC with ASPM off (also needs the BIOS change above)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -732,7 +752,7 @@
   },
   "confidence": "medium",
   "explanation": {
-   "reason": "The firmware has not handed ASPM control to Linux (see the evidence: the FADT flag, the kernel's 'OS doesn't have ASPM control' line, or every root port hiding ASPM). Then no driver can enable it, and the r8125 aspm option would change nothing. Once the BIOS hands ASPM to the OS, check again: the port must offer ASPM, and only then does the driver's own default matter.",
+   "reason": "The firmware has not handed ASPM control to Linux (see the evidence in the first finding: the FADT flag or the kernel's 'OS doesn't have ASPM control' line). Then no driver can enable it, and the r8125 aspm option would change nothing. Once the BIOS hands ASPM to the OS, check again: the port must offer ASPM, and only then does the driver's own default matter.",
    "example": "r8125 logs 'can't disable ASPM; OS doesn't have ASPM control'."
   },
   "sources": [
@@ -802,7 +822,7 @@
   "title": "{item.d.label}: Realtek NIC (link state not read)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -881,7 +901,7 @@
   "title": "{item.d.label}: Realtek NIC reports ASPM enabled, package still shallow",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -946,7 +966,7 @@
   "title": "{item.d.label}: Intel I225/I226 (igc)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1028,7 +1048,7 @@
   "title": "{item.d.label}: add-on SATA controller without ASPM",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1127,7 +1147,7 @@
   "title": "{item.d.label}: add-on SATA controller (link state not read)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1205,13 +1225,28 @@
       "fact": "item.d.fw_current",
       "op": "truthy"
      }
+    },
+    {
+     "not": {
+      "all": [
+       {
+        "fact": "item.d.aspm_state",
+        "op": "eq",
+        "value": "l1_off"
+       },
+       {
+        "fact": "item.d.parent_no_l1",
+        "op": "truthy"
+       }
+      ]
+     }
     }
    ]
   },
   "title": "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit} without ASPM",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1261,7 +1296,118 @@
    "item.d.aspm_state",
    "item.d.fw_current",
    "item.d.kind",
-   "item.d.onboard"
+   "item.d.onboard",
+   "item.d.parent_no_l1"
+  ]
+ },
+ {
+  "id": "sata-onboard-port-aspm-off",
+  "catalog": [
+   "P4",
+   "P1"
+  ],
+  "layer": "pcie",
+  "question": "Is my NAS's own SATA controller the limiter / safe for LPM?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "sata_card"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off"
+     ]
+    },
+    {
+     "fact": "item.d.onboard",
+     "op": "truthy"
+    },
+    {
+     "all": [
+      {
+       "fact": "item.d.aspm_state",
+       "op": "eq",
+       "value": "l1_off"
+      },
+      {
+       "fact": "item.d.parent_no_l1",
+       "op": "truthy"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit}; the port above it offers no ASPM L1",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the controller's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "This controller is part of the board of the {item.d.onboard_unit} and carries its {item.d.onboard_bays} drive bays, so it stays where it is. L1 needs both ends of the link. {item.d.l1_offer_note} The port directly above it ({item.d.parent_desc}) reports LnkCap {item.d.parent_aspm_cap}, so the kernel leaves L1 off on this link. {d.aspm_control_note} {item.d.parent_port_note} Every drive bay hangs on this link, so the change is checked with the array stopped (see the fix).",
+   "example": "measured 2026-12-19 on an Intel chipset board: one root port's ASPM setting changed from Disabled to L1 in the firmware setup; after the reboot that port read LnkCap 'ASPM L1' instead of 'ASPM not supported', and LnkCtl 'ASPM L1 Enabled' on the port and on its device. The other ports stayed as they were."
+  },
+  "sources": [
+   {
+    "url": "https://forums.unraid.net/topic/98070-reduce-power-consumption-with-powertop/",
+    "date": "2020-10-21",
+    "quote": "Many SATA controllers (JMB xxx or ASM xxxx) do not support link power management and _your disks loose connection_ after reaching spindown!",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/pci/pcie/aspm.c#L880-L882",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "/* Setup L1 state */ if (parent->aspm_l1_support && child->aspm_l1_support) link->aspm_support |= PCIE_LINK_STATE_L1;",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/acpi/pci_root.c",
+    "date": "read 2026-12-19 (Linux 6.18.60, negotiate_os_control)",
+    "quote": "We have ASPM control, but the FADT indicates that it's unsupported. Leave existing configuration intact and prevent the OS from touching it.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "first set Settings > Disk Settings > Enable auto start to No, so the array stays stopped after the reboot. Then, where the setup has an ASPM setting for each PCIe root port (on Intel boards often Chipset or PCH-IO Configuration > PCI Express Configuration > PCI Express Root Port N): note its value for the port of this device ({item.root_port}; the slot table names it), set it to L1 or Auto, save, reboot, then check again: LnkCtl of the port and the device should read 'ASPM L1 Enabled'. Undo: set it back to the value it had. With the array still stopped, check that Main lists every drive and that the system log shows no link or AER errors for the controller. If a drive is missing or errors show, set the port back before starting the array. Afterwards set Enable auto start back to what it was.",
+    "when": {
+     "fact": "item.d.parent_is_root",
+     "op": "truthy"
+    }
+   },
+   {
+    "tool": "hardware",
+    "how": "the port above this device belongs to a PCIe switch or bridge that offers no L1: a slot or socket wired straight to a root port, or a card whose own ports offer L1",
+    "when": {
+     "not": {
+      "fact": "item.d.parent_is_root",
+      "op": "truthy"
+     }
+    }
+   }
+  ],
+  "risk": "data_path",
+  "effort": "bios_change",
+  "inputs": [
+   "item.d.aspm_state",
+   "item.d.kind",
+   "item.d.onboard",
+   "item.d.parent_no_l1"
   ]
  },
  {
@@ -1297,13 +1443,28 @@
     {
      "fact": "item.d.fw_current",
      "op": "truthy"
+    },
+    {
+     "not": {
+      "all": [
+       {
+        "fact": "item.d.aspm_state",
+        "op": "eq",
+        "value": "l1_off"
+       },
+       {
+        "fact": "item.d.parent_no_l1",
+        "op": "truthy"
+       }
+      ]
+     }
     }
    ]
   },
   "title": "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit} without ASPM",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1349,7 +1510,8 @@
    "item.d.aspm_state",
    "item.d.fw_current",
    "item.d.kind",
-   "item.d.onboard"
+   "item.d.onboard",
+   "item.d.parent_no_l1"
   ]
  },
  {
@@ -1393,7 +1555,7 @@
   "title": "{item.d.label}: on-board SATA controller of the {item.d.onboard_unit} (link state not read)",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1487,7 +1649,7 @@
   "title": "{item.d.label}: on CPU PCIe lanes",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1592,7 +1754,7 @@
   "title": "{item.d.label}: on CPU PCIe lanes, part of the board of the {item.d.onboard_unit}",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1702,7 +1864,7 @@
   "title": "{item.d.label}: on CPU PCIe lanes while the package stays shallow",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1768,8 +1930,7 @@
      "fact": "item.d.aspm_state",
      "op": "in",
      "value": [
-      "no_l1_hw",
-      "l1_off"
+      "no_l1_hw"
      ]
     },
     {
@@ -1786,10 +1947,10 @@
     }
    ]
   },
-  "title": "{item.d.label}: NVMe drive with ASPM off",
+  "title": "{item.d.label}: NVMe drive without ASPM L1",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1800,7 +1961,7 @@
   },
   "confidence": "high",
   "explanation": {
-   "reason": "Some NVMe controllers lack working ASPM; the model decides. Swapping the drive is the confirmed fix in the threads.",
+   "reason": "The drive's own LnkCap lists no L1 (see the evidence line), so no setting can switch it on for this link. Some NVMe controllers lack working ASPM; the model decides. Swapping the drive is the confirmed fix in the threads.",
    "example": "Lexar/no-name NVMe -> Samsung 970 Evo Plus: C2 -> C10; KC3000 -> 990 Pro: 5-7 W."
   },
   "sources": [
@@ -1824,6 +1985,224 @@
    "item.d.aspm_state",
    "item.d.cpu_lanes",
    "item.d.kind"
+  ]
+ },
+ {
+  "id": "nvme-port-aspm-off",
+  "catalog": [
+   "P5",
+   "X2"
+  ],
+  "layer": "pcie",
+  "question": "Is my NVMe blocking deep states (ASPM/APST)?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nvme"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "fact": "item.d.cpu_lanes",
+      "op": "truthy"
+     }
+    },
+    {
+     "all": [
+      {
+       "fact": "item.d.aspm_state",
+       "op": "eq",
+       "value": "l1_off"
+      },
+      {
+       "fact": "item.d.parent_no_l1",
+       "op": "truthy"
+      }
+     ]
+    }
+   ]
+  },
+  "title": "{item.d.label}: NVMe drive behind a port that offers no ASPM L1",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the drive's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "L1 needs both ends of the link. {item.d.l1_offer_note} The port directly above it ({item.d.parent_desc}) reports LnkCap {item.d.parent_aspm_cap}, so the kernel leaves L1 off on this link. {d.aspm_control_note} {item.d.parent_port_note}",
+   "example": "measured 2026-12-19 on an Intel chipset board: one root port's ASPM setting changed from Disabled to L1 in the firmware setup; after the reboot that port read LnkCap 'ASPM L1' instead of 'ASPM not supported', and LnkCtl 'ASPM L1 Enabled' on the port and on its device. The other ports stayed as they were."
+  },
+  "sources": [
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/pci/pcie/aspm.c#L880-L882",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "/* Setup L1 state */ if (parent->aspm_l1_support && child->aspm_l1_support) link->aspm_support |= PCIE_LINK_STATE_L1;",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/acpi/pci_root.c",
+    "date": "read 2026-12-19 (Linux 6.18.60, negotiate_os_control)",
+    "quote": "We have ASPM control, but the FADT indicates that it's unsupported. Leave existing configuration intact and prevent the OS from touching it.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "where the setup has an ASPM setting for each PCIe root port (on Intel boards often Chipset or PCH-IO Configuration > PCI Express Configuration > PCI Express Root Port N): note its value for the port of this device ({item.root_port}; the slot table names it), set it to L1 or Auto, save, reboot, then check again: LnkCtl of the port and the device should read 'ASPM L1 Enabled'. Undo: set it back to the value it had. Where the setup has no such setting, a BIOS update may bring one; another M.2 socket or slot comes after that.",
+    "when": {
+     "fact": "item.d.parent_is_root",
+     "op": "truthy"
+    }
+   },
+   {
+    "tool": "hardware",
+    "how": "the port above this device belongs to a PCIe switch or bridge that offers no L1: a slot or socket wired straight to a root port, or a card whose own ports offer L1",
+    "when": {
+     "not": {
+      "fact": "item.d.parent_is_root",
+      "op": "truthy"
+     }
+    }
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind",
+   "item.d.parent_no_l1"
+  ]
+ },
+ {
+  "id": "nvme-l1-off",
+  "catalog": [
+   "P5",
+   "X2"
+  ],
+  "layer": "pcie",
+  "question": "Is my NVMe blocking deep states (ASPM/APST)?",
+  "foreach": "d.endpoints",
+  "condition": {
+   "all": [
+    {
+     "fact": "item.d.kind",
+     "op": "in",
+     "value": [
+      "nvme"
+     ]
+    },
+    {
+     "fact": "item.d.aspm_state",
+     "op": "in",
+     "value": [
+      "l1_off"
+     ]
+    },
+    {
+     "not": {
+      "fact": "d.firmware_owns_aspm",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "fact": "item.d.cpu_lanes",
+      "op": "truthy"
+     }
+    },
+    {
+     "not": {
+      "all": [
+       {
+        "fact": "item.d.aspm_state",
+        "op": "eq",
+        "value": "l1_off"
+       },
+       {
+        "fact": "item.d.parent_no_l1",
+        "op": "truthy"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "title": "{item.d.label}: NVMe drive with ASPM L1 switched off on its link",
+  "subject": "{item.d.label}",
+  "evidence": [
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
+   "Where: {item.d.location}; {item.d.attach}",
+   "In Tools > System Devices: {item.d.sysdev}"
+  ],
+  "effect": {
+   "kind": "pkg_cap",
+   "cap": "PC3",
+   "text": "the drive's link stays in L0, holding the package at PC3"
+  },
+  "confidence": "high",
+  "explanation": {
+   "reason": "LnkCtl shows ASPM Disabled on this link, and neither end rules L1 out (LnkCap of the drive: {item.aspm_cap}; of the port above it, {item.d.parent_desc}: {item.d.parent_aspm_cap}). A value shown as unknown could not be read: read it with lspci -vv before changing anything. With the kernel's default ASPM policy a link stays the way the firmware left it, so this is a firmware setting or a policy and it can change. {d.aspm_control_note}",
+   "example": "every NVMe and the NIC at 'ASPM Disabled' although LnkCap lists L1."
+  },
+  "sources": [
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/pci/pcie/aspm.c#L880-L882",
+    "date": "read 2026-12-05 (Linux 6.18.60)",
+    "quote": "/* Setup L1 state */ if (parent->aspm_l1_support && child->aspm_l1_support) link->aspm_support |= PCIE_LINK_STATE_L1;",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://mattgadient.com/7-watts-idle-on-intel-12th-13th-gen-the-foundation-for-building-a-low-power-server-nas/",
+    "date": "2023-09-11",
+    "quote": "the chipset itself will only go into deep sleep states when all attached devices support ASPM and SATA Link Power Management is active.",
+    "mark": "SRC"
+   }
+  ],
+  "fix_via": [
+   {
+    "tool": "BIOS",
+    "how": "ASPM for the port or slot of this drive ({item.root_port}): note its value, set L1 or Auto, save, reboot, check LnkCtl again. Undo: set it back to the value it had"
+   },
+   {
+    "tool": "ASPM Helper",
+    "how": "per-link ASPM with a test and revert (Apps)"
+   }
+  ],
+  "risk": "recoverable",
+  "effort": "bios_change",
+  "inputs": [
+   "d.firmware_owns_aspm",
+   "item.d.aspm_state",
+   "item.d.cpu_lanes",
+   "item.d.kind",
+   "item.d.parent_no_l1"
   ]
  },
  {
@@ -1869,7 +2248,7 @@
   "title": "{item.d.label}: 10G NIC",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -1959,7 +2338,7 @@
   "title": "{item.d.label}: link without ASPM L1",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -2032,7 +2411,7 @@
   "title": "{item.d.label}: TV tuner / capture card",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],
@@ -2092,7 +2471,7 @@
   "title": "{item.d.label}: BMC / IPMI",
   "subject": "{item.d.label}",
   "evidence": [
-   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), its LnkCtl: {item.d.parent_aspm_ctl}",
+   "LnkCap: ASPM {item.aspm_cap} | LnkCtl: ASPM {item.aspm_ctl} | driver {item.driver} | root port {item.root_port} ({item.lanes} lanes), {item.d.parent_link}",
    "Where: {item.d.location}; {item.d.attach}",
    "In Tools > System Devices: {item.d.sysdev}"
   ],

@@ -42,7 +42,7 @@
   },
   "confidence": "high",
   "explanation": {
-   "reason": "When the FADT says ASPM is unsupported, Linux leaves ASPM to the firmware and cannot turn it on; policy writes fail. The FADT line alone proves nothing (it appears on working boxes too); the LnkCtl values of the devices do.",
+   "reason": "Linux may change ASPM only when the firmware lets it. When the FADT says ASPM is unsupported, or the firmware keeps control of the PCIe features (_OSC), Linux leaves every link as the firmware set it and cannot turn ASPM on; policy writes fail. The kernel lines in the evidence show that this is the case here. The FADT line alone says nothing about savings (it appears on working boxes too); the LnkCtl values of the devices do.",
    "example": "every NVMe and the NIC at 'ASPM Disabled' although LnkCap lists L1."
   },
   "sources": [
@@ -50,6 +50,18 @@
     "url": "https://forums.unraid.net/topic/111921-why-is-aspm-disabled-in-unraid-while-its-enabled-in-ubuntu/",
     "date": "2021-08",
     "quote": "FADT indicates ASPM is unsupported, using BIOS configuration [posted boot log]",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/acpi/pci_root.c",
+    "date": "read 2026-12-19 (Linux 6.18.60, negotiate_os_control)",
+    "quote": "We have ASPM control, but the FADT indicates that it's unsupported. Leave existing configuration intact and prevent the OS from touching it.",
+    "mark": "SRC"
+   },
+   {
+    "url": "https://github.com/gregkh/linux/blob/v6.18.60/drivers/acpi/pci_root.c",
+    "date": "read 2026-12-19 (Linux 6.18.60, negotiate_os_control)",
+    "quote": "dev_info(&device->dev, \"_OSC: platform retains control of PCIe features (%s)\\n\", acpi_format_exception(status)); [this branch sets *no_aspm = 1]",
     "mark": "SRC"
    },
    {

@@ -28,17 +28,25 @@ function load(string $h, bool $overlay): array {
 $ids = fn(array $st, string $part) => array_column($st[$part], 'rule');
 $hidden = fn(array $st) => array_column(array_filter($st['blockers'], fn($b) => $b['status'] === 'hidden'), 'rule');
 
-// fix 2: firmware ASPM inferred from lspci alone (the raw run has no FADT line: dmesg had wrapped)
+// fix 2: the firmware keeps ASPM control, read from the kernel's own line (the raw run has no FADT line: dmesg had wrapped; it
+// kept r8125's "can't disable ASPM; OS doesn't have ASPM control"). Since 2026.12.20a root ports that report "ASPM not
+// supported" are a fact of their own and no longer name this blocker (tests/aspm-port-test.php)
 $k0 = load('example-b', false);
 $e = new FluxEngine($k0, $rules); $st = $e->stack(); $d = $e->derived();
 check('example-b raw: firmware_aspm empty in the run (control: the FADT line is really missing)', empty($k0['firmware_aspm']['fadt_unsupported']));
-check(sprintf('example-b raw: all %d root ports "ASPM not supported" -> the BIOS hides ASPM', $d['root_ports']), $d['bios_hides_aspm'] === true && $d['root_ports'] >= 2);
-check('example-b raw: firmware-owns-ASPM blocker named from lspci alone', in_array('bios-owns-aspm', $hidden($st), true));
+check(sprintf('example-b raw: all %d root ports report "ASPM not supported" (kept as a fact)', $d['root_ports']), $d['bios_hides_aspm'] === true && $d['root_ports'] >= 2);
+check('example-b raw: the kept boot lines carry the kernel\'s "OS doesn\'t have ASPM control" (control: the line is really there)',
+    (bool)preg_grep("/OS doesn't have ASPM control/", $k0['firmware_aspm']['lines'] ?? []) && $d['aspm_control'] === 'withheld');
+check('example-b raw: firmware-keeps-ASPM blocker named from that kernel line', in_array('bios-owns-aspm', $hidden($st), true));
+$noLine = $k0; $noLine['firmware_aspm']['lines'] = []; unset($noLine['syslog_counts']['os_no_aspm_control']);
+$sn = (new FluxEngine($noLine, $rules))->stack();
+check('example-b raw without that line: the blocker is not named from the root ports alone', !in_array('bios-owns-aspm', array_column($sn['blockers'], 'rule'), true)
+    && !in_array('realtek-behind-fadt', array_column($sn['blockers'], 'rule'), true));
 check('example-b raw: RTL8125 shown as behind the firmware, not as a plain driver issue', in_array('realtek-behind-fadt', $hidden($st), true) && !in_array('realtek-l1-off', $hidden($st), true));
 // control for fix 2: example-a's root ports support ASPM, so nothing is inferred there
 $t0 = load('example-a', false);
 $et = new FluxEngine($t0, $rules); $dt = $et->derived();
-check('example-a raw: root ports support ASPM -> no inference (control)', $dt['bios_hides_aspm'] === false && !in_array('bios-owns-aspm', $hidden($et->stack()), true));
+check('example-a raw: root ports support ASPM, no kernel line -> not named (control)', $dt['bios_hides_aspm'] === false && !in_array('bios-owns-aspm', $hidden($et->stack()), true));
 
 // fix 3: SATA hot-plug ports: only ports with a drive count
 check('example-b raw: the 80 flagged ports of an older collector are not reported as a blocker (populated unknown)', !in_array('sata-lpm-hotplug', $hidden($st), true) && $d['sata_ext_populated'] === null);

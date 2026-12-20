@@ -25,7 +25,9 @@ final class FluxLayoutE
     private const FIX = ['workload-holds-package' => 'Quiet the busy workload', 'bios-pkg-limit' => 'Allow deeper package states in the BIOS',
         'spindown-never' => 'Turn on disk spin-down', 'hba-no-l1' => 'Replace the card', 'hba-unknown-aspm' => 'Replace the card',
         'empty-pool' => 'Remove the empty pool SSD', 'wol-on' => 'Turn off Wake-on-LAN', 'sata-lpm-off' => 'SATA link power management on',
-        'bios-owns-aspm' => 'Hand ASPM to Linux in the BIOS', 'nvme-no-l1' => 'NVMe link power saving'];
+        'bios-owns-aspm' => 'Hand ASPM to Linux in the BIOS', 'nvme-no-l1' => 'NVMe link power saving',
+        'nvme-port-aspm-off' => "ASPM on for the drive's root port in the BIOS", 'nvme-l1-off' => "ASPM on for the drive's link",
+        'realtek-port-no-aspm' => "ASPM on for the NIC's root port in the BIOS", 'sata-onboard-port-aspm-off' => "ASPM on for the controller's root port in the BIOS"];
 
     /** a per-disk saving: a range [lo, hi] for a quiet disk, one number when the background history measured the gaps
      *  (Engine sets eur_year as a float then; before 2026.12.06a this crashed the page with a day of history) */
@@ -88,6 +90,9 @@ final class FluxLayoutE
     {
         if (!empty($f['worth']['none'])) {
             return [[0, 0], 'nothing left to change on this unit'];
+        }
+        if (!empty($f['worth']['floor_shared'])) {   // another blocker with nothing left to change holds the same cap
+            return [[0, 0], 'a part with nothing left to change holds the same cap'];
         }
         if ($group === 'floor') {
             return isset($f['worth']['w_min']) ? [[$f['worth']['w_min'], $f['worth']['w_max']], 'moves the package from ' . ($f['effect']['cap'] ?? '?') . ' to ' . ($f['worth']['to'] ?? 'the next cap')] : [null, ''];

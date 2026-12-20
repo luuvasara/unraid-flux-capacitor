@@ -2,6 +2,13 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.20a
+- Two causes of "ASPM off" are now told apart, each with its own text. "The firmware keeps ASPM to itself" is shown only when the kernel says so in the boot log ("FADT indicates ASPM is unsupported" or "OS doesn't have ASPM control"). Root ports that report "ASPM not supported" no longer count as that case: where a device offers L1 and the root port above it reports none, the finding now names the port and, for a root port, points to the port's own ASPM setting in the firmware setup (BIOS), because L1 needs both ends of a link and that setting is per port. A port of a PCIe switch or bridge has no such setting and is named as that. The finding also says whether Linux has ASPM control according to the boot log, or that this could not be read.
+- An NVMe drive that offers L1 is no longer told "physical change; no software setting does this" when its link is off. That answer is kept for a drive whose own LnkCap lists no L1. A drive behind a root port without ASPM gets the port setting; a drive whose port also offers L1 gets the BIOS setting or ASPM Helper.
+- A NAS board's own SATA controller behind a root port without ASPM is now a finding with a fix (the port's ASPM setting, checked with the array stopped: the fix says how) instead of "nothing to do on this unit".
+- Worth it: findings that hold the same package state no longer disagree. A finding with nothing left to change is left out of "fixing all N of these together", and the findings next to it say that the package stays where it is and which part holds it.
+- The evidence line of a PCIe device shows the root port's LnkCap next to its LnkCtl, so the two cases can be told apart at a glance.
+
 ## 2026.12.18a
 - Author shown as luuvasara.
 

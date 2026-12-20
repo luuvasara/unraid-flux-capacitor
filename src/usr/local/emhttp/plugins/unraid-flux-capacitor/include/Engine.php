@@ -466,6 +466,22 @@ final class FluxEngine
             $pcap = $parent['aspm_cap'] ?? null;
             $x['d']['parent_no_l1'] = $pcap !== null && !preg_match('/\bL1\b/', (string)$pcap);
             $x['d']['parent_aspm_cap'] = $pcap;
+            // which port that is: the device's root port, or a port of a PCIe switch or bridge between the two. Only a root
+            // port has an ASPM setting in the firmware setup, so the texts and the fix differ (review 2026-12-20)
+            $pbdf = $parent['bdf'] ?? null;
+            $x['d']['l1_offered'] = $l1cap === true;
+            // said only when read: a device with LnkCtl read and LnkCap not read is not called "offers L1"
+            $x['d']['l1_offer_note'] = $l1cap === true ? 'This device offers it (LnkCap: ASPM ' . $cap . ').'
+                : 'What this device offers could not be read (its LnkCap is unknown): read it with lspci -vv before changing anything.';
+            $x['d']['parent_bdf'] = $pbdf;
+            $x['d']['parent_is_root'] = $pbdf !== null && $pbdf === $root;
+            $viaRoot = $pbdf === null || $pbdf === $root;
+            $x['d']['parent_desc'] = $viaRoot ? 'root port ' . ($root ?? 'unknown') : "port $pbdf of a PCIe switch or bridge, below root port " . ($root ?? 'unknown');
+            $x['d']['parent_link'] = ($viaRoot ? 'its' : "the port directly above the device ($pbdf):") . ' LnkCap: ' . ($pcap ?? 'unknown')
+                . ($viaRoot ? ', its' : ',') . ' LnkCtl: ' . ($parent['aspm_ctl'] ?? 'unknown');
+            $x['d']['parent_port_note'] = $viaRoot
+                ? "On Intel chipset boards the firmware setup (BIOS) has an ASPM setting for each root port, and the port reports what that setting allows: in the measured case a port set to Disabled read 'ASPM not supported' (see Example). Whether this board has that setting is for its setup to show. The setting is per port, so each device behind such a port needs its own port changed."
+                : 'That port belongs to a PCIe switch or bridge between the device and its root port (on a card or on the board). What it offers comes from that part; the root-port ASPM settings of the firmware setup do not reach it.';
             $x['d']['iface'] = null;
             $x['d']['operstate'] = null;
             foreach (($f['net'] ?? []) as $n) {
@@ -491,19 +507,34 @@ final class FluxEngine
         [$d['slotmap'], $dd] = self::slotMap($dd, $f['slots'] ?? [], $f['pci_sysfs'] ?? []);
         $d['devices'] = $dd;
         $d['board'] = trim((string)($f['host']['board'] ?? ''));
-        // BIOS hides ASPM: every PCIe root port (bridge on bus 0) that reports a link capability says "ASPM not supported".
-        // Root ports are Intel/AMD silicon that supports L1; "not supported" on all of them is the firmware clearing the
-        // capability (seen on a box with FADT "ASPM unsupported" and all root ports "not supported"). Needs at least two ports.
+        // Root ports and ASPM: every PCIe root port (bridge on bus 0) that reports a link capability says "ASPM not supported".
+        // That reading alone does not say who decides. Two cases exist (F125, 2026-12-19):
+        //  - the firmware keeps ASPM control from Linux (FADT flag, or _OSC not granting it): the kernel prints "FADT indicates
+        //    ASPM is unsupported" or a driver logs "OS doesn't have ASPM control" (drivers/acpi/pci_root.c negotiate_os_control);
+        //  - Linux has control and a root port has ASPM switched off by its own setting in the firmware setup: the port then
+        //    reports LnkCap "ASPM not supported" (measured: the setting changed to L1, the same port read "ASPM L1").
+        // Until 2026.12.18a "all ports hide ASPM" counted as the first case, so the second got the first one's text.
         $rp = array_filter($dd, fn($x) => $x['d']['kind'] === 'bridge' && preg_match('/^(0000:)?00:/', (string)($x['bdf'] ?? '')) && isset($x['aspm_cap']));
         $rpNo = array_filter($rp, fn($x) => stripos((string)$x['aspm_cap'], 'not supported') !== false);
         $d['root_ports'] = count($rp);
         $d['root_ports_no_aspm'] = count($rpNo);
         $d['bios_hides_aspm'] = count($rp) >= 2 && count($rpNo) === count($rp);
-        $fadt = !empty($f['firmware_aspm']['fadt_unsupported']);
+        $fw = is_array($f['firmware_aspm'] ?? null) ? $f['firmware_aspm'] : [];
+        $fadt = !empty($fw['fadt_unsupported']);
         // the kernel's own words when a driver asks for ASPM and the firmware kept control (FADT / _OSC): "can't disable
-        // ASPM; OS doesn't have ASPM control"
-        $d['os_no_aspm_control'] = (int)($f['syslog_counts']['os_no_aspm_control'] ?? 0) > 0;
-        $d['firmware_owns_aspm'] = $fadt || $d['bios_hides_aspm'] || $d['os_no_aspm_control'];
+        // ASPM; OS doesn't have ASPM control". Counted by the collector; an older collector kept only the line itself
+        $fwLines = array_map('strval', is_array($fw['lines'] ?? null) ? $fw['lines'] : []);
+        $d['os_no_aspm_control'] = (int)($f['syslog_counts']['os_no_aspm_control'] ?? 0) > 0
+            || (bool)preg_grep("/OS doesn't have ASPM control/", $fwLines);
+        $d['firmware_owns_aspm'] = $fadt || $d['os_no_aspm_control'];
+        // who controls ASPM, as far as the boot log says: withheld (proven by a kernel line), os (the _OSC grant is in the
+        // log and no FADT line is), unread (the boot lines are no longer in the log)
+        $d['aspm_control'] = $d['firmware_owns_aspm'] ? 'withheld' : (($fw['os_controls_pcie'] ?? null) === true ? 'os' : 'unread');
+        $d['aspm_control_note'] = [
+            'withheld' => 'The firmware also keeps ASPM control from Linux (see the first finding): that comes first.',
+            'os' => 'Linux has ASPM control on this server (the boot log has the kernel\'s "_OSC: OS now controls" line for PCIe and no FADT line), so the port\'s own setting is what decides.',
+            'unread' => 'Whether Linux has ASPM control could not be read: the boot lines are no longer in the log. If, after the next boot, the log says "FADT indicates ASPM is unsupported" or "OS doesn\'t have ASPM control", the firmware setting that hands ASPM to the OS (often \'Native ASPM\') comes first.',
+        ][$d['aspm_control']];
         // the out-of-tree r8125 driver (ex. jinlife's unraid-r8125 plugin builds it with CONFIG_ASPM = n, so aspm defaults
         // to 0 and the driver switches L1 off at probe). Its aspm parameter is write-only (no /sys/module/r8125/parameters/
         // aspm), so the only signs are the modprobe option Unraid's Tools > System Drivers writes and lspci's LnkCtl.
@@ -513,7 +544,7 @@ final class FluxEngine
         $d['firmware_aspm_evidence'] = implode('; ', array_filter([
             $fadt ? 'boot log: FADT indicates ASPM is unsupported, using BIOS configuration' : null,
             $d['os_no_aspm_control'] ? "kernel log: a driver \"can't disable ASPM; OS doesn't have ASPM control\": the firmware did not hand ASPM to Linux" : null,
-            $d['bios_hides_aspm'] ? sprintf('all %d PCIe root ports report LnkCap "ASPM not supported": the BIOS hides the capability', count($rp)) : null,
+            $d['bios_hides_aspm'] ? sprintf('all %d PCIe root ports report LnkCap "ASPM not supported"', count($rp)) : null,
         ])) ?: 'none';
         $d['endpoints'] = array_values(array_filter($dd, fn($x) => $x['d']['endpoint'] && $x['d']['link_up']));
 
@@ -1544,8 +1575,19 @@ final class FluxEngine
                         break;
                     }
                 }
-                $tied = count(array_filter($live, fn($x) => $x['effect']['cap'] === $reach));
-                $b['worth'] = $this->stepWorth($reach, $next, $tied);
+                // the blockers that share this cap: only the ones with something left to change can be "fixed together". One
+                // with nothing left (ex. a NAS board's controller at its newest BIOS) holds the cap whatever the others do, so
+                // the others must not promise the next cap (F125: "nothing to do" next to "fixing all 4 together moves ...")
+                $same = array_filter($live, fn($x) => $x['effect']['cap'] === $reach);
+                $floor = array_values(array_filter($same, fn($x) => !empty($x['nothing_left'])));
+                $tied = count($same) - count($floor);
+                if ($floor && empty($b['nothing_left'])) {
+                    $b['worth'] = ['w_min' => 0.0, 'w_max' => 0.0, 'floor_shared' => true,
+                        'text' => "the package stays at $reach after this fix: " . $floor[0]['title'] . ' holds the same cap and has nothing left to change (see its entry). '
+                            . 'This fix counts only once that part no longer holds the cap.'];
+                } else {
+                    $b['worth'] = $this->stepWorth($reach, $next, max(1, $tied));
+                }
             } else {
                 $b['worth'] = ['w_min' => 0.0, 'w_max' => 0.0, 'text' => 'saves 0 W while a shallower blocker above it remains: necessary, not sufficient'];
             }
