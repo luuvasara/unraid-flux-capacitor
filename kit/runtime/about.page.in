@@ -5,7 +5,7 @@ Markdown="false"
 ---
 <?php
 /* About: made by the build from the plugin kit. The installed version, the latest changes and the links. The changes come from
- * kit/changes.txt (the .plg's <CHANGES>) and are drawn by kit/about.js with textContent only. */
+ * kit/changes.txt (the .plg's <CHANGES>) and are drawn by kit/about.js as text and links, never as HTML. */
 $kit_slug = '@@NAME@@';
 $kit_root = ($docroot ?? '/usr/local/emhttp') . "/plugins/$kit_slug/kit";
 require_once "$kit_root/changes.php";
@@ -35,7 +35,7 @@ $kit_v = substr(md5((string)@md5_file("$kit_root/about.js") . @md5_file("$kit_ro
 <?php endforeach; ?>
   </ul>
   <h3 class="kit-about-h">Source and licence</h3>
-  <p class="kit-about-legal">@@TITLE@@ is by the @@AUTHOR@@. It is free software under the <a href="@@REPO@@/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License, version 2</a>; the licence text also comes with the plugin, in <code>/usr/local/emhttp/plugins/<?=$kit_slug?>/LICENSE</code>. The complete source code, including the kit it is built with, is in the <a href="@@REPO@@" target="_blank" rel="noopener">GitHub repository</a>.</p>
+  <p class="kit-about-legal">@@TITLE@@ is by @@AUTHOR@@. It is free software under the <a href="@@REPO@@/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License, version 2</a>; the licence text also comes with the plugin, in <code>/usr/local/emhttp/plugins/<?=$kit_slug?>/LICENSE</code>. The complete source code, including the kit it is built with, is in the <a href="@@REPO@@" target="_blank" rel="noopener">GitHub repository</a>.</p>
 <?php if ($kit_more !== ''): ?>
   <p class="kit-about-more">More Unraid plugins: <a href="<?=$kit_h($kit_more)?>" target="_blank" rel="noopener"><?=$kit_h($kit_more_label)?></a></p>
 <?php endif; ?>

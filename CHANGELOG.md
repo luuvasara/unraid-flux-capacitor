@@ -2,6 +2,11 @@
 
 Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit the .plg, not this file.
 
+## 2026.12.23b
+- The Plugins page and the Settings page show the plugin's own icon, the same picture as in Community Applications. They showed a general symbol, because the package did not include the picture.
+- The change list links the request by @jorgenjanssonlee behind Other devices on the UPS, in version 2026.12.14a.
+- On the About tab, web addresses and contributor names in the change list are links.
+
 ## 2026.12.20a
 - Two causes of "ASPM off" are now told apart, each with its own text. "The firmware keeps ASPM to itself" is shown only when the kernel says so in the boot log ("FADT indicates ASPM is unsupported" or "OS doesn't have ASPM control"). Root ports that report "ASPM not supported" no longer count as that case: where a device offers L1 and the root port above it reports none, the finding now names the port and, for a root port, points to the port's own ASPM setting in the firmware setup (BIOS), because L1 needs both ends of a link and that setting is per port. A port of a PCIe switch or bridge has no such setting and is named as that. The finding also says whether Linux has ASPM control according to the boot log, or that this could not be read.
 - An NVMe drive that offers L1 is no longer told "physical change; no software setting does this" when its link is off. That answer is kept for a drive whose own LnkCap lists no L1. A drive behind a root port without ASPM gets the port setting; a drive whose port also offers L1 gets the BIOS setting or ASPM Helper.
@@ -13,7 +18,7 @@ Copied by the build from the <CHANGES> block of unraid-flux-capacitor.plg; edit 
 - Author shown as luuvasara.
 
 ## 2026.12.14a
-- New optional setting, Other devices on the UPS (on the Why not lower? tab, under the power supply setting): when the UPS also powers a modem, a router, a switch or the like, give a name and their watts, one device or a group per row (for example "Modem, router, switch" with 22 W). These are your estimates; a plug-in power meter gives the figure, and the help text says so. Up to 6 rows of 0-2000 W each.
+- New optional setting, Other devices on the UPS (on the Why not lower? tab, under the power supply setting): when the UPS also powers a modem, a router, a switch or the like, give a name and their watts, one device or a group per row (for example "Modem, router, switch" with 22 W). These are your estimates; a plug-in power meter gives the figure, and the help text says so. Up to 6 rows of 0-2000 W each. Suggested by @jorgenjanssonlee (https://github.com/luuvasara/unraid-flux-capacitor/issues/1).
 - The declared watts are part of the UPS reading, not of this server. They come off the UPS reading before this server's share is worked out, so the answer line, the power supply loss and the watts with no reading all use the server's share, while the UPS total stays as read. In Where the watts go each entry is its own row, hatched and marked "Your estimate, not measured". The change applies at once to the last result.
 - When the declared devices and the server's readings add up to more than the UPS reads, the page says by how much and why that can happen (the estimate is too high, or the UPS reads low at light load; a UPS that reports only a load percentage also reads in steps of its rating), instead of showing a negative or a silent 0.
 - With no power reading from a UPS (or a wall-meter total), the setting is shown closed with the reason.

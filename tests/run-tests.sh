@@ -136,6 +136,14 @@ PY
 # control for no_writes: the pattern must catch a planted write
 no_writes_control() { grep -qE '>\s*/(sys|proc|boot)/' <<<'echo 1 > /sys/bus/pci/devices/x/link/l1_aspm' && echo "control: a planted sysfs write is caught"; }
 
+# the Plugins page and the Settings page read this picture; the store reads icon.png at the repository root
+icon_wired() {
+  local HERE=. I
+  I=$HERE/src/usr/local/emhttp/plugins/unraid-flux-capacitor/images/flux-capacitor.png
+  [ -s "$I" ] && grep -q 'icon="flux-capacitor.png"' "$HERE/unraid-flux-capacitor.plg" && grep -q '^Icon="flux-capacitor.png"' "$HERE/src/usr/local/emhttp/plugins/unraid-flux-capacitor/FluxCapacitor.page" && [ -s "$HERE/icon.png" ] && grep -q '/main/icon.png<' "$HERE/plugins/unraid-flux-capacitor.xml" \
+    && echo "icon wired into the .plg, the page and the template"
+}
+
 step "shell lint" lint_shell
 step "php lint (8.x and 8.2)" lint_php
 step "JSON files" json_valid
@@ -170,6 +178,7 @@ step "other devices on the UPS (2026.12.14a): parser, server share, overshoot, c
 step "who switched ASPM off (2026.12.20a): firmware keeps control vs one root port's setting; worth lines agree; part change only where the readings say so" php tests/aspm-port-test.php
 step "who switched ASPM off: each part reverted in a copy must fail the test" python3 -I tests/aspm-port-mutants.py
 step "other devices on the UPS: each part reverted in a copy must fail the test" python3 -I tests/other-mutants.py
+step "icon wired into the .plg, the page and the template" icon_wired
 step "CLI" cli
 step "replay score + catalog coverage" scores
 step "no write paths" no_writes

@@ -14,13 +14,13 @@ HERE=${PLUGIN_ROOT:-$(cd "$KIT/.." && pwd)}
 : "${ABOUT_ORDER:?plugin.conf: ABOUT_ORDER}" "${REPO:?plugin.conf: REPO}"
 : "${PURPOSE:?plugin.conf: PURPOSE, the one-line purpose installpkg shows (ex. PURPOSE=\"QNAP TL-D1600S enclosure support\")}"
 EXEC=${EXEC:-}; SUPPORT=${SUPPORT:-$REPO/issues}; MENU_EXTRA=${MENU_EXTRA:-}
-DRIVEMAP=${DRIVEMAP:-no}; DRIVEMAP_ORDER=${DRIVEMAP_ORDER:-}; ENCLOSURES=${ENCLOSURES:-no}; ENCLOSURES_ORDER=${ENCLOSURES_ORDER:-}; ENCLOSURE_BADGES=${ENCLOSURE_BADGES:-no}
-AUTHOR=${AUTHOR:-$TITLE project}
+DRIVEMAP=${DRIVEMAP:-no}; DRIVEMAP_ORDER=${DRIVEMAP_ORDER:-}; ENCLOSURES=${ENCLOSURES:-no}; ENCLOSURES_ORDER=${ENCLOSURES_ORDER:-}; ENCLOSURE_BADGES=${ENCLOSURE_BADGES:-no}; ENCLOSURE_BADGE_PREFIX=${ENCLOSURE_BADGE_PREFIX:-}
+AUTHOR=${AUTHOR:-the $TITLE project}
 MORE=${MORE:-https://github.com/search?q=owner%3Aluuvasara+unraid&type=repositories}
 MORE_LABEL=${MORE_LABEL:-our Unraid plugins on GitHub}
 # plugin.conf values land in sed replacements and from there in pages, in PHP strings and in a shell string: one line each,
 # and the characters sed, PHP and the shell read as their own are written so that the text arrives as it is in plugin.conf
-for v in NAME TITLE SUMMARY PARENT ABOUT_ORDER REPO SUPPORT AUTHOR MORE MORE_LABEL MENU_EXTRA DRIVEMAP_ORDER ENCLOSURES_ORDER; do
+for v in NAME TITLE SUMMARY PARENT ABOUT_ORDER REPO SUPPORT AUTHOR MORE MORE_LABEL MENU_EXTRA DRIVEMAP_ORDER ENCLOSURES_ORDER ENCLOSURE_BADGE_PREFIX; do
   case ${!v} in *$'\n'*) echo "FATAL: plugin.conf $v is more than one line"; exit 1 ;; esac
 done
 for v in NAME PARENT REPO SUPPORT MORE; do   # a name or an address: these go into PHP strings and into links as they are
@@ -68,7 +68,7 @@ if ODD=$(grep -nvE '^(###.*|- .*|)$' "$ST/$P/kit/changes.txt"); then
   echo "FATAL: <CHANGES> of $NAME.plg: each line is ###<version>, '- <one change>' or empty; a change is one line. Not so (line of the block: text):"; echo "$ODD"; exit 1
 elif [ $? != 1 ]; then echo "FATAL: <CHANGES> of $NAME.plg could not be checked"; exit 1
 fi
-SUBST=(-e "s|@@NAME@@|$(sedval "$NAME")|g" -e "s|@@TITLE@@|$(sedval "$TITLE")|g" -e "s|@@SUMMARY@@|$(sedval "$SUMMARY")|g" -e "s|@@PARENT@@|$(sedval "$PARENT")|g"
+SUBST=(-e "s|@@NAME@@|$(sedval "$NAME")|g" -e "s|@@TITLE@@|$(sedval "$TITLE")|g" -e "s|@@TITLE_PHP@@|$(phpval "$TITLE")|g" -e "s|@@BADGE_PREFIX_PHP@@|$(phpval "$ENCLOSURE_BADGE_PREFIX")|g" -e "s|@@SUMMARY@@|$(sedval "$SUMMARY")|g" -e "s|@@PARENT@@|$(sedval "$PARENT")|g"
        -e "s|@@MENU@@|$(sedval "$PARENT:$ABOUT_ORDER${MENU_EXTRA:+ $MENU_EXTRA}")|g" -e "s|@@REPO@@|$(sedval "$REPO")|g" -e "s|@@SUPPORT@@|$(sedval "$SUPPORT")|g" -e "s|@@AUTHOR@@|$(sedval "$AUTHOR")|g" -e "s|@@MORE@@|$(sedval "$MORE")|g" -e "s|@@MORE_LABEL@@|$(phpval "$MORE_LABEL")|g")
 sed "${SUBST[@]}" "$KIT/runtime/about.page.in" >"$ST/$P/${PARENT}About.page"
 sed -i "s|@@TITLE@@|$(shval "$TITLE")|g" "$ST/$P/kit/install-notes.sh"

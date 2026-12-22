@@ -1,7 +1,7 @@
 Menu="Utilities"
 Type="xmenu"
 Title="Flux Capacitor"
-Icon="bolt"
+Icon="flux-capacitor.png"
 Tag="bolt"
 Tabs="true"
 ---
